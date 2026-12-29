@@ -1,0 +1,10 @@
+/// The demo page: 100,000 live prices.
+Package {
+    name: "market"
+    version: "0.1.0"
+    entry: "market.root"
+    deps: [Dep { name: "live" }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["market_*"] }
+}

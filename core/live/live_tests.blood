@@ -1,0 +1,224 @@
+/// Checks the core against a tiny model of a page: a tree that applies the same instructions a
+/// browser would, compared with what the data says should be there.
+namespace live_tests
+
+@derive(Copy, Eq, Hash, Show)
+enum Piece { Root, Item(u32), Note(u32), Double }
+
+struct Data {
+    order: Vec<u32>
+    changed: live.Value<u32>
+    name: live.Column<u32>
+    noted: live.Column<bool>
+    picked: live.Span
+    double: live.Value<u32>
+    ran: std.cell.Cell<u32>
+}
+
+impl live.Kind for Piece {
+    fn template(k: Piece) -> live.Template {
+        match k { .Root => .{ id: 0, fields: 2 }, .Item(_) => .{ id: 1, fields: 3 }, .Note(_) => .{ id: 2, fields: 2 }, .Double => .{ id: 0, fields: 0 } }
+    }
+}
+
+fn draw(d: Data, p: Piece, mut v: live.View<Piece>) {
+    d.ran.set(d.ran.get() + 1)
+    match p {
+        .Root => {
+            let _ = d.changed.get(mut v)
+            v.list(1, d.order.len(), { i => .Item(d.order[i]) })
+        }
+        .Item(i) => {
+            v.text(1, "i$i n${d.name.at(i.to_u64(), mut v)}")
+            v.class(0, if d.picked.has(i.to_u64(), mut v) { 1 } else { 0 })
+            v.list(0, if d.noted.at(i.to_u64(), mut v) { 1 } else { 0 }, { _ => .Note(i) })
+        }
+        .Note(i) => v.text(1, "note $i of ${d.double.get(mut v)}")
+        .Double => {}
+    }
+}
+
+fn work(mut d: Data, p: Piece, mut v: live.View<Piece>) {
+    if p is .Double { d.double.set(d.name.at(0, mut v) * 2, mut v.graph) }
+}
+
+/// The model page: every field is a node with text, a class and children. `made` numbers each
+/// mounted piece, to tell an element that stayed from one that was made again.
+struct Model { text: Vec<str>, class: Vec<u32>, children: Vec<Vec<u32>>, made: Vec<u64>, count: u64 }
+
+fn detach(mut m: Model, id: u32) {
+    for c in mut m.children { if c.contains(id) { c.retain { x => x != id } } }
+}
+
+fn place(mut m: Model, id: u32, into: u32, before: u32) {
+    detach(mut m, id)
+    if into == live.NONE { return }
+    let list = std.mem.take(mut m.children[into.to_u64()])
+    let now: Vec<u32> = []
+    for x in list { if x == before { now.push(id) }; now.push(x) }
+    if before == live.NONE { now.push(id) } else { assert now.contains(id) }
+    m.children[into.to_u64()] = move now
+}
+
+fn apply(mut m: Model, mut v: live.View<Piece>) {
+    let sizes: Vec<u32> = Vec.filled<u32>(5, 0)
+    v.pending(mut sizes)
+    let ops: Vec<u32> = Vec.filled<u32>(sizes[0].to_u64(), 0)
+    let bytes: Vec<u8> = Vec.filled<u8>(sizes[1].to_u64(), 0)
+    v.take(mut ops, mut bytes)
+    let text = std.text.from_utf8(bytes) ?? "bad text"
+    let at: u64 = 0
+    let i: u64 = 0
+    while i < ops.len() {
+        let kind = ops[i] >> 28
+        let target = (ops[i] & 0x0fff_ffff).to_u64()
+        let arg = ops[i + 1]
+        i += 2
+        while m.text.len() <= target + 3 { m.text.push(""); m.class.push(0); m.children.push([]); m.made.push(0) }
+        match kind {
+            1 => { m.text[target] = text[at..at + arg.to_u64()].clone(); at += arg.to_u64() }
+            3 => m.class[target] = arg
+            6 => {
+                for f in target..target + 3 { if f == target || f < target + 2 { m.text[f] = ""; m.class[f] = 0; m.children[f] = [] } }
+                m.count += 1
+                m.made[target] = m.count
+                place(mut m, target.to_u32(), ops[i], ops[i + 1])
+                i += 2
+            }
+            7 => detach(mut m, target.to_u32())
+            9 => { place(mut m, target.to_u32(), ops[i], ops[i + 1]); i += 2 }
+            _ => {}
+        }
+    }
+}
+
+struct Page { v: live.View<Piece>, d: Data, m: Model }
+
+fn setup(order: [u32]) -> Page {
+    let v = live.View.new<Piece>()
+    let d = Data {
+        order: order.to_vec()
+        changed: live.Value.new<u32>(mut v.graph, 0)
+        name: live.Column.new<u32>(mut v.graph, Vec.filled<u32>(12, 0))
+        noted: live.Column.new<bool>(mut v.graph, Vec.filled<bool>(12, false))
+        picked: live.Span.new(mut v.graph, 12)
+        double: live.Value.new<u32>(mut v.graph, 0)
+        ran: std.cell.Cell.new<u32>(0)
+    }
+    v.work(.Double)
+    v.open(.Root)
+    let p = Page { v: move v, d: move d, m: Model { text: [], class: [], children: [], made: [], count: 0 } }
+    settle(mut p)
+    p
+}
+
+fn settle(mut p: Page) {
+    p.d.ran.set(0)
+    p.v.flush(mut p.d, |mut d: Data, move k: Piece, mut v: live.View<Piece>| { work(mut d, k, mut v) },
+        |d: Data, move k: Piece, mut v: live.View<Piece>| { draw(d, k, mut v) })
+    apply(mut p.m, mut p.v)
+}
+
+fn reorder(mut p: Page, order: [u32]) {
+    p.d.order = order.to_vec()
+    p.d.changed.set(p.d.changed.peek(p.v.graph) + 1, mut p.v.graph)
+    settle(mut p)
+}
+
+/// What the model page shows, item by item. The root's list sits in field 1, which is node 1.
+fn seen(m: Model) -> str {
+    let out = ""
+    for item in m.children[1] {
+        let i = item.to_u64()
+        out.push(m.text[i + 1])
+        if m.class[i] == 1 { out.push(" picked") }
+        for note in m.children[i] { out.push(" [${m.text[note.to_u64() + 1]}]") }
+        out.push(", ")
+    }
+    out
+}
+
+fn wanted(p: Page) -> str {
+    let out = ""
+    let g = p.v.graph
+    for x in p.d.order {
+        let i = x.to_u64()
+        out.push("i$i n${p.d.name.peek(i, g)}")
+        if p.d.picked.peek(i, g) { out.push(" picked") }
+        if p.d.noted.peek(i, g) { out.push(" [note $i of ${p.d.name.peek(0, g) * 2}]") }
+        out.push(", ")
+    }
+    out
+}
+
+test "a change runs only the pieces that read it" {
+    let p = setup([0, 1, 2])
+    assert seen(p.m) == "i0 n0, i1 n0, i2 n0, "
+    p.d.name.set(1, 5, mut p.v.graph)
+    settle(mut p)
+    assert p.d.ran.get() == 1
+    assert seen(p.m) == "i0 n0, i1 n5, i2 n0, "
+}
+
+test "writing the same value runs nothing" {
+    let p = setup([0, 1])
+    p.d.name.set(1, 0, mut p.v.graph)
+    settle(mut p)
+    assert p.d.ran.get() == 0
+}
+
+test "moving a selection runs only the lines that enter or leave it" {
+    let p = setup([0, 1, 2, 3, 4, 5, 6, 7])
+    p.d.picked.set(1, 5, mut p.v.graph)
+    settle(mut p)
+    assert p.d.ran.get() == 4
+    p.d.picked.set(2, 6, mut p.v.graph)
+    settle(mut p)
+    assert p.d.ran.get() == 2
+    assert seen(p.m) == wanted(p)
+}
+
+test "a piece whose neighbours change keeps its element" {
+    let p = setup([0, 1, 2, 3])
+    let before = p.m.made[p.m.children[1][2].to_u64()]
+    reorder(mut p, [7, 2, 3, 0, 5])
+    assert p.m.made[p.m.children[1][1].to_u64()] == before
+    assert p.m.count == 5 + 2
+    assert seen(p.m) == wanted(p)
+}
+
+test "a removed piece never runs, even if it was waiting to" {
+    let p = setup([0, 1])
+    p.d.noted.set(1, true, mut p.v.graph)
+    settle(mut p)
+    // The note would run for the doubled number, but its line takes it away first.
+    p.d.name.set(0, 4, mut p.v.graph)
+    p.d.noted.set(1, false, mut p.v.graph)
+    settle(mut p)
+    assert p.d.ran.get() == 2
+    assert seen(p.m) == wanted(p)
+}
+
+test "random changes always match a page drawn from scratch" (seed: u64, mut random: std.Tape) {
+    let _ = seed
+    let p = setup([0, 1, 2, 3])
+    for _ in 0..30u64 {
+        match random.pick(5) {
+            0 => p.d.name.set(random.pick(12), random.pick(3).to_u32(), mut p.v.graph)
+            1 => p.d.noted.set(random.pick(12), random.pick(2) == 0, mut p.v.graph)
+            2 => { let a = random.pick(12); let b = random.pick(12); p.d.picked.set(std.num.min(a, b), std.num.max(a, b), mut p.v.graph) }
+            3 => settle(mut p)
+            _ => {
+                let order: Vec<u32> = []
+                for _ in 0..random.pick(10) { let x = random.pick(12).to_u32(); if !order.contains(x) { order.push(x) } }
+                p.d.order = move order
+                p.d.changed.set(p.d.changed.peek(p.v.graph) + 1, mut p.v.graph)
+            }
+        }
+    }
+    settle(mut p)
+    assert seen(p.m) == wanted(p)
+    reorder(mut p, [])
+    // Only the root's one read and the worked-out value's one read are left.
+    assert p.v.graph.link_count() == 2
+}

@@ -1,0 +1,54 @@
+# Running it
+
+## What's where
+
+| Folder | What's in it |
+|---|---|
+| `core/live` | The framework: the current core, and its tests |
+| `demos/market` | Round 1, the price list. `blood` has the page and the first version of the core, `src` has the rivals |
+| `demos/review` | Round 2, the code review. `blood/review` has the page, `src` has the rivals, `data/diff.json` is the pull request |
+| `demos/*/page` | The demo page that races the versions in your own browser |
+| `demos/*/results` | Every raw result |
+| `demos/*/out` | The compiled Blood modules, so you can run everything without the Blood compiler |
+| `charts` | The pictures, and the script that draws them |
+| `scripts` | Building, testing, and filling the documents from the results |
+
+## Without Blood
+
+You need Node 22.
+
+    npm ci
+    npm run build     # bundles every version and both demo pages
+    npm test          # about a minute and a half
+
+`npm test` checks that every version shows the same page after random clicks, that both demo pages run without errors, and that the race's clock is fair.
+
+## With Blood
+
+You need Blood 0.0.26, from [its installer](https://github.com/anomalyco/blood/blob/main/tools/install/install.sh), plus `clang` and `wasm-ld`.
+
+    npm run blood
+
+This runs the core's tests, checks that the compiler refuses the three bad edits, shows the two known gaps, and compiles both modules again. If your compiler isn't in `~/.blood/bin`, set `BLOOD=/path/to/blood`.
+
+## Race it in your browser
+
+After `npm run build`:
+
+    python3 -m http.server -d demos/review/page     # or demos/market/page
+
+Open http://localhost:8000 and press **Run the race**, then leave the page open until it's done.
+
+## Measure it again
+
+Each command writes a new file, so the published results stay as they are. Close other programs first.
+
+    cd demos/market && node bench/run-all.mjs /tmp/market.jsonl node thin 100000 30 5
+    cd demos/review && node bench/run-all.mjs /tmp/review.jsonl node all 5 react-old react-new blood
+
+## Charts and documents
+
+    npm run docs      # draws the charts and fills the tables from the raw results
+    npm run check     # fails if a table, a chart's text or a README number differs from the results
+
+To change the name, edit `NAME` in `charts/draw.mjs`, run `npm run docs`, and replace it in the documents' text.

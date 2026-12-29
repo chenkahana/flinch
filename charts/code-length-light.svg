@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 391" width="480" height="391" role="img" aria-label="Bar chart of lines of code: GitHub's old design 142, GitHub's rewrite 107, Flinch 206." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="390" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<line x1="20" x2="20" y1="119.85" y2="271.85" stroke="#c2c2c2"/>
+<line x1="93.2" x2="93.2" y1="119.85" y2="271.85" stroke="#e7e7e7"/>
+<line x1="166.4" x2="166.4" y1="119.85" y2="271.85" stroke="#e7e7e7"/>
+<line x1="239.6" x2="239.6" y1="119.85" y2="271.85" stroke="#e7e7e7"/>
+<line x1="312.8" x2="312.8" y1="119.85" y2="271.85" stroke="#e7e7e7"/>
+<line x1="386" x2="386" y1="119.85" y2="271.85" stroke="#e7e7e7"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">Flinch needs more code today</text>
+<text x="20" y="65.35" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Lines of code for the same code review page. Fewer is</text>
+<text x="20" y="85.6" font-size="15" fill="#666666" font-weight="400" text-anchor="start">better.</text>
+<text x="20" y="132.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's old design</text>
+<path d="M20 139.85h203.89a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-203.89z" fill="#00b894"/>
+<text x="235.89" y="155.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">142</text>
+<text x="20" y="182.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's rewrite</text>
+<path d="M20 189.85h152.65a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-152.65z" fill="#257de0"/>
+<text x="184.65" y="205.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">107</text>
+<text x="20" y="232.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 239.85h297.58a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-297.58z" fill="#ec4647"/>
+<text x="329.58" y="255.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">206</text>
+<text x="20" y="289.85" font-size="13" fill="#666666" font-weight="400" text-anchor="start">0</text>
+<text x="93.2" y="289.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">50</text>
+<text x="166.4" y="289.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">100</text>
+<text x="239.6" y="289.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">150</text>
+<text x="312.8" y="289.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">200</text>
+<text x="386" y="289.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">250</text>
+<text x="20" y="315.85" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Blank lines and comments are left out. Flinch's 206 lines also</text>
+<text x="20" y="333.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start">cover the version that keeps only visible rows on the page. In</text>
+<text x="20" y="350.95" font-size="13" fill="#666666" font-weight="400" text-anchor="start">React that version is another 63 lines. HTML is not counted</text>
+<text x="20" y="368.5" font-size="13" fill="#666666" font-weight="400" text-anchor="start">for Flinch.</text>
+</svg>

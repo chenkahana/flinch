@@ -1,0 +1,156 @@
+/// What a piece can do while it runs: read values and fill in its own fields. It has no way to
+/// write a value, so drawing can't change the page's data.
+namespace live
+
+/// Instructions for the page, two numbers each: `kind << 28 | target`, then an argument.
+priv const TEXT: u32 = 1
+priv const CLASS: u32 = 2
+priv const MOVE: u32 = 3
+priv const MOUNT: u32 = 4
+
+priv const TARGET_MAX: u64 = 0x0fff_ffff
+
+pub struct View {
+    graph: Graph
+    priv ops: Vec<u32>
+    priv text: std.bytes.Bytes
+    priv shown: Vec<str>
+    priv marks: Vec<u32>
+    priv first: u64
+    priv ran: u64
+    priv worked: u64
+    priv edits: u64
+}
+
+/// A page built from pieces of kind `K`.
+pub struct Page<K> {
+    view: View
+    priv kinds: Vec<K>
+    priv firsts: Vec<u32>
+}
+
+pub fn Page.new<K: std.Copy + std.Storable>() -> Page<K> {
+    Page<K> {
+        view: View {
+            graph: Graph.new(), ops: [], text: std.bytes.Bytes.new(), shown: [], marks: [],
+            first: 0, ran: 0, worked: 0, edits: 0,
+        }
+        kinds: []
+        firsts: []
+    }
+}
+
+/// Adds a piece that draws. `template` is its HTML's place in the host's list, and `fields` is how
+/// many places in that HTML it can fill. Field 0 is the piece's outer element.
+pub fn Page.mount<K: std.Copy + std.Storable>(mut p: Page<K>, move kind: K, template: u32, fields: u64) {
+    let first = p.view.shown.len()
+    assert_target(first + fields)
+    for _ in 0..fields {
+        p.view.shown.push("")
+        p.view.marks.push(NONE)
+    }
+    let _ = p.view.graph.piece(.Draw)
+    p.kinds.push(move kind)
+    p.firsts.push(first.to_u32())
+    p.view.op(MOUNT, first, template)
+}
+
+/// Adds a piece that works out values for other pieces and draws nothing.
+pub fn Page.derive_from<K: std.Copy + std.Storable>(mut p: Page<K>, move kind: K) {
+    let _ = p.view.graph.piece(.Work)
+    p.kinds.push(move kind)
+    p.firsts.push(0)
+}
+
+priv fn assert_target(n: u64) requires n <= TARGET_MAX {}
+
+/// Runs every queued piece once: working pieces first, until none are left, then drawing pieces.
+pub fn Page.flush<S: std.Storable, K: std.Copy + std.Storable>(
+    mut p: Page<K>, mut s: S, work: |mut S, move K, mut View| -> (), draw: |S, move K, mut View| -> (),
+) {
+    let i: u64 = 0
+    while i < p.view.graph.work.len() {
+        let id = p.view.graph.work[i]
+        i += 1
+        begin_run(mut p.view.graph, id)
+        let kind: K = p.kinds[id.to_u64()].clone()
+        work(mut s, move kind, mut p.view)
+        end_run(mut p.view.graph)
+        p.view.worked += 1
+    }
+    p.view.graph.work.clear()
+    i = 0
+    while i < p.view.graph.draw.len() {
+        let id = p.view.graph.draw[i]
+        i += 1
+        begin_run(mut p.view.graph, id)
+        p.view.first = p.firsts[id.to_u64()].to_u64()
+        let kind: K = p.kinds[id.to_u64()].clone()
+        draw(s, move kind, mut p.view)
+        end_run(mut p.view.graph)
+        p.view.ran += 1
+    }
+    p.view.graph.draw.clear()
+}
+
+@inline
+priv fn View.op(mut v: View, kind: u32, target: u64, arg: u32) {
+    v.ops.push(kind << 28 | target.to_u32())
+    v.ops.push(arg)
+}
+
+/// JavaScript counts text in UTF-16 units, so lengths cross over in those.
+priv fn utf16_len(b: [u8]) -> u32 {
+    let n: u32 = 0
+    for x in b {
+        if x & 0xc0 != 0x80 { n += 1 }
+        if x >= 0xf0 { n += 1 }
+    }
+    n
+}
+
+/// Shows `s` in a field. The page is touched only if the text differs from what it shows now.
+pub fn View.text(mut v: View, field: u64, s: str) {
+    let at = v.first + field
+    if v.shown[at] == s { return }
+    v.shown[at] = s.clone()
+    v.op(TEXT, at, utf16_len(s))
+    v.text.push_str(s)
+    v.edits += 1
+}
+
+/// Gives a field one of the host's listed classes.
+pub fn View.class(mut v: View, field: u64, class: u32) { v.mark(CLASS, field, class) }
+
+/// Puts the piece's outer element `y` pixels from the top of its region.
+pub fn View.move_to(mut v: View, y: u32) { v.mark(MOVE, 0, y) }
+
+priv fn View.mark(mut v: View, kind: u32, field: u64, arg: u32) {
+    let at = v.first + field
+    if v.marks[at] == arg { return }
+    v.marks[at] = arg
+    v.op(kind, at, arg)
+    v.edits += 1
+}
+
+/// What the last flushes did: pieces drawn, pieces worked out, and changes sent to the page.
+@derive(Copy, Eq, Show)
+pub struct Count { drawn: u64, worked: u64, edits: u64 }
+
+pub fn View.count(v: View) -> Count { Count { drawn: v.ran, worked: v.worked, edits: v.edits } }
+
+/// The text a field shows now, counting fields across the whole page. For tests.
+pub fn View.shown_text(v: View, at: u64) -> view str { v.shown[at] }
+
+pub fn View.pending(v: View) -> (u64, u64) { (v.ops.len(), v.text.len()) }
+
+/// Copies the pending instructions into the host's buffers and starts an empty batch.
+pub fn View.take(mut v: View, mut ops: [u32], mut text: [u8]) {
+    let _ = std.slice.copy_from(mut ops, v.ops.view_of())
+    let _ = std.slice.copy_from(mut text, v.text.view_of())
+    v.ops.clear()
+    v.text.clear()
+    v.ran = 0
+    v.worked = 0
+    v.edits = 0
+}

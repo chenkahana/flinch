@@ -1,0 +1,10 @@
+/// The demo: a code review page like GitHub's "Files changed", over a real pull request.
+Package {
+    name: "review"
+    version: "0.1.0"
+    entry: "review.root"
+    deps: [Dep { name: "live" }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["review_*"] }
+}

@@ -1,0 +1,27 @@
+{
+ "react-memo": {
+  "raw": 224276,
+  "gzip": 69953,
+  "brotli": 60288
+ },
+ "react-compiler": {
+  "raw": 225838,
+  "gzip": 70646,
+  "brotli": 60789
+ },
+ "react-store": {
+  "raw": 224780,
+  "gzip": 70113,
+  "brotli": 60559
+ },
+ "signals": {
+  "raw": 6855,
+  "gzip": 2874,
+  "brotli": 2658
+ },
+ "blood": {
+  "raw": 56169,
+  "gzip": 22903,
+  "brotli": 19183
+ }
+}

@@ -1,0 +1,247 @@
+/// A code review page: files, coloured split lines, line selection, comments, folding.
+namespace review
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Piece { Page, File(u32), Head(u32), Hunk(u32), Line(u32), Thread(u32), Editor(u32), Layout, Scroller }
+
+@derive(std.Json)
+pub struct File { path: str, adds: u32, dels: u32, start: u64, end: u64 }
+
+/// One row of the split view. `k` is 0 for a section heading, 1 for an unchanged line, 2 for a
+/// change. A line number of 0 means that side is empty.
+@derive(std.Json)
+pub struct Row { k: u8, a: u32, b: u32, l: str, r: str }
+
+@derive(std.Json)
+pub struct Diff { title: str, commit: str, files: Vec<File>, lines: Vec<Row> }
+
+pub struct Review {
+    diff: Diff
+    folded: live.Column<bool>
+    picked: live.Span
+    writing: live.Column<bool>
+    note: live.Column<u32>
+    notes: Vec<str>
+    note_count: live.Value<u64>
+    anchor: Option<u64>
+    // For long pages that keep only the visible rows.
+    virtual: bool
+    top: live.Value<u32>
+    tall: u32
+    layout: live.Value<u32>
+    flat: Vec<Piece>
+    ends: Vec<u32>
+}
+
+pub fn Review.new(mut g: live.Graph, move diff: Diff, virtual: bool, tall: u32) -> Review {
+    let files = diff.files.len()
+    let lines = diff.lines.len()
+    Review {
+        diff: move diff
+        folded: live.Column.new<bool>(mut g, Vec.filled<bool>(files, false))
+        picked: live.Span.new(mut g, lines)
+        writing: live.Column.new<bool>(mut g, Vec.filled<bool>(lines, false))
+        note: live.Column.new<u32>(mut g, Vec.filled<u32>(lines, 0))
+        notes: []
+        note_count: live.Value.new<u64>(mut g, 0)
+        anchor: .None
+        virtual, tall
+        top: live.Value.new<u32>(mut g, 0)
+        layout: live.Value.new<u32>(mut g, 0)
+        flat: []
+        ends: []
+    }
+}
+
+// ---- What the page shows ------------------------------------------------------------------
+
+pub fn draw(r: Review, piece: Piece, mut v: live.View<Piece>) {
+    match piece {
+        .Page => page(r, mut v)
+        .File(f) => {
+            let file = r.diff.files[f.to_u64()]
+            let start = file.start
+            let rows = if r.folded.at(f.to_u64(), mut v) { 0 } else { file.end - start }
+            v.list(0, 1 + rows, { j => if j == 0 { .Head(f) } else { row_piece(r, start + j - 1) } })
+        }
+        .Head(f) => {
+            let file = r.diff.files[f.to_u64()]
+            v.text(1, file.path)
+            v.text(2, "+${file.adds} -${file.dels}")
+            v.class(0, if r.folded.at(f.to_u64(), mut v) { FOLDED } else { 0 })
+        }
+        .Hunk(i) => v.html(1, r.diff.lines[i.to_u64()].l)
+        .Line(i) => line(r, i, mut v)
+        .Thread(i) => v.text(1, r.notes[r.note.at(i.to_u64(), mut v).to_u64() - 1])
+        .Editor(_) => {}
+        .Scroller => scroller(r, mut v)
+        .Layout => {}
+    }
+}
+
+fn page(r: Review, mut v: live.View<Piece>) {
+    let files = r.diff.files.len()
+    v.text(1, r.diff.title)
+    v.text(2, "$files files")
+    v.text(3, "${r.note_count.get(mut v)} comments")
+    if r.virtual { v.list(4, 1, { _ => .Scroller }) } else { v.list(4, files, { f => .File(f.to_u32()) }) }
+}
+
+fn row_piece(r: Review, i: u64) -> Piece {
+    if r.diff.lines[i].k == 0 { .Hunk(i.to_u32()) } else { .Line(i.to_u32()) }
+}
+
+fn line(r: Review, i: u32, mut v: live.View<Piece>) {
+    let at = i.to_u64()
+    let l = r.diff.lines[at]
+    let changed = l.k == 2
+    let look: u32 = (if changed && l.a > 0 { 1 } else { 0 }) + (if changed && l.b > 0 { 2 } else { 0 })
+    v.class(0, LINE + look + (if r.picked.has(at, mut v) { 4 } else { 0 }))
+    v.text(1, number(l.a))
+    v.text(2, if changed && l.a > 0 { "-" } else { "" })
+    v.html(3, l.l)
+    v.text(4, number(l.b))
+    v.text(5, if changed && l.b > 0 { "+" } else { "" })
+    v.html(6, l.r)
+    let thread = r.note.at(at, mut v) > 0
+    let editor = r.writing.at(at, mut v)
+    v.list(0, (if thread { 1 } else { 0 }) + (if editor { 1 } else { 0 }), { j => if thread && j == 0 { .Thread(i) } else { .Editor(i) } })
+}
+
+fn number(n: u32) -> str { if n == 0 { "" } else { "$n" } }
+
+// The host's class list: 0 keeps the template's class, then a folded heading, then eight lines.
+const FOLDED: u32 = 1
+const LINE: u32 = 2
+
+impl live.Kind for Piece {
+    fn template(k: Piece) -> live.Template {
+        match k {
+            .Page => .{ id: 0, fields: 5 }
+            .File(_) => .{ id: 1, fields: 1 }
+            .Head(_) => .{ id: 2, fields: 3 }
+            .Hunk(_) => .{ id: 3, fields: 2 }
+            .Line(_) => .{ id: 4, fields: 7 }
+            .Thread(_) => .{ id: 5, fields: 2 }
+            .Editor(_) => .{ id: 6, fields: 1 }
+            .Scroller => .{ id: 7, fields: 2 }
+            .Layout => .{ id: 0, fields: 0 }
+        }
+    }
+}
+
+// ---- What a reader can do -----------------------------------------------------------------
+
+/// The numbers are the ones in the host's templates.
+@derive(Copy, Eq)
+pub enum Act { Press, Over, Release, Open, Cancel, Save, Fold }
+
+pub const ACTS: [Act; 7] = [.Press, .Over, .Release, .Open, .Cancel, .Save, .Fold]
+
+pub fn on(mut r: Review, act: Act, piece: Piece, text: str, mut g: live.Graph) {
+    match (act, piece) {
+        (.Press, .Line(i)) => {
+            r.anchor = .Some(i.to_u64())
+            r.picked.set(i.to_u64(), i.to_u64() + 1, mut g)
+        }
+        (.Over, .Line(i)) => if r.anchor is .Some(a) {
+            let b = i.to_u64()
+            r.picked.set(std.num.min(a, b), std.num.max(a, b) + 1, mut g)
+        }
+        (.Release, _) => r.anchor = .None
+        (.Open, .Line(i)) => r.writing.set(i.to_u64(), true, mut g)
+        (.Cancel, .Editor(i)) => r.writing.set(i.to_u64(), false, mut g)
+        (.Save, .Editor(i)) => {
+            r.notes.push(text.clone())
+            r.note.set(i.to_u64(), r.notes.len().to_u32(), mut g)
+            r.note_count.set(r.notes.len(), mut g)
+            r.writing.set(i.to_u64(), false, mut g)
+        }
+        (.Fold, .Head(f)) => r.folded.set(f.to_u64(), !r.folded.peek(f.to_u64(), g), mut g)
+        _ => {}
+    }
+}
+
+// ---- Keeping only the visible rows --------------------------------------------------------
+
+const HEAD_HEIGHT: u32 = 44
+const ROW_HEIGHT: u32 = 22
+const NOTE_HEIGHT: u32 = 60
+const EDITOR_HEIGHT: u32 = 130
+const EXTRA_ROWS: u64 = 10
+
+/// Works out where every row ends. Runs when something changes height, not when scrolling.
+pub fn work(mut r: Review, piece: Piece, mut v: live.View<Piece>) {
+    if !(piece is .Layout) { return }
+    r.flat.clear()
+    r.ends.clear()
+    let folded = r.folded.all(mut v).to_vec()
+    let writing = r.writing.all(mut v).to_vec()
+    let note = r.note.all(mut v).to_vec()
+    let y: u32 = 0
+    for f in 0..r.diff.files.len() {
+        y += HEAD_HEIGHT
+        r.flat.push(.Head(f.to_u32()))
+        r.ends.push(y)
+        if folded[f] { continue }
+        for i in r.diff.files[f].start..r.diff.files[f].end {
+            y += ROW_HEIGHT + (if note[i] > 0 { NOTE_HEIGHT } else { 0 }) + (if writing[i] { EDITOR_HEIGHT } else { 0 })
+            let row = if r.diff.lines[i].k == 0 { Piece.Hunk(i.to_u32()) } else { Piece.Line(i.to_u32()) }
+            r.flat.push(row)
+            r.ends.push(y)
+        }
+    }
+    r.layout.set(r.layout.peek(v.graph) + 1, mut v.graph)
+}
+
+fn scroller(r: Review, mut v: live.View<Piece>) {
+    let _ = r.layout.get(mut v)
+    let top = r.top.get(mut v)
+    let rows = r.ends.len()
+    let first = first_below(r.ends, top)
+    let last = std.num.min(first_below(r.ends, top + r.tall - 1) + 1 + EXTRA_ROWS, rows)
+    first = if first > EXTRA_ROWS { first - EXTRA_ROWS } else { 0 }
+    v.height(0, r.ends[rows - 1])
+    v.move_to(1, if first == 0 { 0 } else { r.ends[first - 1] })
+    v.list(1, last - first, { j => r.flat[first + j] })
+}
+
+/// The first row whose end is past `y`.
+fn first_below(ends: [u32], y: u32) -> u64 {
+    let lo: u64 = 0
+    let hi = ends.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if ends[mid] > y { hi = mid } else { lo = mid + 1 }
+    }
+    lo
+}
+
+// ---- Tying it together --------------------------------------------------------------------
+
+pub struct App { view: live.View<Piece>, review: Review }
+
+pub fn App.new(move diff: Diff, virtual: bool, tall: u32) -> App {
+    let view = live.View.new<Piece>()
+    let review = Review.new(mut view.graph, move diff, virtual, tall)
+    if virtual { view.work(.Layout) }
+    view.open(.Page)
+    let app = App { view: move view, review: move review }
+    app.flush()
+    app
+}
+
+pub fn App.flush(mut a: App) {
+    a.view.flush(mut a.review, |mut r: Review, move p: Piece, mut v: live.View<Piece>| { work(mut r, p, mut v) },
+        |r: Review, move p: Piece, mut v: live.View<Piece>| { draw(r, p, mut v) })
+}
+
+pub fn App.act(mut a: App, act: Act, piece: Piece, text: str) {
+    on(mut a.review, act, piece, text, mut a.view.graph)
+    a.flush()
+}
+
+pub fn App.scroll(mut a: App, top: u32) {
+    a.review.top.set(top, mut a.view.graph)
+    a.flush()
+}

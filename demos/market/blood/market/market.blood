@@ -1,0 +1,177 @@
+/// The demo: a made-up market with 100,000 prices that keep moving.
+namespace market
+
+pub const ROW_HEIGHT: u32 = 44
+
+/// The pieces of the page. The compiler checks that every one is handled.
+@derive(Copy, Eq, Show)
+pub enum Piece { Header, Window, Row(u32) }
+
+pub struct Market {
+    price: live.Numbers
+    open: Vec<i64>
+    name: Vec<str>
+    ticks: live.Value<u32>
+    top: live.Value<u32>
+    shown: live.Column<u32>
+    priv random: u32
+}
+
+priv const FIRST: [str; 16] = [
+    "Amber", "Birch", "Cedar", "Dune", "Ember", "Fern", "Gale", "Harbor",
+    "Iris", "Juno", "Kestrel", "Lumen", "Maple", "Nova", "Onyx", "Pearl",
+]
+priv const SECOND: [str; 16] = [
+    "Foods", "Rail", "Labs", "Energy", "Motors", "Paper", "Optics", "Marine",
+    "Health", "Steel", "Air", "Seeds", "Media", "Glass", "Robotics", "Bank",
+]
+
+/// xorshift32. The React page draws the same numbers, so both show the same prices.
+@overflow(wrap)
+priv fn next(mut m: u32) -> u32 {
+    m ^= m << 13
+    m ^= m >> 17
+    m ^= m << 5
+    m
+}
+
+pub fn Market.new(mut g: live.Graph, rows: u32, slots: u32, seed: u32) -> Market requires seed != 0 && slots <= rows {
+    let random = seed
+    let n = rows.to_u64()
+    let price: Vec<i64> = Vec.with_capacity<i64>(n)
+    let name: Vec<str> = Vec.with_capacity<str>(n)
+    for i in 0..n {
+        price.push(1000 + (next(mut random) % 99000).to_i64())
+        name.push("${FIRST[i % 16]} ${SECOND[i / 16 % 16]}")
+    }
+    let shown: Vec<u32> = Vec.with_capacity<u32>(slots.to_u64())
+    for s in 0..slots { shown.push(s) }
+    let open = price.clone()
+    Market {
+        price: live.Numbers.new(mut g, move price)
+        open: move open
+        name: move name
+        ticks: live.Value.new<u32>(mut g, 0)
+        top: live.Value.new<u32>(mut g, 0)
+        shown: live.Column.new<u32>(mut g, move shown)
+        random
+    }
+}
+
+// ---- What the page shows ------------------------------------------------------------------
+
+const TOTAL: u64 = 1
+const TICKS: u64 = 2
+const ID: u64 = 1
+const NAME: u64 = 2
+const PRICE: u64 = 3
+const CHANGE: u64 = 4
+const FLAT: u32 = 0
+const UP: u32 = 1
+const DOWN: u32 = 2
+
+pub fn draw(m: Market, piece: Piece, mut v: live.View) {
+    match piece {
+        .Header => {
+            v.text(TOTAL, money(m.price.sum(mut v)))
+            v.text(TICKS, "${m.ticks.get(mut v)}")
+        }
+        .Row(slot) => row(m, slot, mut v)
+        .Window => {}
+    }
+}
+
+fn row(m: Market, slot: u32, mut v: live.View) {
+    let r = m.shown.at(slot.to_u64(), mut v)
+    let i = r.to_u64()
+    let price = m.price.at(i, mut v)
+    let open = m.open[i]
+    v.move_to(r * ROW_HEIGHT)
+    v.text(ID, "$r")
+    v.text(NAME, m.name[i])
+    v.text(PRICE, money(price))
+    v.text(CHANGE, percent(price, open))
+    v.class(CHANGE, if price > open { UP } else if price < open { DOWN } else { FLAT })
+}
+
+/// Works out which row each reused slot shows. After a small scroll only a few slots change.
+pub fn work(mut m: Market, piece: Piece, mut v: live.View) {
+    if piece is .Window {
+        let top = m.top.get(mut v)
+        let slots = m.shown.len().to_u32()
+        let turn = top % slots
+        for s in 0..slots {
+            let row = if s >= turn { top - turn + s } else { top - turn + s + slots }
+            m.shown.set(s.to_u64(), row, mut v.graph)
+        }
+    }
+}
+
+priv fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+pub fn money(cents: i64) -> str { "${cents / 100}.${two(cents % 100)}" }
+
+pub fn percent(price: i64, open: i64) -> str {
+    let p = (price - open) * 10000 / open
+    let a = if p < 0 { -p } else { p }
+    let sign = if p < 0 { "-" } else { "+" }
+    "$sign${money(a)}%"
+}
+
+// ---- What can happen ----------------------------------------------------------------------
+
+@derive(Copy)
+pub enum Event { Tick(u32), Scroll(u32), Poke(u32) }
+
+pub fn on(mut m: Market, event: Event, mut g: live.Graph) {
+    match event {
+        .Tick(changes) => {
+            let n = m.price.len().to_u32()
+            for _ in 0..changes {
+                let i = (next(mut m.random) % n).to_u64()
+                let move_by = (next(mut m.random) % 201).to_i64() - 100
+                let p = m.price.peek(i, g) + move_by
+                m.price.set(i, if p < 1 { 1 } else { p }, mut g)
+            }
+            m.bump(mut g)
+        }
+        .Scroll(top) => {
+            let last = m.price.len().to_u32() - m.shown.len().to_u32()
+            m.top.set(if top > last { last } else { top }, mut g)
+        }
+        .Poke(row) => {
+            let i = row.to_u64()
+            if i < m.price.len() {
+                m.price.set(i, m.price.peek(i, g) + 100, mut g)
+                m.bump(mut g)
+            }
+        }
+    }
+}
+
+priv fn Market.bump(mut m: Market, mut g: live.Graph) { m.ticks.set(m.ticks.peek(g) + 1, mut g) }
+
+// ---- Tying it together --------------------------------------------------------------------
+
+pub struct App { page: live.Page<Piece>, market: Market }
+
+pub fn App.new(rows: u32, slots: u32, seed: u32) -> App {
+    let page = live.Page.new<Piece>()
+    let market = Market.new(mut page.view.graph, rows, slots, seed)
+    page.derive_from(.Window)
+    page.mount(.Header, 0, 3)
+    for s in 0..slots { page.mount(.Row(s), 1, 5) }
+    let app = App { page: move page, market: move market }
+    app.flush()
+    app
+}
+
+pub fn App.flush(mut a: App) {
+    a.page.flush(mut a.market, |mut m: Market, move p: Piece, mut v: live.View| { work(mut m, p, mut v) },
+        |m: Market, move p: Piece, mut v: live.View| { draw(m, p, mut v) })
+}
+
+pub fn App.send(mut a: App, event: Event) {
+    on(mut a.market, event, mut a.page.view.graph)
+    a.flush()
+}

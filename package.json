@@ -1,0 +1,26 @@
+{
+  "name": "flinch",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A UI framework idea in Blood: when something changes, only what read it moves.",
+  "type": "module",
+  "scripts": {
+    "build": "cd demos/market && node build.mjs && node build-page.mjs && cd ../review && node build.mjs && node build-page.mjs",
+    "blood": "sh scripts/blood.sh",
+    "test": "sh scripts/test.sh",
+    "docs": "node charts/draw.mjs && node scripts/fill.mjs",
+    "check": "node scripts/fill.mjs --check"
+  },
+  "dependencies": {
+    "@babel/core": "^8.1.9",
+    "@preact/signals-core": "^1.15.0",
+    "@tanstack/react-virtual": "^3.15.5",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "highlight.js": "^11.13.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

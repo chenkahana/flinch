@@ -1,0 +1,52 @@
+/// What the browser calls. The app lives behind one handle and results go into the host's buffers.
+namespace review
+
+pub fn root() -> u32 { 1 }
+
+/// Opens a page from the diff file's JSON. Returns 0 if the file can't be read.
+@export("review_new")
+pub fn review_new(json: [u8], virtual: u32, tall: u32) -> u64 {
+    match read(json) {
+        .Some(diff) => std.hot.box_new<App>(App.new(move diff, virtual != 0, tall))
+        .None => 0
+    }
+}
+
+priv fn read(json: [u8]) -> Option<Diff> {
+    let text = std.text.from_utf8_slice(json) catch { _ => return .None }
+    let diff = std.json.decode<Diff>(text) catch { _ => return .None }
+    .Some(move diff)
+}
+
+@export("review_free")
+pub fn review_free(app: u64) { std.hot.box_drop<App>(app) }
+
+/// An event on the piece whose outer element is `first`. Unknown acts and pieces do nothing.
+@export("review_act")
+pub fn review_act(app: u64, act: u32, first: u32, text: [u8]) {
+    let a = std.hot.box_take<App>(app)
+    let words = std.text.from_utf8_slice(text) ?? ""
+    if act.to_u64() < ACTS.len() {
+        if a.view.piece_at(first) is .Some(piece) { a.act(ACTS[act.to_u64()], piece, words) }
+    }
+    std.hot.box_put<App>(app, move a)
+}
+
+@export("review_scroll")
+pub fn review_scroll(app: u64, top: u32) {
+    std.hot.with_box_mut<App, ()>(app, |mut a: App| { a.scroll(top) })
+}
+
+@export("review_pending")
+pub fn review_pending(app: u64, mut sizes: [u32]) {
+    let a = std.hot.box_take<App>(app)
+    a.view.pending(mut sizes)
+    std.hot.box_put<App>(app, move a)
+}
+
+@export("review_take")
+pub fn review_take(app: u64, mut ops: [u32], mut text: [u8]) {
+    let a = std.hot.box_take<App>(app)
+    a.view.take(mut ops, mut text)
+    std.hot.box_put<App>(app, move a)
+}

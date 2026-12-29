@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood against React</title>
+<meta name="claude:search" content="A live list of 100,000 made-up prices that can run on a small Blood UI core or on React, with a count of how many pieces of the page re-ran for each change. A button races five versions of the same page in the browser that opens it and draws the results as bars. White page with one yellow slab, dark at night.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#f3f5f7);--soft:light-dark(#55606c,#a9b4c0);--line:light-dark(#d9dee3,#2b333c);--band:light-dark(#eef1f4,#1a2027);--hit:#ffd84a;--up:light-dark(#0a7a3d,#55d68b);--down:light-dark(#c02626,#ff8a80);--bar:light-dark(#8a96a3,#66727f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 10px;font-weight:700}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 14px;max-width:66ch}
+.demo{display:grid;gap:20px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;margin-top:20px}
+.list{height:440px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain;font-variant-numeric:tabular-nums;background:var(--bg)}
+.head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:12px;height:52px;padding:12px 14px;background:var(--ink);color:var(--bg)}
+.total{font-size:19px}.total::before{content:"Total "}.ticks::before{content:"Change "}
+.rows{position:relative;height:4400000px}
+.row{position:absolute;left:0;right:0;top:0;height:44px;padding:0 14px;display:grid;grid-template-columns:4.2em minmax(0,1fr) 5em 5em;gap:8px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer;contain:strict}
+.row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.id{color:var(--soft);font-size:14px}.price,.chg{text-align:right}.up{color:var(--up)}.down{color:var(--down)}
+.side{display:grid;gap:14px}
+.count{background:var(--hit);color:#101418;border-radius:10px;padding:16px 18px}
+.count b{display:block;font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.pick{display:flex;border:1px solid var(--ink);border-radius:10px;overflow:hidden}
+.pick button{flex:1;border:0;border-radius:0;background:none;color:var(--ink)}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button{font:inherit;font-weight:600;line-height:1.2;min-height:44px;padding:10px 16px;border:1px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--bg)}
+[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.list:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}.keys .wide{grid-column:1/-1}
+.note{color:var(--soft);font-size:15px;margin:0}
+.race{background:var(--band);margin-top:12px}
+.go{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:6px 0 22px}
+.tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 36px}
+.tests h3{font-size:17px;margin:0 0 6px}
+.bar{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 5.6em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.bar i{display:block;height:16px;border-radius:3px;background:var(--bar);min-width:2px}
+.bar.blood i{background:var(--hit);outline:1px solid #101418}.bar.blood{font-weight:700}
+.bar output{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.demo,.tests{grid-template-columns:minmax(0,1fr)}.side{order:-1}.list{height:396px}.row{grid-template-columns:3.4em minmax(0,1fr) 4.6em 4.6em;font-size:15px}.bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.2em}}
+</style>
+</head>
+<body>
+<main>
+  <h1>100,000 live rows, on Blood or on React</h1>
+  <p>Tap a row to raise its price. The yellow box shows how many pieces of the page had to run again for the last change.</p>
+  <div class="demo">
+    <div class="list" id="list" tabindex="0" aria-label="Live prices"></div>
+    <div class="side">
+      <div class="count" aria-live="off"><b id="ran">0</b><span id="ranText">pieces re-ran</span></div>
+      <div class="pick" role="group" aria-label="What runs the list"><button id="useBlood" aria-pressed="true">Blood</button><button id="useReact" aria-pressed="false">React</button></div>
+      <div class="keys"><button id="one">Change 1 row</button><button id="many">Change 1,000</button><button id="play" class="wide" aria-pressed="false">Keep changing 100 rows a frame</button></div>
+      <p class="note" id="speed">Prices are made up. Only the rows in view are on the page, in every version.</p>
+    </div>
+  </div>
+</main>
+<section class="race"><main>
+  <h2>Race them on this device</h2>
+  <p>Five versions of the same list take turns above. Each time includes the page's layout, but not drawing the pixels. Shorter is faster. It takes about 20 seconds, so leave the page open.</p>
+  <div class="go"><button class="main" id="race">Run the race</button><button id="copy" hidden>Copy the numbers</button><button id="send" hidden>Send them to Claude</button><span id="progress" class="note" role="status"></span></div>
+  <div class="tests" id="tests"></div>
+  <p class="note" id="source" style="margin-top:22px"></p>
+</main></section>
+<script src="versions.js"></script>
+<script src="blood-module.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const ROWS = 100000, SLOTS = 24, ROW = 44;
+const NAMES = [['blood', 'Blood'], ['signals', 'Plain JavaScript, same idea'], ['reactStore', 'React, tuned by hand'], ['reactMemo', 'React, the usual way'], ['reactCompiler', 'React with its compiler']];
+// Measured on Claude's cloud machine, without a browser: the versions' own work only, in milliseconds.
+const CLOUD = /*CLOUD*/{"blood": {"oneShown": 0.00163, "thousand": 0.01783, "steady": 0.00302, "scrollOne": 0.0017, "first": 7.17646}, "signals": {"oneShown": 0.00051, "thousand": 0.24509, "steady": 0.025, "scrollOne": 0.0007, "first": 12.81961}, "reactStore": {"oneShown": 0.00804, "thousand": 0.14012, "steady": 0.01873, "scrollOne": 0.01214, "first": 14.44301}, "reactMemo": {"oneShown": 1.33872, "thousand": 2.48556, "steady": 2.6659, "scrollOne": 0.01616, "first": 14.92426}, "reactCompiler": {"oneShown": 1.44092, "thousand": 3.10809, "steady": 3.19969, "scrollOne": 0.0276, "first": 14.29916}}/*END*/;
+const list = $('list');
+let module, app, box, kind = 'blood', playing = false, racing = false, spent = 0, frames = 0;
+
+const say = (text) => { $('speed').textContent = text; };
+function clear() { if (app) { app.close(); box.remove(); app = null; } list.scrollTop = 0; }
+function show(which) {
+  clear();
+  kind = which;
+  box = document.createElement('div');
+  list.append(box);
+  app = versions[which](box, { rows: ROWS, slots: SLOTS, seed: 7 }, module);
+  spent = frames = 0;
+}
+function report(what) {
+  const n = app.count.drawn;
+  $('ran').textContent = n.toLocaleString('en');
+  $('ranText').textContent = `${n === 1 ? 'piece' : 'pieces'} re-ran ${what}`;
+}
+function pick(which) {
+  show(which);
+  $('useBlood').setAttribute('aria-pressed', which === 'blood');
+  $('useReact').setAttribute('aria-pressed', which !== 'blood');
+  report('to draw the list');
+}
+const inView = () => Math.min(ROWS - 1, Math.floor(list.scrollTop / ROW) + 3);
+function frame() {
+  if (!playing || racing) return;
+  const t = performance.now();
+  app.tick(100);
+  spent += performance.now() - t;
+  if (++frames === 60) { say(`${kind === 'blood' ? 'Blood' : 'React'} takes ${(spent / 60).toFixed(3)} ms of each frame here, on average.`); spent = frames = 0; }
+  report('for 100 changed rows');
+  requestAnimationFrame(frame);
+}
+function play(on) { playing = on; $('play').setAttribute('aria-pressed', on); $('play').textContent = on ? 'Stop changing' : 'Keep changing 100 rows a frame'; if (on) requestAnimationFrame(frame); }
+
+// Version 1 of the race counted closing the version before as part of opening the next one.
+const RACE = 2;
+const TESTS = [
+  ['oneShown', '1 row changes', (a, i) => a.poke(i % 8)],
+  ['thousand', '1,000 random rows change', (a) => a.tick(1000)],
+  ['steady', '100 random rows change', (a) => a.tick(100)],
+  ['scrollOne', 'Scroll by one row', (a, i) => a.scroll(i % 5000)],
+  ['first', 'Make the data and draw the page', null],
+];
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+const pause = () => new Promise((r) => setTimeout(r, 0));
+const format = (ms) => (ms < 0.1 ? `${(ms * 1000).toFixed(1)} µs` : ms < 10 ? `${ms.toFixed(2)} ms` : `${ms.toFixed(0)} ms`);
+function draw(results, source) {
+  $('tests').innerHTML = TESTS.map(([key, title]) => {
+    const values = NAMES.map(([id]) => results[id]?.[key]), most = Math.max(...values.filter(Boolean));
+    return `<div><h3>${title}</h3>${NAMES.map(([id, name], i) => values[i] === undefined ? '' : `<div class="bar ${id}"><span>${name}</span><span><i style="width:${(100 * values[i] / most).toFixed(1)}%"></i></span><output>${format(values[i])}</output></div>`).join('')}</div>`;
+  }).join('');
+  $('source').textContent = source;
+}
+let numbers = null, canSend = false;
+async function race() {
+  racing = true; play(false);
+  for (const b of document.querySelectorAll('button')) b.disabled = true;
+  const raw = {}, ROUNDS = 5;
+  try {
+    for (let r = 0; r < ROUNDS; r++) for (let k = 0; k < NAMES.length; k++) {
+      const [id, name] = NAMES[(k + r) % NAMES.length];
+      $('progress').textContent = `Round ${r + 1} of ${ROUNDS}: ${name}`;
+      clear();
+      for (let f = 0; f < 3; f++) await new Promise(requestAnimationFrame);
+      await pause();
+      const t0 = performance.now();
+      show(id); void list.offsetHeight; void box.offsetHeight;
+      ((raw[id] ??= {}).first ??= []).push(performance.now() - t0);
+      for (const [key, , step] of TESTS) {
+        if (!step) continue;
+        await pause();
+        let i = 0;
+        const run = (ms) => { const from = i, t = performance.now(); let end; do { for (let n = 0; n < 10; n++) { step(app, i++); void box.offsetHeight; } end = performance.now(); } while (end - t < ms); return (end - t) / (i - from); };
+        run(40);
+        (raw[id][key] ??= []).push(run(100));
+      }
+    }
+    const result = Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, Object.fromEntries(Object.entries(t).map(([k, xs]) => [k, median(xs)]))]));
+    numbers = { page: 'live rows', race: RACE, browser: navigator.userAgent, rows: ROWS, inView: SLOTS, medians: result, raw };
+    draw(result, `Race ${RACE}, measured just now on this device: the middle of ${ROUNDS} rounds each, layout included.`);
+    $('progress').textContent = 'Done.';
+    $('copy').hidden = false;
+    $('send').hidden = !canSend;
+  } catch (error) { $('progress').textContent = `The race stopped: ${error.message}`; }
+  racing = false;
+  for (const b of document.querySelectorAll('button')) b.disabled = false;
+  pick('blood');
+}
+
+window.claude?.use?.('room').then(async (room) => {
+  canSend = (await room?.canSendToClaudeSession?.().catch(() => 'off')) === 'available';
+  if (numbers) $('send').hidden = !canSend;
+  const deliver = 'userActivation' in MessageEvent.prototype ? 'send' : 'stage';
+  $('send').onclick = () => {
+    $('progress').textContent = '';
+    room.sendToClaudeSession({ race: numbers.race, browser: numbers.browser, medians: numbers.medians }, { deliver })
+      .then(() => { $('progress').textContent = 'Check the channel.'; })
+      .catch(() => { $('progress').textContent = 'This may not have reached Claude.'; });
+  };
+}).catch(() => {});
+
+$('useBlood').onclick = () => pick('blood');
+$('useReact').onclick = () => pick('reactMemo');
+$('one').onclick = () => { play(false); app.poke(inView()); report('for 1 changed row'); };
+$('many').onclick = () => { play(false); app.tick(1000); report('for 1,000 changed rows'); };
+$('play').onclick = () => play(!playing);
+$('race').onclick = race;
+$('copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(numbers)).then(() => { $('copy').textContent = 'Copied'; }, () => { $('progress').textContent = 'This browser refused to copy.'; });
+list.addEventListener('scroll', () => { if (!racing && app) app.scroll(Math.max(0, Math.floor(list.scrollTop / ROW) - 6)); }, { passive: true });
+list.addEventListener('click', (e) => {
+  const row = e.target.closest?.('.row');
+  if (!row || racing) return;
+  app.poke(+row.querySelector('.id').textContent);
+  report('for the row you tapped');
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) play(false); });
+draw(CLOUD, 'These first bars come from Claude\'s cloud machine, which has no browser: they show each version\'s own work, with no layout or drawing. Run the race to replace them with this device\'s numbers.');
+WebAssembly.compile(Uint8Array.from(atob(BLOOD_MODULE), (c) => c.charCodeAt(0))).then((m) => { module = m; pick('blood'); }, (error) => { say(`This browser would not start the Blood version: ${error.message}`); pick('reactMemo'); });
+}
+</script>
+</body>
+</html>

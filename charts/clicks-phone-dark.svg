@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 781" width="480" height="781" role="img" aria-label="Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and Flinch. Select a line: 100.5, 87, 86.5. Drag the selection one row: 106, 92, 91. Open a comment box: 69.5, 64, 62.5. Post a comment: 117.5, 99.5, 96.5. Fold a file: 96.5, 82.5, 82.5. Unfold it: 134, 109, 106.5." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="780" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<line x1="20" x2="20" y1="137.85" y2="679.85" stroke="#474747"/>
+<line x1="142" x2="142" y1="137.85" y2="679.85" stroke="#303030"/>
+<line x1="264" x2="264" y1="137.85" y2="679.85" stroke="#303030"/>
+<line x1="386" x2="386" y1="137.85" y2="679.85" stroke="#303030"/>
+<text x="20" y="36" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">Clicks are a tie with GitHub's rewrite</text>
+<text x="20" y="65.35" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">Time from a tap to the next drawn picture, on an</text>
+<text x="20" y="85.6" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">iPhone. Shorter is better.</text>
+<rect x="20" y="115.85" width="12" height="12" rx="3" fill="#00a888"/>
+<text x="38" y="126.85" font-size="14" fill="#efefef" font-weight="400" text-anchor="start">GitHub's old design</text>
+<rect x="200.3" y="115.85" width="12" height="12" rx="3" fill="#338ced"/>
+<text x="218.3" y="126.85" font-size="14" fill="#efefef" font-weight="400" text-anchor="start">GitHub's rewrite</text>
+<rect x="357.5" y="115.85" width="12" height="12" rx="3" fill="#eb6263"/>
+<text x="375.5" y="126.85" font-size="14" fill="#efefef" font-weight="400" text-anchor="start">Flinch</text>
+<text x="20" y="155.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">Select a line</text>
+<path d="M20 162.85h241.22a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-241.22z" fill="#00a888"/>
+<text x="273.22" y="176.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">100.5 ms</text>
+<path d="M20 182.85h208.28a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-208.28z" fill="#338ced"/>
+<text x="240.28" y="196.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">87 ms</text>
+<path d="M20 202.85h207.06a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-207.06z" fill="#eb6263"/>
+<text x="239.06" y="216.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">86.5 ms</text>
+<text x="20" y="245.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">Drag the selection one row</text>
+<path d="M20 252.85h254.64a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-254.64z" fill="#00a888"/>
+<text x="286.64" y="266.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">106 ms</text>
+<path d="M20 272.85h220.48a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-220.48z" fill="#338ced"/>
+<text x="252.48" y="286.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">92 ms</text>
+<path d="M20 292.85h218.04a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-218.04z" fill="#eb6263"/>
+<text x="250.04" y="306.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">91 ms</text>
+<text x="20" y="335.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">Open a comment box</text>
+<path d="M20 342.85h165.58a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-165.58z" fill="#00a888"/>
+<text x="197.58" y="356.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">69.5 ms</text>
+<path d="M20 362.85h152.16a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-152.16z" fill="#338ced"/>
+<text x="184.16" y="376.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">64 ms</text>
+<path d="M20 382.85h148.5a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-148.5z" fill="#eb6263"/>
+<text x="180.5" y="396.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">62.5 ms</text>
+<text x="20" y="425.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">Post a comment</text>
+<path d="M20 432.85h282.7a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-282.7z" fill="#00a888"/>
+<text x="314.7" y="446.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">117.5 ms</text>
+<path d="M20 452.85h238.78a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-238.78z" fill="#338ced"/>
+<text x="270.78" y="466.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">99.5 ms</text>
+<path d="M20 472.85h231.46a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-231.46z" fill="#eb6263"/>
+<text x="263.46" y="486.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">96.5 ms</text>
+<text x="20" y="515.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">Fold a file</text>
+<path d="M20 522.85h231.46a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-231.46z" fill="#00a888"/>
+<text x="263.46" y="536.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">96.5 ms</text>
+<path d="M20 542.85h197.3a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-197.3z" fill="#338ced"/>
+<text x="229.3" y="556.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">82.5 ms</text>
+<path d="M20 562.85h197.3a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-197.3z" fill="#eb6263"/>
+<text x="229.3" y="576.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">82.5 ms</text>
+<text x="20" y="605.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">Unfold it</text>
+<path d="M20 612.85h322.96a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-322.96z" fill="#00a888"/>
+<text x="354.96" y="626.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">134 ms</text>
+<path d="M20 632.85h261.96a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-261.96z" fill="#338ced"/>
+<text x="293.96" y="646.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">109 ms</text>
+<path d="M20 652.85h255.86a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-255.86z" fill="#eb6263"/>
+<text x="287.86" y="666.35" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">106.5 ms</text>
+<text x="20" y="697.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">0</text>
+<text x="142" y="697.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">50</text>
+<text x="264" y="697.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">100</text>
+<text x="386" y="697.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">150 ms</text>
+<text x="20" y="723.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">Middle of 18 tries each, 54 for dragging. With nothing to do,</text>
+<text x="20" y="741.4" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">the next picture takes 17 ms. Both GitHub versions are our</text>
+<text x="20" y="758.95" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">rebuilds from its article.</text>
+</svg>

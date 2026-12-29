@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A huge code review, three ways</title>
+<meta name="claude:search" content="A split-view code review page, like a pull request's changed files, showing one real and very large change to React's source. It can run on a rebuild of an old React design, a rebuild of its faster rewrite, or a small Blood UI core. A button races them on the device that opens it. White page with a yellow slab, dark at night.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#f3f5f7);--soft:light-dark(#55606c,#a9b4c0);--line:light-dark(#d9dee3,#2b333c);--band:light-dark(#eef1f4,#1a2027);--hit:#ffd84a;--del:light-dark(#ffe3e0,#40201f);--add:light-dark(#daf5e2,#173a26);--pick:light-dark(#ffefac,#57480f);--bar:light-dark(#8a96a3,#66727f);--word:light-dark(#8b1fa9,#d79bf0);--str:light-dark(#0b4f8a,#8cc6ff);--fn:light-dark(#8a4b00,#f0bd7c);--note:light-dark(#5d6873,#9aa6b2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 10px}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 14px;max-width:68ch}
+[hidden]{display:none!important}
+.ui{font:inherit;font-weight:600;line-height:1.2;min-height:44px;padding:10px 14px;border:1px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.ui:disabled{opacity:.5;cursor:default}.ui.main{background:var(--ink);color:var(--bg)}
+.ui:focus-visible,.view:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick .ui[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.controls{display:grid;gap:10px;margin:18px 0 14px}
+.meter{background:var(--hit);color:#101418;border-radius:10px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.meter b{font-size:36px;line-height:1.05;font-variant-numeric:tabular-nums}
+.note{color:var(--soft);font-size:15px;margin:0}
+.view{height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px;font:12px/22px ui-monospace,Menlo,Consolas,monospace;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.diff{min-width:860px}
+.bar{display:flex;gap:18px;height:44px;line-height:44px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.filehead{display:flex;gap:14px;height:44px;line-height:44px;padding:0 12px;background:var(--band);border-block:1px solid var(--line);white-space:nowrap}
+.filehead button{all:unset;cursor:pointer;font-weight:700}.filehead button::before{content:"▾ "}.filehead.folded button::before{content:"▸ "}
+.size{color:var(--soft)}
+.hunk{height:22px;padding:0 12px;color:var(--soft);background:var(--band);white-space:pre;overflow:hidden}
+.line{display:grid;grid-template-columns:52px minmax(0,1fr) 52px minmax(0,1fr)}
+.num{height:22px;text-align:right}.num button{all:unset;display:block;width:44px;height:22px;color:var(--soft);cursor:pointer}
+.code{position:relative;height:22px;white-space:pre;overflow:hidden;padding-left:26px}
+.mark{position:absolute;left:12px}
+.plus{all:unset;position:absolute;left:0;top:2px;width:18px;height:18px;line-height:18px;text-align:center;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;z-index:1}
+.line:hover .code:nth-child(2) .plus,.line.picked .code:nth-child(2) .plus{opacity:1}
+.del>.code:nth-child(2),.del>.num:nth-child(1){background:var(--del)}.add>.code:nth-child(4),.add>.num:nth-child(3){background:var(--add)}
+.line.picked>.num,.line.picked>.code{background:var(--pick)}
+.thread,.editor{grid-column:1/-1;font:14px/1.4 Manrope,system-ui,sans-serif;overflow:hidden}
+.thread{height:60px;padding:10px 62px}.thread p{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:560px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editor{height:130px;padding:10px 62px}.editor textarea{display:block;width:100%;max-width:560px;height:64px;font:16px/1.3 inherit;font-family:inherit;border:1px solid var(--ink);border-radius:8px;padding:6px 8px;background:var(--bg);color:var(--ink);resize:none;-webkit-user-select:text;user-select:text}
+.editor button{font:inherit;font-weight:600;margin:6px 8px 0 0;height:36px;padding:0 14px;border:1px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}.editor .save{background:var(--ink);color:var(--bg)}
+.h-keyword,.h-literal{color:var(--word)}.h-string,.h-regexp{color:var(--str)}.h-title,.h-attr,.h-function{color:var(--fn)}.h-comment{color:var(--note)}.h-number{color:var(--str)}
+.race{background:var(--band)}
+.go{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:6px 0 22px}
+.tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 36px}.tests h3{font-size:17px;margin:0 0 6px}
+.res{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 7.6em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.res i{display:block;height:16px;border-radius:3px;background:var(--bar);min-width:2px}.res.blood i{background:var(--hit);outline:1px solid #101418}.res.blood{font-weight:700}
+.res output{text-align:right;font-variant-numeric:tabular-nums}.res small{display:block;font-weight:400;font-size:13px;line-height:1.2;color:var(--soft)}.drawn{font-size:14px;margin-top:4px}
+@media(max-width:760px){.tests{grid-template-columns:minmax(0,1fr)}.view{height:440px}.res{grid-template-columns:minmax(0,8.4em) minmax(0,1fr) 7.6em}}
+</style>
+</head>
+<body>
+<main>
+  <h1>A huge code review, three ways</h1>
+  <p>This is a real change to React's own source: 13,900 changed lines, in the style of GitHub's review page. Tap a line number to select it, then + to comment. Tap a file name to fold it.</p>
+  <div class="controls">
+    <div class="pick" id="who" role="group" aria-label="What runs the page"></div>
+    <div class="pick" id="how" role="group" aria-label="How much is on the page"></div>
+  </div>
+  <div class="meter"><b id="ms">–</b><span id="what">Tap a line number</span></div>
+  <p class="note" id="about" style="margin:8px 0 12px"></p>
+  <div class="view" id="view" tabindex="0" aria-label="Changed files"></div>
+</main>
+<section class="race"><main>
+  <h2>Race them on this device</h2>
+  <p>Each version opens the review, then selects lines, comments and folds files by itself, in the window above. Each step waits for the page to be idle first. Shorter is faster. It takes about a minute, so leave the page open.</p>
+  <div class="go"><button class="ui main" id="race">Run the race</button><button class="ui" id="copy" hidden>Copy results</button><button class="ui" id="send" hidden>Send them to Claude</button><span id="progress" class="note" role="status"></span></div>
+  <div class="tests" id="tests"></div>
+  <p class="note" id="source" style="margin-top:22px"></p>
+  <p class="note" style="margin-top:14px">The two GitHub designs are rebuilt from <a href="https://blog.github.com/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/" style="color:inherit">GitHub's published description</a>. They are not GitHub's code, and these times can't be compared with GitHub's own. The change shown is React pull request 38368, copyright Meta Platforms, MIT license.</p>
+</main></section>
+<script src="versions.js"></script>
+<script src="blood-module.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const { steps, until, onChange } = versions;
+const WHO = [['reactOld', "GitHub's old design"], ['reactNew', "GitHub's new design"], ['blood', 'Blood']];
+const HOW = [['part', 'A quarter of it'], ['all', 'All of it'], ['window', 'All, only visible rows built']];
+// Measured on Claude's cloud machine, without a browser: the versions' own work only, in milliseconds.
+const CLOUD = /*CLOUD*/{"reactOld": {"shown": {"pick": {"median": 12.6272}, "drag": {"median": 10.5109}, "open": {"median": 0.6962}, "comment": {"median": 10.506}, "fold": {"median": 15.6791}, "unfold": {"median": 17.975}, "first": {"median": 334.256}}}, "reactNew": {"shown": {"pick": {"median": 0.6731}, "drag": {"median": 0.5895}, "open": {"median": 0.7653}, "comment": {"median": 0.5937}, "fold": {"median": 7.0079}, "unfold": {"median": 5.3223}, "first": {"median": 223.3145}}}, "blood": {"shown": {"pick": {"median": 0.0314}, "drag": {"median": 0.0188}, "open": {"median": 0.0394}, "comment": {"median": 0.0636}, "fold": {"median": 0.1826}, "unfold": {"median": 3.5636}, "first": {"median": 117.8684}}}}/*END*/;
+const view = $('view');
+let module, full, part, app, box, who = 'reactOld', how = 'part', busy = true;
+const tick = (() => { const c = new MessageChannel(), waiting = []; c.port1.onmessage = () => waiting.shift()(); return (f) => { waiting.push(f); c.port2.postMessage(0); }; })();
+const task = () => new Promise(tick), frame = () => new Promise(requestAnimationFrame);
+const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const encode = (d) => new TextEncoder().encode(JSON.stringify(d));
+
+/** Every fourth file by size, so the mix of long and short files stays the same. */
+function quarter(d) {
+  const files = d.files.map((f, i) => [f, i]).sort((a, b) => (b[0].end - b[0].start) - (a[0].end - a[0].start)).filter((_, i) => i % 4 === 1).sort((a, b) => a[1] - b[1]);
+  const lines = [], out = [];
+  for (const [f] of files) { const start = lines.length; for (let i = f.start; i < f.end; i++) lines.push(d.lines[i]); out.push({ ...f, start, end: lines.length }); }
+  return { ...d, files: out, lines };
+}
+const versionFor = (id, mode) => (id === 'reactNew' && mode === 'window' ? 'reactNewVirtual' : id);
+function clear() { if (app) { app.close(); box.remove(); app = null; } view.scrollTop = 0; }
+function show(id, mode) {
+  clear();
+  box = document.createElement('div');
+  view.append(box);
+  app = versions[versionFor(id, mode)](box, { bytes: mode === 'part' ? part.bytes : full.bytes }, { virtual: mode === 'window', tall: view.clientHeight }, module);
+}
+function buttons(id, list, now, choose) {
+  $(id).innerHTML = list.map(([k, name]) => `<button class="ui" data-k="${k}" aria-pressed="${k === now}">${name}</button>`).join('');
+  for (const b of $(id).children) { b.disabled = busy || (how === 'window' && b.dataset.k === 'reactOld'); b.onclick = () => choose(b.dataset.k); }
+}
+function controls() { buttons('who', WHO, who, (k) => pick(k, how)); buttons('how', HOW, how, (k) => pick(k === 'window' && who === 'reactOld' ? 'blood' : who, k)); }
+async function pick(id, mode) {
+  who = id; how = mode; busy = true; controls();
+  $('ms').textContent = '…'; $('what').textContent = 'Opening the review';
+  await pause(30);
+  const t = performance.now();
+  try { show(id, mode); void box.offsetHeight; meter(performance.now() - t, `to open the review, ${app.count.pieces.toLocaleString('en')} components`); }
+  catch (error) { $('what').textContent = `This browser could not open it: ${error.message}`; }
+  const rows = (mode === 'part' ? part : full).lines.length;
+  $('about').textContent = mode === 'window' ? `${rows.toLocaleString('en')} rows, with only the ones in view on the page. GitHub does this for its largest reviews. Its old design never did.` : `${rows.toLocaleString('en')} rows, all on the page.`;
+  busy = false; controls();
+}
+const format = (ms) => (ms < 0.095 ? `${ms.toFixed(3)} ms` : ms < 10 ? `${ms.toFixed(1)} ms` : `${ms.toFixed(0)} ms`);
+function meter(ms, what) { $('ms').textContent = format(ms); $('what').textContent = what; }
+
+// The live number: from the tap to the end of the next drawn frame.
+for (const type of ['mousedown', 'click']) view.addEventListener(type, (event) => {
+  if (busy || !app || !event.isTrusted) return;
+  const from = event.timeStamp;
+  app.reset?.();
+  requestAnimationFrame(() => tick(() => { if (app && !busy && app.count.ran > 0) meter(performance.now() - from, `from your tap to the next frame, ${app.count.ran.toLocaleString('en')} components ran`); }));
+}, true);
+view.addEventListener('scroll', () => { if (how === 'window' && !busy && app) app.scroll(Math.max(0, Math.round(view.scrollTop) - 44)); }, { passive: true });
+
+// The race's clock. Version 1 could charge one step for drawing the step before it, which hit only
+// the versions that finish in a later task. Runs with different numbers can't be compared.
+const RACE = 2;
+const TESTS = [['pick', 'Select a line'], ['drag', 'Drag the selection one row'], ['open', 'Open a comment box'], ['comment', 'Post a comment'], ['fold', 'Fold a file'], ['unfold', 'Unfold it'], ['scroll', 'Scroll by three rows'], ['first', 'Open the review']];
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const median = (xs) => { const s = [...xs].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+const sum = (t) => Object.fromEntries(Object.entries(t).map(([k, xs]) => [k, { median: median(xs), average: mean(xs), slowest: Math.max(...xs) }]));
+/** Waits until the browser has drawn everything so far and its frames are steady again. */
+async function rest() {
+  let last = await frame();
+  for (let i = 0; i < 30; i++) { const now = await frame(); if (i > 0 && now - last < 40) break; last = now; }
+  await task();
+}
+function draw(results, source) {
+  const names = Object.fromEntries(WHO);
+  $('tests').innerHTML = TESTS.map(([key, title]) => {
+    const rows = WHO.filter(([id]) => results[id]?.shown[key] !== undefined), most = Math.max(...rows.map(([id]) => results[id].shown[key].median), 0.0001);
+    if (rows.length === 0) return '';
+    const drawn = rows.filter(([id]) => results[id].drawn?.[key]).map(([id]) => `${names[id]} ${format(results[id].drawn[key].median)}`);
+    return `<div><h3>${title}</h3>${rows.map(([id]) => { const x = results[id].shown[key]; return `<div class="res ${id}"><span>${names[id]}</span><span><i style="width:${(100 * x.median / most).toFixed(1)}%"></i></span><output>${format(x.median)}${x.average === undefined ? '' : `<small>average ${format(x.average)}</small>`}</output></div>`; }).join('')}${drawn.length ? `<p class="note drawn">Until the next frame is drawn: ${drawn.join(', ')}</p>` : ''}</div>`;
+  }).join('');
+  $('source').textContent = source;
+}
+let numbers = null, canSend = false;
+async function race() {
+  busy = true; controls();
+  for (const b of document.querySelectorAll('.ui')) b.disabled = true;
+  const mode = how, raw = {}, ROUNDS = 3, list = WHO.filter(([id]) => mode !== 'window' || id !== 'reactOld');
+  let seed = 99;
+  const random = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  const tidy = (t) => JSON.parse(JSON.stringify(t), (_, x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x));
+  try {
+    for (let r = 0; r < ROUNDS; r++) for (let k = 0; k < list.length; k++) {
+      const [id, name] = list[(k + r) % list.length], t = (raw[id] ??= { shown: {}, drawn: {}, waits: {}, leftover: [] });
+      $('progress').textContent = `Round ${r + 1} of ${ROUNDS}: ${name}`;
+      // Every step starts from an idle page. Two times are kept: until the page has changed and is
+      // laid out, and until the browser has also drawn the next frame.
+      const time = async (key, act) => {
+        await rest();
+        const from = performance.now(), waits = await until(act(), onChange(view));
+        void box.offsetHeight;
+        const shown = performance.now() - from;
+        await frame(); await task();
+        const drawn = performance.now() - from;
+        (t.shown[key] ??= []).push(shown); (t.drawn[key] ??= []).push(drawn); (t.waits[key] ??= []).push(waits);
+      };
+      const quiet = async (act) => { await until(act(), onChange(view)); };
+      clear();                                               // closing the last version isn't this one's cost
+      await time('first', () => { show(id, mode); return () => true; });
+      t.elements ??= box.querySelectorAll('*').length; t.components ??= app.count.pieces;
+      seed = 99 + r;
+      for (let i = 0; i < 6; i++) {
+        if (mode === 'window') { view.scrollTop = random(view.scrollHeight - 900); app.scroll(Math.max(0, view.scrollTop - 44)); }
+        const lines = box.querySelectorAll('.line');
+        let a; do a = random(lines.length - 6); while (lines[a].parentNode !== lines[a + 5].parentNode);
+        await quiet(() => steps.pick(lines[a + 5]));         // so every version has a highlight to move
+        await time('pick', () => steps.press(lines[a]));
+        for (let n = 0; n < 3; n++) await time('drag', () => steps.over(lines[a + n], lines[a + n + 1]));
+        await quiet(() => steps.release(lines[a + 3]));
+        await time('open', () => steps.open(lines[a + 2]));
+        await time('comment', () => steps.save(lines[a + 2], 'Can this go too?'));
+        if (mode !== 'window') {
+          const head = lines[a].parentNode.firstChild;
+          await time('fold', () => steps.fold(head));
+          await time('unfold', () => steps.fold(head));
+          // Repeats version 1's mistake on purpose: fold, unfold, then time an empty wait.
+          await quiet(() => steps.fold(head)); await quiet(() => steps.fold(head)); void box.offsetHeight;
+          await pause();
+          const from = performance.now(); await task(); t.leftover.push(performance.now() - from);
+        }
+        await time('nothing', () => () => true);
+      }
+      if (mode === 'window') { let top = 20000; for (let i = 0; i < 15; i++) { top += 66; await time('scroll', () => { app.scroll(top); return () => true; }); } }
+    }
+    const results = Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, { shown: sum(t.shown), drawn: sum(t.drawn) }]));
+    numbers = tidy({ page: 'code review', race: RACE, browser: navigator.userAgent, mode, rows: (mode === 'part' ? part : full).lines.length, results, raw });
+    const idle = median(list.flatMap(([id]) => raw[id].drawn.nothing));
+    draw(results, `Race ${RACE}, measured just now on this device, ${HOW.find(([k]) => k === mode)[1].toLowerCase()}. Bars show the middle time until the page has changed and is laid out. When nothing is clicked, the next frame takes ${format(idle)}, so that is the least "until the next frame" can be.`);
+    $('progress').textContent = 'Done.';
+    $('copy').hidden = false; $('send').hidden = !canSend;
+  } catch (error) { $('progress').textContent = `The race stopped: ${error.message}`; }
+  for (const b of document.querySelectorAll('.ui')) b.disabled = false;
+  pick('blood', mode);
+}
+$('race').onclick = race;
+$('copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(numbers)).then(() => { $('copy').textContent = 'Copied'; }, () => { $('progress').textContent = 'This browser refused to copy.'; });
+window.claude?.use?.('room').then(async (room) => {
+  canSend = (await room?.canSendToClaudeSession?.().catch(() => 'off')) === 'available';
+  $('send').hidden = !canSend || numbers === null;
+  const deliver = 'userActivation' in MessageEvent.prototype ? 'send' : 'stage';
+  $('send').onclick = () => {
+    $('progress').textContent = '';
+    room.sendToClaudeSession({ race: numbers.race, browser: numbers.browser, mode: numbers.mode, rows: numbers.rows, results: numbers.results }, { deliver })
+      .then(() => { $('progress').textContent = 'Check the channel.'; })
+      .catch(() => { $('progress').textContent = 'This may not have reached Claude.'; });
+  };
+}).catch(() => {});
+controls();
+draw(CLOUD, "These first bars come from Claude's cloud machine, which has no browser: all 14,894 rows, each version's own work, with no layout or drawing. Run the race to replace them with this device's numbers.");
+Promise.all([WebAssembly.compile(Uint8Array.from(atob(BLOOD_MODULE), (c) => c.charCodeAt(0))), fetch('diff.json').then((r) => { if (!r.ok) throw new Error(`the diff did not load (${r.status})`); return r.json(); })]).then(([m, d]) => {
+  module = m; full = d; full.bytes = encode(d); part = quarter(d); part.bytes = encode(part);
+  return pick('reactOld', 'part');
+}).catch((error) => { $('what').textContent = `The page could not start: ${error.message}`; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+/// Proof that only the pieces that read a value run again, and that nothing stale is left behind.
+namespace live_tests
+
+@derive(Copy, Eq, Show)
+enum Piece { A, B, Double, Pick, Sum }
+
+struct Data {
+    x: live.Value<i64>
+    y: live.Value<i64>
+    double: live.Value<i64>
+    left: live.Value<bool>
+    all: live.Numbers
+    ran: std.cell.Cell<u32>
+}
+
+fn draw(d: Data, p: Piece, mut v: live.View) {
+    d.ran.set(d.ran.get() + 1)
+    match p {
+        .A => v.text(1, "${d.x.get(mut v)}")
+        .B => v.text(1, "${d.y.get(mut v)} ${d.double.get(mut v)}")
+        .Pick => v.text(1, if d.left.get(mut v) { "${d.x.get(mut v)}" } else { "${d.y.get(mut v)}" })
+        .Sum => v.text(1, "${d.all.sum(mut v)}")
+        .Double => {}
+    }
+}
+
+fn work(mut d: Data, p: Piece, mut v: live.View) {
+    if p is .Double {
+        let x = d.x.get(mut v)
+        d.double.set(x * 2, mut v.graph)
+    }
+}
+
+fn setup(pieces: [Piece]) -> (live.Page<Piece>, Data) {
+    let page = live.Page.new<Piece>()
+    let d = Data {
+        x: live.Value.new<i64>(mut page.view.graph, 1)
+        y: live.Value.new<i64>(mut page.view.graph, 10)
+        double: live.Value.new<i64>(mut page.view.graph, 0)
+        left: live.Value.new<bool>(mut page.view.graph, true)
+        all: live.Numbers.new(mut page.view.graph, [1, 2, 3])
+        ran: std.cell.Cell.new<u32>(0)
+    }
+    for p in pieces {
+        if p is .Double { page.derive_from(p) } else { page.mount(p, 0, 2) }
+    }
+    flush(mut page, mut d)
+    (move page, move d)
+}
+
+/// Settles the page, returns its text, and leaves the number of pieces drawn in `d.ran`.
+fn flush(mut page: live.Page<Piece>, mut d: Data) -> str {
+    d.ran.set(0)
+    page.flush(mut d, |mut d: Data, move p: Piece, mut v: live.View| { work(mut d, p, mut v) },
+        |d: Data, move p: Piece, mut v: live.View| { draw(d, p, mut v) })
+    let (n, t) = page.view.pending()
+    let ops: Vec<u32> = Vec.filled<u32>(n, 0)
+    let text: Vec<u8> = Vec.filled<u8>(t, 0)
+    page.view.take(mut ops, mut text)
+    std.text.from_utf8(text) ?? "bad text"
+}
+
+test "a change runs only the pieces that read it" {
+    let (page, d) = setup([.A, .B])
+    d.y.set(11, mut page.view.graph)
+    assert flush(mut page, mut d) == "11 0"
+    assert d.ran.get() == 1
+}
+
+test "writing the same value runs nothing" {
+    let (page, d) = setup([.A, .B])
+    d.x.set(1, mut page.view.graph)
+    assert flush(mut page, mut d) == ""
+    assert d.ran.get() == 0
+}
+
+test "many writes to one piece draw it once" {
+    let (page, d) = setup([.B, .Double])
+    d.x.set(2, mut page.view.graph)
+    d.y.set(20, mut page.view.graph)
+    d.y.set(30, mut page.view.graph)
+    assert flush(mut page, mut d) == "30 4"
+    assert d.ran.get() == 1
+}
+
+test "a piece stops listening to what it no longer reads" {
+    let (page, d) = setup([.Pick])
+    let before = page.view.graph.link_count()
+    d.left.set(false, mut page.view.graph)
+    assert flush(mut page, mut d) == "10"
+    d.x.set(5, mut page.view.graph)
+    let _ = flush(mut page, mut d)
+    assert d.ran.get() == 0
+    d.y.set(6, mut page.view.graph)
+    assert flush(mut page, mut d) == "6"
+    assert page.view.graph.link_count() == before
+}
+
+test "a sum is one link and follows every write" {
+    let (page, d) = setup([.Sum])
+    assert page.view.graph.link_count() == 1
+    d.all.set(0, 100, mut page.view.graph)
+    d.all.set(2, -3, mut page.view.graph)
+    assert flush(mut page, mut d) == "99"
+    assert d.ran.get() == 1
+}
+
+test "random changes always match a page drawn from scratch" (seed: u64, mut random: std.Tape) {
+    let _ = seed
+    let kinds: [Piece; 5] = [.A, .B, .Double, .Pick, .Sum]
+    let (page, d) = setup(kinds)
+    let x: i64 = 1
+    let y: i64 = 10
+    let left = true
+    let shown_pick: str = "1"
+    for _ in 0..40u64 {
+        match random.pick(3) {
+            0 => { x = random.pick(4).to_i64(); d.x.set(x, mut page.view.graph) }
+            1 => { y = random.pick(4).to_i64(); d.y.set(y, mut page.view.graph) }
+            _ => { left = !left; d.left.set(left, mut page.view.graph) }
+        }
+        let _ = flush(mut page, mut d)
+        let want = if left { "$x" } else { "$y" }
+        if want != shown_pick { shown_pick = want }
+        assert page.view.shown_text(5) == shown_pick
+        assert page.view.shown_text(1) == "$x"
+        assert page.view.shown_text(3) == "$y ${x * 2}"
+        assert page.view.graph.link_count() <= 7
+    }
+}

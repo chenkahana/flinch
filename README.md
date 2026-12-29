@@ -1,0 +1,259 @@
+# Flinch
+
+**When you touch something hot, your hand moves and the rest of you doesn't.** Flinch is an experiment in building web pages that way: when one thing changes, only the parts of the page that depend on it move.
+
+It is written in [Blood](https://github.com/anomalyco/blood), a new programming language. This repo holds the working prototype, two demo pages, every measurement we took, and a plain explanation of all of it. You don't need to be a programmer to read this page.
+
+**Where it stands, in four lines:**
+
+- The idea works. There is a small working core and two demo pages.
+- It opens a huge page faster than the best React version we built: 240 ms, against 332 for GitHub's rewrite and 378 for its old design, on an iPhone.
+- It doesn't make clicks faster than well-tuned React. That was a tie.
+- It's a prototype on a very young language. Nobody should build a product on it yet.
+
+## Contents
+
+1. [The problem](#the-problem)
+2. [The idea](#the-idea)
+3. [One change, step by step](#one-change-step-by-step)
+4. [The test: a page that really struggled](#the-test-a-page-that-really-struggled)
+5. [What we measured](#what-we-measured)
+6. [What won and what didn't](#what-won-and-what-didnt)
+7. [What's missing](#whats-missing)
+8. [Who else is doing this](#who-else-is-doing-this)
+9. [Words used here](#words-used-here)
+10. [For programmers](#for-programmers)
+
+## The problem
+
+You open a long page, tap something small, and the page hesitates before it answers. You've felt this in web mail, in big spreadsheets and in online shops.
+
+Often the reason is that the page does far too much work for a small change. Picture an office of a thousand people. One phone number changes, and everyone is asked to stop and check whether it matters to them. Nearly all of them say no. The answer is right, but the whole office stopped to get it.
+
+Most web pages today are built with a toolkit called React, and by default it works a little like that. When something changes, React runs that part of the page again, along with everything inside it, and compares the result with what was there before. Developers can teach it to skip work, but they do much of that by hand, it's easy to get wrong, and it has to be kept up as the page grows.
+
+## The idea
+
+A spreadsheet already does this better. If cell C1 adds up A1 and B1, then changing A1 updates C1 and leaves the other ten thousand cells alone. You never told the spreadsheet which cells to update. It knew, because it saw which cells C1 reads.
+
+Flinch does the same for a page. While each piece of the page is being drawn, Flinch notes what that piece reads. When something changes later, it already has the list of who cares.
+
+<!-- chart:idea -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/idea-dark.svg">
+  <img src="charts/idea-light.svg" width="560" alt="Two grids of squares. On the left, the usual way, a whole section of 48 squares is coloured. On the right, Flinch, two squares are coloured.">
+</picture>
+<!-- end -->
+
+In the office, it's as if everyone who ever looked up that phone number had signed next to it. When it changes, you tell those two people and nobody else.
+
+**This isn't our invention.** Spreadsheets have done it for decades, and so do some web toolkits, such as Solid and Svelte. What we wanted to find out is what happens when you build it on Blood, whose compiler (the program that checks code before it runs) can refuse some mistakes that other toolkits let through.
+
+## One change, step by step
+
+The first demo is a list of 100,000 made-up prices with a total at the top.
+
+<!-- chart:how-it-works -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/how-it-works-dark.svg">
+  <img src="charts/how-it-works-light.svg" width="560" alt="A flow with three steps. 1: a price changes, row 4 goes from 12.50 to 13.50. 2: Flinch looks up who read that price and finds two pieces, row 4 and the total at the top. 3: only those two run again, and 99,999 other rows are left alone.">
+</picture>
+<!-- end -->
+
+Here is the real code for one row of that list, slightly shortened. Reading it line by line is easier than it looks:
+
+```
+fn row(m: Market, slot: u32, mut v: live.View) {
+    let i = m.shown.at(slot.to_u64(), mut v).to_u64()   // which row am I showing?
+    let price = m.price.at(i, mut v)                    // what's its price?
+    v.text(NAME, m.name[i])                             // write the name
+    v.text(PRICE, money(price))                         // write the price
+}
+```
+
+The second and third lines are the important ones. By asking for the price, the row also signs up to hear about it. Nothing else in the code says "update this row when that price changes", because nothing else is needed.
+
+And this is everything that happens when you tap a row to raise its price by 1.00:
+
+```
+m.price.set(i, m.price.peek(i, g) + 100, mut g)
+```
+
+It changes the number, and that's all. The row and the total follow by themselves.
+
+## The test: a page that really struggled
+
+A demo we invent proves little, so we picked a real page that had this problem: GitHub's page for reviewing changes to code. GitHub [wrote about it](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/) in April 2026. On large reviews the page grew sluggish. They fixed it with a careful rewrite, still in React, and in their own test the time to answer a click fell from about 450 ms to about 100.
+
+That made it a good test, with a clear question: **can plain code on Flinch reach what took GitHub a careful rewrite?**
+
+So we built the same page three times and gave each one the same review to show. It's a real change to React's own code, with about 13,900 changed lines.
+
+| | What it is |
+|---|---|
+| **GitHub's old design** | Our rebuild in React, from GitHub's description |
+| **GitHub's rewrite** | Our rebuild in React, from GitHub's description |
+| **Flinch** | The same page, written plainly in Blood |
+
+The two GitHub versions aren't GitHub's code, which we don't have. They come close in size: our old version has about 191,000 pieces, where GitHub reported 183,504. Still, our times can't be compared with GitHub's own, because the computer, the page and the stopwatch are all different.
+
+## What we measured
+
+A quick guide to the numbers: **ms** is a millisecond, a thousandth of a second. A screen that shows 60 pictures a second shows each one for about 17 ms. Under roughly 100 ms, most people feel an answer as instant.
+
+### Opening the page: Flinch wins
+
+<!-- chart:open-review-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/open-review-phone-dark.svg">
+  <img src="charts/open-review-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 378 ms, GitHub's rewrite 332 ms, Flinch 240 ms.">
+</picture>
+<!-- end -->
+
+On an iPhone, with a quarter of the review (3,854 rows) on the page, Flinch was on the screen **28% sooner** than the rewrite and **37% sooner** than the old design. It's only three tries each, on one phone. But Flinch's slowest try, 251 ms, still beat the rewrite's fastest, 323.
+
+### Clicking around: a tie
+
+<!-- chart:clicks-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/clicks-phone-dark.svg">
+  <img src="charts/clicks-phone-light.svg" width="560" alt="Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and Flinch. Select a line: 100.5, 87, 86.5. Drag the selection one row: 106, 92, 91. Open a comment box: 69.5, 64, 62.5. Post a comment: 117.5, 99.5, 96.5. Fold a file: 96.5, 82.5, 82.5. Unfold it: 134, 109, 106.5.">
+</picture>
+<!-- end -->
+
+Selecting a line took 86.5 ms in Flinch and 87 in the rewrite. The other actions came out just as close, so nobody could feel the difference. Both beat the old design, though part of that may be that the old design puts 13% more elements on the page.
+
+### Why a faster framework didn't make clicks faster
+
+<!-- chart:one-click-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/one-click-phone-dark.svg">
+  <img src="charts/one-click-phone-light.svg" width="560" alt="Stacked bar chart of selecting one line on an iPhone. The page is changed after 4 ms in GitHub's old design, 2 ms in the rewrite and 2 ms in Flinch. The next picture is drawn after 100.5, 87 and 86.5 ms.">
+</picture>
+<!-- end -->
+
+Flinch and the rewrite both finish changing the page in about 2 ms. The rest of the time passes afterwards, most likely while Safari redraws a page of about 57,000 elements. No framework can shorten that by thinking less. Only a page with fewer elements would help, and that's the most promising next step.
+
+### Behind the scenes: far less work
+
+In the lab, a cloud computer without a browser, we could look at the framework's work alone. When you select one line, 12,716 pieces ran again in the old design, 7 in the rewrite and 2 in Flinch.
+
+<!-- chart:pieces-rerun -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/pieces-rerun-dark.svg">
+  <img src="charts/pieces-rerun-light.svg" width="560" alt="Bar chart. Pieces that run again when one line is selected: GitHub's old design 12,716, GitHub's rewrite 7, Flinch 2.">
+</picture>
+<!-- end -->
+
+Its own work for that click took 0.031 ms in Flinch, 0.67 in the rewrite and 13 in the old design. That's a big gap on paper, but all three are shorter than one picture on the screen, so the phone hardly shows it. The old design did have slow moments: its slowest 5% of clicks took 99 ms or more.
+
+<!-- chart:own-work-lab -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/own-work-lab-dark.svg">
+  <img src="charts/own-work-lab-light.svg" width="560" alt="Bar chart of the framework's own work to select a line, without a browser: GitHub's old design 12.6 ms, GitHub's rewrite 0.67 ms, Flinch 0.031 ms. One picture on a 60-per-second screen lasts 16.7 ms.">
+</picture>
+<!-- end -->
+
+Flinch also kept the whole review open with the least memory: 76 MB, against 131 and 236.
+
+<!-- chart:memory-lab -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/memory-lab-dark.svg">
+  <img src="charts/memory-lab-light.svg" width="560" alt="Bar chart of memory: GitHub's old design 236 MB, GitHub's rewrite 131 MB, Flinch 76 MB.">
+</picture>
+<!-- end -->
+
+### The price list: a big lead that nobody can feel
+
+<!-- chart:one-price-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/one-price-phone-dark.svg">
+  <img src="charts/one-price-phone-light.svg" width="560" alt="Bar chart, in milliseconds, for one changed price on an iPhone. Flinch: 0.024. Plain JavaScript, same idea: 0.023. React, tuned by hand: 0.025. React with its compiler: 0.476. React, the usual way: 0.505.">
+</picture>
+<!-- end -->
+
+On the list of 100,000 prices, Flinch was about 21 times faster than everyday React on an iPhone. It tied React that we had tuned by hand. And the slowest of them, 0.5 ms, is already instant.
+
+### The same idea without Blood
+
+<!-- chart:same-idea-lab -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/same-idea-lab-dark.svg">
+  <img src="charts/same-idea-lab-light.svg" width="560" alt="Two bar charts, in microseconds. One price changes: Flinch 1.6, Plain JavaScript, same idea 0.5, React, tuned by hand 8.0. A thousand prices change: Flinch 18, Plain JavaScript, same idea 245, React, tuned by hand 140.">
+</picture>
+<!-- end -->
+
+We also wrote the price list in plain JavaScript, the ordinary language of web pages, using the same trick of noting who reads what. It beat Flinch when one price changed and lost when a thousand did. So **most of the speed comes from the idea, not from Blood**.
+
+### An earlier run that doesn't count
+
+Our first phone run of the review page showed Flinch far ahead on clicks. The stopwatch was unfair: it sometimes charged React for time that Flinch never paid for, and it charged each version for closing the one before it. We fixed it and ran again, and every phone number for the review page on this page comes from that second run. The bad run is still in the repo, clearly marked, so anyone can check the mistake.
+
+## What won and what didn't
+
+| Question | Answer |
+|---|---|
+| Does it open a huge page faster? | **Yes**, on the one phone we tried |
+| Are clicks faster than well-tuned React? | **No**, it's a tie |
+| Are updates faster than everyday React? | **Yes**, by a lot, but on the price list both feel instant |
+| Does it need less memory? | **Yes** with the whole review on the page. **No** when only the visible rows are, because it keeps its own copy of the data |
+| Does it need hand-tuning? | **No.** It matched the rewrite without any of React's speed tricks |
+| Is there less code to write? | **No**, not yet: 206 lines, against 107 for the rewrite |
+| Is it the smallest? | **No.** The plain JavaScript version is 3 KB to download, against 23 KB for Flinch and 70 KB for React |
+
+<!-- chart:code-length -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/code-length-dark.svg">
+  <img src="charts/code-length-light.svg" width="560" alt="Bar chart of lines of code: GitHub's old design 142, GitHub's rewrite 107, Flinch 206.">
+</picture>
+<!-- end -->
+
+So the honest pitch isn't "faster clicks than React". It's "about as fast as carefully tuned React, without the tuning", plus a faster opening.
+
+## What's missing
+
+**Some mistakes still slip through.** Flinch only follows data that is stored in its own containers. If a programmer keeps something in ordinary storage and then changes it, the page shows the old value and nobody gets a warning. There is also a way to read a followed value without signing up for it. We tried both, and the compiler accepts them. Closing these two holes matters more than any speed number, because the promise is that the page is never out of date.
+
+**Blood is very young.** Its makers call it "early pre-alpha" and say that it will change a lot, with no promise that today's code will work with later versions.
+
+**It's a small prototype.** These things exist today:
+
+- the core that notes who reads what, with its tests
+- the two demo pages, and the React versions they race against
+- three kinds of mistake that the compiler already refuses: changing data while drawing, reaching around the tracking, and using the clock without declaring it
+
+These are only ideas, and none of them is built:
+
+- keeping only what's on the screen on the page, automatically
+- reading files, databases and the network as if they were plain data
+- a list, for every piece of a page, of what it's allowed to touch, such as the network
+- making the programmer say what to show when something fails to load
+- recording a session and playing it back to find a bug
+
+## Who else is doing this
+
+We aren't the first, and **we haven't measured ourselves against any of these yet**:
+
+- **[blood-web](https://github.com/anomalyco/blood-web)**, by Anomaly, the makers of Blood. It's the closest rival and far more complete. After a change it draws the view again and compares, more like React.
+- **[HEM](https://github.com/codeffe/hem)**, a small experiment with an idea close to ours. It keeps its lists of readers in JavaScript.
+- **[Vessel](https://github.com/handotdev/vessel)**, which uses Blood for the web server and React for the pages.
+
+A race against blood-web is next.
+
+## Words used here
+
+- **Framework:** a toolkit that programmers build pages with, so they don't start from nothing.
+- **React:** the most widely used of these toolkits, made by Meta.
+- **Blood:** a new programming language, made by Anomaly.
+- **Piece, or component:** one part of a page, such as a row in a list. Pages are built from many of them.
+- **Element:** one item on the page that the browser has to keep track of, such as a button or a word in colour.
+- **Drawing:** when the browser turns the page into the picture you see.
+- **Middle value, or median:** line up all the tries from fastest to slowest and take the one in the middle. One odd try can't spoil it.
+
+## For programmers
+
+- [How it works](docs/how-it-works.md): the core, the code, what the compiler refuses and what it doesn't.
+- [All the results](docs/results.md): every table, how it was measured and how far to trust it.
+- [Running it](docs/running.md): building, testing and racing it yourself, and what's in each folder.
+
+The review used as test data is React's own code, under the MIT licence. Its notice and the others are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No licence has been chosen for the code in this repo.

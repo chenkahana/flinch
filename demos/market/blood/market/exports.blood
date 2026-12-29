@@ -1,0 +1,46 @@
+/// What the browser calls. The app lives behind one handle and results go into the host's buffers.
+namespace market
+
+pub fn root() -> u32 { 1 }
+
+@export("market_new")
+pub fn market_new(rows: u32, slots: u32, seed: u32) -> u64 {
+    std.hot.box_new<App>(App.new(rows, slots, seed))
+}
+
+@export("market_free")
+pub fn market_free(app: u64) { std.hot.box_drop<App>(app) }
+
+@export("market_tick")
+pub fn market_tick(app: u64, changes: u32) { send(app, .Tick(changes)) }
+
+@export("market_scroll")
+pub fn market_scroll(app: u64, top: u32) { send(app, .Scroll(top)) }
+
+@export("market_poke")
+pub fn market_poke(app: u64, row: u32) { send(app, .Poke(row)) }
+
+priv fn send(app: u64, event: Event) {
+    std.hot.with_box_mut<App, ()>(app, |mut a: App| { a.send(event) })
+}
+
+/// Fills `sizes` with: instruction numbers, text bytes, pieces drawn, pieces worked out, edits.
+@export("market_pending")
+pub fn market_pending(app: u64, mut sizes: [u32]) {
+    std.hot.with_box<App, ()>(app, |a: App| {
+        let (ops, text) = a.page.view.pending()
+        let c = a.page.view.count()
+        sizes[0] = ops.to_u32()
+        sizes[1] = text.to_u32()
+        sizes[2] = c.drawn.to_u32()
+        sizes[3] = c.worked.to_u32()
+        sizes[4] = c.edits.to_u32()
+    })
+}
+
+@export("market_take")
+pub fn market_take(app: u64, mut ops: [u32], mut text: [u8]) {
+    let a = std.hot.box_take<App>(app)
+    a.page.view.take(mut ops, mut text)
+    std.hot.box_put<App>(app, move a)
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 634" width="480" height="634" role="img" aria-label="Two bar charts, in microseconds. One price changes: Flinch 1.6, Plain JavaScript, same idea 0.5, React, tuned by hand 8.0. A thousand prices change: Flinch 18, Plain JavaScript, same idea 245, React, tuned by hand 140." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="633" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<line x1="20" x2="20" y1="368.2" y2="550.2" stroke="#474747"/>
+<line x1="166.4" x2="166.4" y1="368.2" y2="550.2" stroke="#303030"/>
+<line x1="312.8" x2="312.8" y1="368.2" y2="550.2" stroke="#303030"/>
+<line x1="20" x2="20" y1="148.2" y2="330.2" stroke="#474747"/>
+<line x1="203" x2="203" y1="148.2" y2="330.2" stroke="#303030"/>
+<line x1="386" x2="386" y1="148.2" y2="330.2" stroke="#303030"/>
+<text x="20" y="36" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">Plain JavaScript beats Flinch on one</text>
+<text x="20" y="64.35" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">change and loses on 1,000</text>
+<text x="20" y="93.7" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">The same idea works without Blood too. Times in the</text>
+<text x="20" y="113.95" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">lab, in microseconds (millionths of a second).</text>
+<text x="20" y="166.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">One price changes</text>
+<text x="20" y="191.2" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 198.2h55.67a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-55.67z" fill="#eb6263"/>
+<text x="87.67" y="214.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">1.6 µs</text>
+<text x="20" y="241.2" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">Plain JavaScript, same idea</text>
+<path d="M20 248.2h14.75a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-14.75z" fill="#7d848e"/>
+<text x="46.75" y="264.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">0.5 µs</text>
+<text x="20" y="291.2" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">React, tuned by hand</text>
+<path d="M20 298.2h290.18a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-290.18z" fill="#7d848e"/>
+<text x="322.18" y="314.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">8.0 µs</text>
+<text x="20" y="348.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">0</text>
+<text x="203" y="348.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">5</text>
+<text x="386" y="348.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">10 µs</text>
+<text x="20" y="386.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">1,000 prices change</text>
+<text x="20" y="411.2" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 418.2h22.11a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-22.11z" fill="#eb6263"/>
+<text x="54.11" y="434.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">18 µs</text>
+<text x="20" y="461.2" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">Plain JavaScript, same idea</text>
+<path d="M20 468.2h354.82a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-354.82z" fill="#7d848e"/>
+<text x="386.82" y="484.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">245 µs</text>
+<text x="20" y="511.2" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">React, tuned by hand</text>
+<path d="M20 518.2h201.14a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-201.14z" fill="#7d848e"/>
+<text x="233.14" y="534.2" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">140 µs</text>
+<text x="20" y="568.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">0</text>
+<text x="166.4" y="568.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">100</text>
+<text x="312.8" y="568.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">200 µs</text>
+<text x="20" y="594.2" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">Middle of 5 runs. The two halves have different scales.</text>
+<text x="20" y="611.75" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">Drawing is not included.</text>
+</svg>

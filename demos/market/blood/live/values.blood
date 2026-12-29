@@ -1,0 +1,88 @@
+/// The values a page can read. Their contents are private to this file's namespace, so the only
+/// way a piece can see one is a read that gets recorded: forgetting a dependency won't compile.
+namespace live
+
+/// A list of values where each one is tracked by itself.
+pub struct Column<T> {
+    priv items: Vec<T>
+    priv base: u32
+}
+
+pub fn Column.new<T: std.Copy + std.Storable>(mut g: Graph, move items: Vec<T>) -> Column<T> {
+    let base = g.sources(items.len())
+    Column<T> { items: move items, base }
+}
+
+pub fn Column.len<T>(c: Column<T>) -> u64 { c.items.len() }
+
+@inline
+pub fn Column.at<T: std.Copy + std.Storable>(c: Column<T>, i: u64, mut v: View) -> T {
+    let x = c.items[i]
+    v.graph.read(c.base + i.to_u32())
+    x
+}
+
+/// Writes one value. Writing the value it already has does nothing.
+@inline
+pub fn Column.set<T: std.Copy + std.Eq + std.Storable>(mut c: Column<T>, i: u64, x: T, mut g: Graph) {
+    if c.items[i] == x { return }
+    c.items[i] = x
+    g.changed(c.base + i.to_u32())
+}
+
+/// One tracked value.
+pub struct Value<T> { priv column: Column<T> }
+
+pub fn Value.new<T: std.Copy + std.Storable>(mut g: Graph, x: T) -> Value<T> {
+    Value<T> { column: Column.new<T>(mut g, [x]) }
+}
+
+@inline
+pub fn Value.get<T: std.Copy + std.Storable>(c: Value<T>, mut v: View) -> T { c.column.at(0, mut v) }
+
+@inline
+pub fn Value.set<T: std.Copy + std.Eq + std.Storable>(mut c: Value<T>, x: T, mut g: Graph) {
+    c.column.set(0, x, mut g)
+}
+
+/// The current value without a dependency, for event handlers, which run once and don't draw.
+/// It asks for the graph, which a drawing piece never holds by itself.
+@inline
+pub fn Value.peek<T: std.Copy + std.Storable>(c: Value<T>, _g: Graph) -> T { c.column.items[0] }
+
+/// Numbers that know their own sum. Reading the sum is one dependency, not one per number, and
+/// a write adjusts it by the difference.
+pub struct Numbers {
+    priv column: Column<i64>
+    priv total: Value<i64>
+    priv sum: i64
+}
+
+pub fn Numbers.new(mut g: Graph, move items: Vec<i64>) -> Numbers {
+    let sum: i64 = 0
+    for x in items { sum += x }
+    let column = Column.new<i64>(mut g, move items)
+    let total = Value.new<i64>(mut g, sum)
+    Numbers { column: move column, total: move total, sum }
+}
+
+pub fn Numbers.len(n: Numbers) -> u64 { n.column.len() }
+
+@inline
+pub fn Numbers.at(n: Numbers, i: u64, mut v: View) -> i64 { n.column.at(i, mut v) }
+
+@inline
+pub fn Numbers.sum(n: Numbers, mut v: View) -> i64 { n.total.get(mut v) }
+
+/// The current value without a dependency, for event handlers, which run once and don't draw.
+@inline
+pub fn Numbers.peek(n: Numbers, i: u64, _g: Graph) -> i64 { n.column.items[i] }
+
+@inline
+pub fn Numbers.set(mut n: Numbers, i: u64, x: i64, mut g: Graph) {
+    let old = n.column.items[i]
+    if old == x { return }
+    n.sum += x - old
+    n.column.set(i, x, mut g)
+    n.total.set(n.sum, mut g)
+}

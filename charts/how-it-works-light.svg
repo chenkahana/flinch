@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 442" width="480" height="442" role="img" aria-label="A flow with three steps. 1: a price changes, row 4 goes from 12.50 to 13.50. 2: Flinch looks up who read that price and finds two pieces, row 4 and the total at the top. 3: only those two run again, and 99,999 other rows are left alone." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="441" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">How a change finds its way</text>
+<text x="20" y="65.35" font-size="15" fill="#666666" font-weight="400" text-anchor="start">The list of readers is written down by itself, while</text>
+<text x="20" y="85.6" font-size="15" fill="#666666" font-weight="400" text-anchor="start">the page is being drawn.</text>
+<rect x="20" y="119.85" width="440" height="66" rx="10" fill="none" stroke="#c2c2c2" stroke-width="1"/>
+<circle cx="44" cy="143.85" r="13" fill="#8a919b"/>
+<text x="44" y="148.85" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="68" y="148.85" font-size="16" fill="#191919" font-weight="700" text-anchor="start">A price changes</text>
+<text x="68" y="172.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Row 4 goes from 12.50 to 13.50</text>
+<path d="M240 190.85v16m-6-6l6 6l6-6" fill="none" stroke="#666666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="20" y="213.85" width="440" height="88" rx="10" fill="none" stroke="#c2c2c2" stroke-width="1"/>
+<circle cx="44" cy="237.85" r="13" fill="#8a919b"/>
+<text x="44" y="242.85" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="68" y="242.85" font-size="16" fill="#191919" font-weight="700" text-anchor="start">Who read that price?</text>
+<text x="68" y="266.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Row 4, which shows it</text>
+<text x="68" y="288.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">The total at the top, which adds it up</text>
+<path d="M240 306.85v16m-6-6l6 6l6-6" fill="none" stroke="#666666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="20" y="329.85" width="440" height="66" rx="10" fill="none" stroke="#ec4647" stroke-width="2"/>
+<circle cx="44" cy="353.85" r="13" fill="#ec4647"/>
+<text x="44" y="358.85" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="68" y="358.85" font-size="16" fill="#191919" font-weight="700" text-anchor="start">Only those two run again</text>
+<text x="68" y="382.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">99,999 other rows are left alone</text>
+<text x="20" y="419.85" font-size="13" fill="#666666" font-weight="400" text-anchor="start">From the price list demo: one price changes, out of 100,000.</text>
+</svg>

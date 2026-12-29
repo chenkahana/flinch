@@ -1,0 +1,143 @@
+/// Who read what. Every value on the page has a source number. While a piece of the page runs,
+/// each read links that piece to the source. When a source changes, only linked pieces are queued.
+namespace live
+
+pub const NONE: u32 = 0xffff_ffff
+
+/// One "this piece read this source" link. It sits in two lists: the source's readers and the
+/// piece's reads in the order they happened.
+@derive(Copy)
+priv struct Link {
+    source: u32
+    piece: u32
+    next_reader: u32
+    prev_reader: u32
+    next_read: u32
+}
+
+/// Values worked out from other values settle before anything is drawn, so a drawn piece never
+/// sees a half-updated page.
+@derive(Copy, Eq, Show)
+pub enum Stage { Work, Draw }
+
+pub struct Graph {
+    priv readers: Vec<u32>
+    priv links: Vec<Link>
+    priv free: u32
+    priv live_links: u64
+    priv reads: Vec<u32>
+    priv stage: Vec<Stage>
+    priv queued: Vec<bool>
+    priv work: Vec<u32>
+    priv draw: Vec<u32>
+    priv running: u32
+    priv tail: u32
+}
+
+pub fn Graph.new() -> Graph {
+    Graph {
+        readers: [], links: [], free: NONE, live_links: 0, reads: [], stage: [], queued: [],
+        work: [], draw: [], running: NONE, tail: NONE,
+    }
+}
+
+/// Reserves `n` source numbers and returns the first.
+pub fn Graph.sources(mut g: Graph, n: u64) -> u32 {
+    let base = g.readers.len().to_u32()
+    g.readers.reserve(n)
+    for _ in 0..n { g.readers.push(NONE) }
+    base
+}
+
+/// Adds a piece and queues its first run.
+pub fn Graph.piece(mut g: Graph, stage: Stage) -> u32 {
+    let id = g.reads.len().to_u32()
+    g.reads.push(NONE)
+    g.stage.push(stage)
+    g.queued.push(false)
+    g.enqueue(id)
+    id
+}
+
+priv fn Graph.enqueue(mut g: Graph, piece: u32) {
+    let p = piece.to_u64()
+    if g.queued[p] { return }
+    g.queued[p] = true
+    match g.stage[p] {
+        .Work => g.work.push(piece)
+        .Draw => g.draw.push(piece)
+    }
+}
+
+/// Records that the running piece read `source`. A piece that reads the same things in the same
+/// order as last time, which is nearly always, only walks its list and writes nothing.
+@inline
+pub fn Graph.read(mut g: Graph, source: u32) {
+    if g.running == NONE { return }
+    let next = if g.tail == NONE { g.reads[g.running.to_u64()] } else { g.links[g.tail.to_u64()].next_read }
+    if next != NONE && g.links[next.to_u64()].source == source {
+        g.tail = next
+        return
+    }
+    g.link(source, next)
+}
+
+@inline(never)
+priv fn Graph.link(mut g: Graph, source: u32, next: u32) {
+    let s = source.to_u64()
+    let first = g.readers[s]
+    let link = Link { source, piece: g.running, next_reader: first, prev_reader: NONE, next_read: next }
+    let id = g.free
+    if id == NONE {
+        id = g.links.len().to_u32()
+        g.links.push(link)
+    } else {
+        g.free = g.links[id.to_u64()].next_read
+        g.links[id.to_u64()] = link
+    }
+    if first != NONE { g.links[first.to_u64()].prev_reader = id }
+    g.readers[s] = id
+    if g.tail == NONE { g.reads[g.running.to_u64()] = id } else { g.links[g.tail.to_u64()].next_read = id }
+    g.tail = id
+    g.live_links += 1
+}
+
+/// Queues every piece that read `source`.
+@inline
+pub fn Graph.changed(mut g: Graph, source: u32) {
+    let at = g.readers[source.to_u64()]
+    while at != NONE {
+        let link = g.links[at.to_u64()]
+        g.enqueue(link.piece)
+        at = link.next_reader
+    }
+}
+
+priv fn begin_run(mut g: Graph, piece: u32) {
+    g.queued[piece.to_u64()] = false
+    g.running = piece
+    g.tail = NONE
+}
+
+/// Ends a run and forgets everything the piece read last time but not this time.
+priv fn end_run(mut g: Graph) {
+    let rest = if g.tail == NONE { g.reads[g.running.to_u64()] } else { g.links[g.tail.to_u64()].next_read }
+    if rest != NONE {
+        if g.tail == NONE { g.reads[g.running.to_u64()] = NONE } else { g.links[g.tail.to_u64()].next_read = NONE }
+        while rest != NONE {
+            let link = g.links[rest.to_u64()]
+            if link.prev_reader == NONE { g.readers[link.source.to_u64()] = link.next_reader }
+            else { g.links[link.prev_reader.to_u64()].next_reader = link.next_reader }
+            if link.next_reader != NONE { g.links[link.next_reader.to_u64()].prev_reader = link.prev_reader }
+            g.links[rest.to_u64()].next_read = g.free
+            g.free = rest
+            g.live_links -= 1
+            rest = link.next_read
+        }
+    }
+    g.running = NONE
+    g.tail = NONE
+}
+
+/// How many "piece read source" links exist now. Tests use it to prove that links don't leak.
+pub fn Graph.link_count(g: Graph) -> u64 { g.live_links }

@@ -1,0 +1,6 @@
+node_modules/
+build/
+.blood/
+demos/*/page/versions.js
+demos/*/page/blood-module.js
+demos/review/page/diff.json

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 466" width="480" height="466" role="img" aria-label="Bar chart, in milliseconds, for one changed price on an iPhone. Flinch: 0.024. Plain JavaScript, same idea: 0.023. React, tuned by hand: 0.025. React with its compiler: 0.476. React, the usual way: 0.505." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="465" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<line x1="20" x2="20" y1="148.2" y2="400.2" stroke="#c2c2c2"/>
+<line x1="140" x2="140" y1="148.2" y2="400.2" stroke="#e7e7e7"/>
+<line x1="260" x2="260" y1="148.2" y2="400.2" stroke="#e7e7e7"/>
+<line x1="380" x2="380" y1="148.2" y2="400.2" stroke="#e7e7e7"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">One price out of 100,000 changes, on</text>
+<text x="20" y="64.35" font-size="21" fill="#191919" font-weight="700" text-anchor="start">an iPhone</text>
+<text x="20" y="93.7" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Time to change the page. Every one of these feels</text>
+<text x="20" y="113.95" font-size="15" fill="#666666" font-weight="400" text-anchor="start">instant: one picture on the screen lasts about 17 ms.</text>
+<text x="20" y="161.2" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 168.2h10.12a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-10.12z" fill="#ec4647"/>
+<text x="42.12" y="184.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">0.024 ms</text>
+<text x="20" y="211.2" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Plain JavaScript, same idea</text>
+<path d="M20 218.2h9.57a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-9.57z" fill="#8a919b"/>
+<text x="41.57" y="234.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">0.023 ms</text>
+<text x="20" y="261.2" font-size="15" fill="#191919" font-weight="400" text-anchor="start">React, tuned by hand</text>
+<path d="M20 268.2h11.23a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-11.23z" fill="#8a919b"/>
+<text x="43.23" y="284.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">0.025 ms</text>
+<text x="20" y="311.2" font-size="15" fill="#191919" font-weight="400" text-anchor="start">React with its compiler</text>
+<path d="M20 318.2h281.71a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-281.71z" fill="#8a919b"/>
+<text x="313.71" y="334.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">0.48 ms</text>
+<text x="20" y="361.2" font-size="15" fill="#191919" font-weight="400" text-anchor="start">React, the usual way</text>
+<path d="M20 368.2h299a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-299z" fill="#8a919b"/>
+<text x="331" y="384.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">0.51 ms</text>
+<text x="20" y="418.2" font-size="13" fill="#666666" font-weight="400" text-anchor="start">0</text>
+<text x="140" y="418.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">0.2</text>
+<text x="260" y="418.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">0.4</text>
+<text x="380" y="418.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">0.6 ms</text>
+<text x="20" y="444.2" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Middle of 5 rounds. Page layout is included, drawing is not.</text>
+</svg>

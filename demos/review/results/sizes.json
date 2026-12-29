@@ -1,0 +1,18 @@
+{
+ "react-old": {
+  "raw": 226129,
+  "gzip": 70298
+ },
+ "react-new": {
+  "raw": 225884,
+  "gzip": 70253
+ },
+ "react-new-virtual": {
+  "raw": 275004,
+  "gzip": 84160
+ },
+ "blood": {
+  "raw": 148822,
+  "gzip": 54931
+ }
+}

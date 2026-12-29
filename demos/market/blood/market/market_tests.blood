@@ -1,0 +1,51 @@
+namespace market_tests
+
+fn drain(mut a: market.App) {
+    let (n, t) = a.page.view.pending()
+    let ops: Vec<u32> = Vec.filled<u32>(n, 0)
+    let text: Vec<u8> = Vec.filled<u8>(t, 0)
+    a.page.view.take(mut ops, mut text)
+}
+
+test "money and percent" {
+    assert market.money(123405) == "1234.05"
+    assert market.percent(1100, 1000) == "+10.00%"
+    assert market.percent(995, 1000) == "-0.50%"
+    assert market.percent(1000, 1000) == "+0.00%"
+}
+
+test "poking one of 100,000 rows draws that row and the header" {
+    let a = market.App.new(100000, 30, 7)
+    drain(mut a)
+    a.send(.Poke(4))
+    let c = a.page.view.count()
+    assert c.drawn == 2
+    assert c.edits <= 5
+    drain(mut a)
+    // Off screen: only the header's total and tick count move.
+    a.send(.Poke(90000))
+    assert a.page.view.count().drawn == 1
+}
+
+test "scrolling by one row redraws one row" {
+    let a = market.App.new(100000, 30, 7)
+    drain(mut a)
+    a.send(.Scroll(1))
+    assert a.page.view.count().drawn == 1
+    drain(mut a)
+    a.send(.Scroll(50000))
+    assert a.page.view.count().drawn == 30
+}
+
+fn burst(mut a: market.App) { for i in 0..200u32 { a.send(.Tick(100)); a.send(.Poke(i)) } }
+
+test "after warming up, changes allocate nothing" {
+    let a = market.App.new(1000, 30, 7)
+    burst(mut a)
+    drain(mut a)
+    burst(mut a)
+    drain(mut a)
+    let before = std.perf.heap_allocs()
+    for i in 0..100u32 { a.send(.Tick(100)); a.send(.Poke(i)) }
+    assert std.perf.heap_allocs() == before
+}
