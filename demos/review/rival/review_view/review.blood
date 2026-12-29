@@ -1,0 +1,244 @@
+/// A code review page in blood-web, with `View` and one `View.memo` for each row.
+namespace review_view
+
+@derive(Eq, Default, web.Wire)
+pub struct Props { pub json: str = "", pub virtual: bool = false, pub tall: u32 = 800 }
+
+@derive(web.Wire)
+pub struct State {
+    pub diff: pr.Diff
+    pub folded: Vec<bool>
+    pub from: u64
+    pub to: u64
+    pub anchor: Option<u64>
+    pub writing: Vec<bool>
+    pub drafts: Vec<Draft>
+    pub note: Vec<u32>
+    pub notes: Vec<str>
+    // For long pages that keep only the visible rows.
+    pub virtual: bool
+    pub top: u32
+    pub tall: u32
+    pub layout: pr.Layout
+}
+
+@derive(Eq, web.Wire)
+pub struct Draft { pub line: u64, pub text: str }
+
+pub enum Msg {
+    Press(u64)
+    Over(u64)
+    Release
+    Open(u64)
+    Type(u64, str)
+    Cancel(u64)
+    Save(u64)
+    Fold(u64)
+    Scroll(u32)
+}
+
+pub fn init(move p: Props) -> State {
+    let diff = pr.read(p.json)
+    let lines = diff.lines.len()
+    let s = State {
+        folded: Vec.filled<bool>(diff.files.len(), false)
+        from: 0, to: 0, anchor: .None
+        writing: Vec.filled<bool>(lines, false)
+        drafts: []
+        note: Vec.filled<u32>(lines, 0)
+        notes: []
+        virtual: p.virtual, top: 0, tall: p.tall
+        layout: pr.Layout.new()
+        diff: move diff
+    }
+    s.lay_out()
+    s
+}
+
+fn State.lay_out(mut s: State) {
+    if s.virtual { s.layout.fill(s.diff, s.folded, s.writing, s.note) }
+}
+
+fn State.picked(s: State, i: u64) -> bool { i >= s.from && i < s.to }
+
+// ---- What the page shows ------------------------------------------------------------------
+
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    v.div(class: "diff") { v =>
+        v.div(class: "bar") { v =>
+            v.el("b") { v => v.text(s.diff.title) }
+            v.span { v => v.text("${s.diff.files.len()} files") }
+            v.span(class: "notes") { v => v.text("${s.notes.len()} comments") }
+        }
+        v.div(class: "files") { v =>
+            if s.virtual { draw_window(s, mut v) } else {
+                for f in 0..s.diff.files.len() { draw_file(s, f, mut v) }
+            }
+        }
+    }
+}
+
+fn draw_file(s: State, f: u64, mut v: web.View<Msg>) {
+    v.section(class: "file") { v =>
+        draw_head(s, f, mut v)
+        if !s.folded[f] {
+            for i in s.diff.files[f].start..s.diff.files[f].end { draw_row(s, i, mut v) }
+        }
+    }
+}
+
+fn draw_window(s: State, mut v: web.View<Msg>) {
+    let (first, last) = s.layout.window(s.top, s.tall)
+    v.div(class: "space") { v =>
+        v.attr("style", "height: ${s.layout.height()}px")
+        // blood-web has no scroll event, so the page reports scrolling as an `input` event here.
+        v.on(web.INPUT) { ev => .Some(.Scroll(std.num.parse_u32(ev.value) ?? 0)) }
+        v.div(class: "window") { v =>
+            v.attr("style", "transform: translateY(${s.layout.above(first)}px)")
+            for k in first..last {
+                let at = s.layout.flat[k]
+                if at >= pr.HEAD { draw_head(s, (at - pr.HEAD).to_u64(), mut v) } else { draw_row(s, at.to_u64(), mut v) }
+            }
+        }
+    }
+}
+
+fn draw_head(s: State, f: u64, mut v: web.View<Msg>) {
+    let folded = s.folded[f]
+    v.memo(HEADS + f, if folded { 2 } else { 1 }) { v =>
+        v.div(class: if folded { "filehead folded" } else { "filehead" }) { v =>
+            v.el("button") { v =>
+                v.on_click(.Fold(f))
+                v.text(s.diff.files[f].path)
+            }
+            v.span(class: "size") { v => v.text("+${s.diff.files[f].adds} -${s.diff.files[f].dels}") }
+        }
+    }
+}
+
+/// The revision holds everything about a row that can change. Leave something out and the row goes stale.
+fn draw_row(s: State, i: u64, mut v: web.View<Msg>) {
+    let rev = 1 + (if s.picked(i) { 2 } else { 0 }) + (if s.writing[i] { 4 } else { 0 }) + s.note[i].to_u64() * 8
+    v.memo(i + 1, rev) { v =>
+        if s.diff.lines[i].k == 0 {
+            v.div(class: "hunk") { v => v.html(web.Html.trusted(s.diff.lines[i].l)) }
+        } else {
+            draw_line(s, i, mut v)
+        }
+    }
+}
+
+const HEADS: u64 = 0x1_0000_0000
+
+fn draw_line(s: State, i: u64, mut v: web.View<Msg>) {
+    let l = s.diff.lines[i]
+    v.div(class: pr.line_class(l, s.picked(i))) { v =>
+        v.on(web.POINTER_MOVE) { _ => if s.anchor is .Some(_) { .Some(.Over(i)) } else { .None } }
+        v.on(web.POINTER_UP) { _ => if s.anchor is .Some(_) { .Some(.Release) } else { .None } }
+        draw_side(i, l.a, if l.k == 2 && l.a > 0 { "-" } else { "" }, l.l, mut v)
+        draw_side(i, l.b, if l.k == 2 && l.b > 0 { "+" } else { "" }, l.r, mut v)
+        if s.note[i] > 0 {
+            v.div(class: "thread") { v => v.p { v => v.text(s.notes[s.note[i].to_u64() - 1]) } }
+        }
+        if s.writing[i] {
+            v.div(class: "editor") { v =>
+                v.el("textarea", key: "box") { v => v.on(web.INPUT) { ev => .Some(.Type(i, ev.value.clone())) } }
+                v.el("button") { v =>
+                    v.on_click(.Cancel(i))
+                    v.text("Cancel")
+                }
+                v.el("button", class: "save") { v =>
+                    v.on_click(.Save(i))
+                    v.text("Comment")
+                }
+            }
+        }
+    }
+}
+
+fn draw_side(i: u64, n: u32, mark: str, code: str, mut v: web.View<Msg>) {
+    v.div(class: "num") { v =>
+        v.el("button") { v =>
+            v.on(web.POINTER_DOWN) { _ => .Some(.Press(i)) }
+            v.text(pr.number(n))
+        }
+    }
+    v.div(class: "code") { v =>
+        v.el("button", class: "plus") { v =>
+            v.on_click(.Open(i))
+            v.text("+")
+        }
+        v.span(class: "mark") { v => v.text(mark) }
+        v.html(web.Html.trusted(code))
+    }
+}
+
+/// The text box of line `i`, for moving the cursor into it.
+fn box_id(i: u64) -> web.Id { web.Id.from_bits(web.wire_mix(web.Id.root().raw(), i + 1)).child("box") }
+
+// ---- What a reader can do -----------------------------------------------------------------
+
+pub fn on(mut s: State, move msg: Msg, mut c: web.Cmds<Msg>) {
+    match move msg {
+        .Press(i) => {
+            s.anchor = .Some(i)
+            s.from = i
+            s.to = i + 1
+        }
+        .Over(i) => {
+            let a = s.anchor ?? i
+            let (from, to) = (std.num.min(a, i), std.num.max(a, i) + 1)
+            // The pointer reports every small move, so most of them change nothing.
+            if from == s.from && to == s.to { c.skip_draw() }
+            s.from = from
+            s.to = to
+        }
+        .Release => {
+            s.anchor = .None
+            c.skip_draw()
+        }
+        .Open(i) => {
+            s.writing[i] = true
+            s.lay_out()
+            c.focus(box_id(i))
+        }
+        .Type(i, text) => {
+            s.drop_draft(i)
+            s.drafts.push(Draft { line: i, text: move text })
+            c.skip_draw()
+        }
+        .Cancel(i) => {
+            s.writing[i] = false
+            s.drop_draft(i)
+            s.lay_out()
+        }
+        .Save(i) => {
+            s.notes.push(s.drop_draft(i))
+            s.note[i] = s.notes.len().to_u32()
+            s.writing[i] = false
+            s.lay_out()
+        }
+        .Fold(f) => {
+            s.folded[f] = !s.folded[f]
+            s.lay_out()
+        }
+        .Scroll(top) => s.top = top
+    }
+}
+
+fn State.drop_draft(mut s: State, line: u64) -> str {
+    for k in 0..s.drafts.len() {
+        if s.drafts[k].line == line {
+            let .Ok(d) = try { s.drafts.remove(k)? } else { return "" }
+            return d.text
+        }
+    }
+    ""
+}
+
+pub fn islands(mut b: web.Bundle) { b.add(web.Part.from("review", init, draw, on)) }
+
+@export("bw_call")
+pub fn bw_call(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.abi.serve(islands, op, h, arg, input, mut out)
+}

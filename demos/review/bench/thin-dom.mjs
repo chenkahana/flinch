@@ -55,7 +55,7 @@ class Text extends Node {
   get textContent() { return this.v; } set textContent(s) { this.nodeValue = s; }
   cloneNode() { return new Text(this.ownerDocument, this.v); }
 }
-class Style { t = ''; h = ''; get height() { return this.h; } set height(s) { writes.attr++; this.h = String(s); } get transform() { return this.t; } set transform(s) { writes.attr++; this.t = String(s); } setProperty(k, v) { this[k] = v; } }
+class Style { t = ''; h = ''; get height() { return this.h; } set height(s) { writes.attr++; this.h = String(s); } get transform() { return this.t; } set transform(s) { writes.attr++; this.t = String(s); } setProperty(k, v) { this[k] = v; } getPropertyValue(k) { return this[k] ?? ''; } removeProperty(k) { this[k] = ''; } }
 class Element extends Node {
   constructor(doc, tag) { super(doc, 1, tag.toUpperCase()); this.tagName = this.nodeName; this.localName = tag; this.namespaceURI = 'http://www.w3.org/1999/xhtml'; this.cls = ''; this.style = new Style(); this.attrs = null; }
   get className() { return this.cls; } set className(s) { writes.attr++; this.cls = String(s); }
@@ -74,10 +74,10 @@ class Element extends Node {
   all(out = []) { for (const c of this.children) { out.push(c); c.all(out); } return out; }
   querySelectorAll(q) { return this.all().filter((e) => (q[0] === '.' ? e.cls.split(' ').includes(q.slice(1)) : e.localName === q)); }
   querySelector(q) { return this.querySelectorAll(q)[0] ?? null; }
-  // Coloured code is kept as it came. Only the Blood page's fixed templates are read into elements.
+  // Coloured code is kept as it came. Only the fixed templates of the Blood pages are read into elements.
   set innerHTML(html) {
     while (this.firstChild) this.removeChild(this.firstChild);
-    if (!/data-|class="file"/.test(html)) { writes.text++; this.raw = html; return; }
+    if (this.localName !== 'template' && !/data-|class="file"/.test(html)) { writes.text++; this.raw = html; return; }
     let at = this;
     for (const [, close, tag, attrs, words] of html.matchAll(/<(\/?)(\w+)([^>]*)>([^<]*)/g)) {
       if (close) at = at.parentNode;

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 473" width="480" height="473" role="img" aria-label="Bar chart of opening the whole review for the first time: GitHub's old design 503 ms, GitHub's rewrite 292 ms, blood-web 394 ms, blood-web updated by hand 253 ms, Flinch 182 ms." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="472" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<line x1="20" x2="20" y1="119.85" y2="371.85" stroke="#c2c2c2"/>
+<line x1="86.55" x2="86.55" y1="119.85" y2="371.85" stroke="#e7e7e7"/>
+<line x1="153.09" x2="153.09" y1="119.85" y2="371.85" stroke="#e7e7e7"/>
+<line x1="219.64" x2="219.64" y1="119.85" y2="371.85" stroke="#e7e7e7"/>
+<line x1="286.18" x2="286.18" y1="119.85" y2="371.85" stroke="#e7e7e7"/>
+<line x1="352.73" x2="352.73" y1="119.85" y2="371.85" stroke="#e7e7e7"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">Opening the whole review, in the lab</text>
+<text x="20" y="65.35" font-size="15" fill="#666666" font-weight="400" text-anchor="start">The first time, before the browser draws anything.</text>
+<text x="20" y="85.6" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Shorter is better.</text>
+<text x="20" y="132.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's old design</text>
+<path d="M20 139.85h330.97a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-330.97z" fill="#00b894"/>
+<text x="362.97" y="155.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">503 ms</text>
+<text x="20" y="182.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's rewrite</text>
+<path d="M20 189.85h190.27a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-190.27z" fill="#257de0"/>
+<text x="222.27" y="205.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">292 ms</text>
+<text x="20" y="232.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">blood-web</text>
+<path d="M20 239.85h258.05a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-258.05z" fill="#f2a600"/>
+<text x="290.05" y="255.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">394 ms</text>
+<text x="20" y="282.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
+<path d="M20 289.85h164.59a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-164.59z" fill="#6a4ce2"/>
+<text x="196.59" y="305.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">253 ms</text>
+<text x="20" y="332.85" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 339.85h117.06a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-117.06z" fill="#ec4647"/>
+<text x="149.06" y="355.85" font-size="15" fill="#191919" font-weight="700" text-anchor="start">182 ms</text>
+<text x="20" y="389.85" font-size="13" fill="#666666" font-weight="400" text-anchor="start">0</text>
+<text x="86.55" y="389.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">100</text>
+<text x="153.09" y="389.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">200</text>
+<text x="219.64" y="389.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">300</text>
+<text x="286.18" y="389.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">400</text>
+<text x="352.73" y="389.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">500 ms</text>
+<text x="20" y="415.85" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Middle of 5 runs. These can't be compared with the phone's</text>
+<text x="20" y="433.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start">times, which include drawing. Both GitHub versions are our</text>
+<text x="20" y="450.95" font-size="13" fill="#666666" font-weight="400" text-anchor="start">rebuilds.</text>
+</svg>

@@ -1,0 +1,2 @@
+/// The pull request and the layout maths that both blood-web pages share.
+Package { name: "pr", version: "0.1.0", caps: [], test_caps: [], deps: [Dep { name: "web" }] }

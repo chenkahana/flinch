@@ -4,3 +4,4 @@ build/
 demos/*/page/versions.js
 demos/*/page/blood-module.js
 demos/review/page/diff.json
+.blood-web/

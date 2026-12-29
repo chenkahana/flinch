@@ -75,11 +75,18 @@ export function makePainter(document, container, { templates, classes }) {
   };
 }
 
+// One running copy of the module for every page opened from it, as an app would have.
+const running = new WeakMap();
+function start(module) {
+  let e = running.get(module);
+  if (!e) { running.set(module, e = new WebAssembly.Instance(module, {}).exports); e.__wasm_call_ctors?.(); }
+  return e;
+}
+
 /** Opens the review page. `module` is a compiled WebAssembly.Module, `json` the data file's bytes. */
 export function openBlood(module, container, page, json, { virtual, tall }) {
   const document = container.ownerDocument;
-  const e = new WebAssembly.Instance(module, {}).exports;
-  if (e.__wasm_call_ctors) e.__wasm_call_ctors();
+  const e = start(module);
   const paint = makePainter(document, container, page);
   const decoder = new TextDecoder(), encoder = new TextEncoder();
   const sizes = e.blood_alloc(20, 16) >>> 0;
@@ -128,6 +135,12 @@ export function openBlood(module, container, page, json, { virtual, tall }) {
     reset() { count.ran = count.edits = 0; },
     scroll(top) { e.review_scroll(app, top); settle(); },
     memory: () => e.memory.buffer.byteLength,
-    close() { for (const f of stops) f(); e.review_free(app); },
+    close() {
+      for (const f of stops) f();
+      e.review_free(app);
+      e.blood_free(sizes, 20);
+      if (ops) e.blood_free(ops, opsCap * 4);
+      if (text) e.blood_free(text, textCap);
+    },
   };
 }

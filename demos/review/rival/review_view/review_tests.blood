@@ -1,0 +1,36 @@
+namespace review_view
+
+/// blood-web's own route check, on a button that sits in a row inside a remembered file.
+priv fn clicks(nested: bool) -> u64 {
+    let rec = web.Reconciler.new()
+    let v = web.View.from_core<u64>(web.ViewCore.new_render_with(web.Store.new(), web.Tree.new(), web.MemoStore.new(), false))
+    page(nested, mut v)
+    let web.View { core, routed: _ } = v
+    let web.ViewCore { tree, memo_subs, .. } = core
+    rec.commit_with_memos(move tree, move memo_subs, mut web.OpBuf.new())
+    // The button's handler, found the way the browser would send it.
+    let hits: u64 = 0
+    let owned = rec.memos
+    for i in 0..owned.entries.len() {
+        if owned.entries[i] is .Some(e) {
+            for h in 0..e.tree.handlers.len() {
+                let r = web.View.from_core<u64>(web.ViewCore.new_route_with(web.Store.new(), owned.clone(), .Dom { handler_id: e.tree.handlers[h].id, ev_code: web.EV_CLICK }, []))
+                page(nested, mut r)
+                hits += r.routed.len()
+            }
+        }
+    }
+    hits
+}
+
+priv fn page(nested: bool, mut v: web.View<u64>) {
+    v.div { v =>
+        if nested { v.memo(1, 1) { v => v.div { v => v.memo(2, 1) { v => v.button("b", "Fold", 7) } } } }
+        else { v.memo(2, 1) { v => v.button("b", "Fold", 7) } }
+    }
+}
+
+test "a remembered row's button works" { assert clicks(false) == 1 }
+test "a remembered row's button inside a remembered file does not (blood-web 84b9859)" { assert clicks(true) == 0 }
+/// The page sends this number ahead of the props (web/src/blood-web.js).
+test "the shape of the props is the one the page sends" { assert web.Wire.schema<Props>() == 12574437607834469309u64 }

@@ -4,7 +4,7 @@
 // node scripts/fill.mjs --check  only check, and fail if anything differs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { NAME, pictures } from '../charts/draw.mjs';
-import { prices, review2, length } from './numbers.mjs';
+import { prices, review2, review3, length } from './numbers.mjs';
 
 const root = new URL('../', import.meta.url), check = process.argv.includes('--check'), wrong = [];
 const table = (head, ...rows) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
@@ -18,6 +18,16 @@ const three = ['', "GitHub's old design (rebuilt)", "GitHub's rewrite (rebuilt)"
 const STEPS = [['pick', 'Select a line'], ['drag', 'Drag the selection one row'], ['open', 'Open a comment box'], ['comment', 'Post a comment'], ['fold', 'Fold a file'], ['unfold', 'Unfold it']];
 const kb = (k) => `${Math.round(prices.download[k].gzip / 1000)} KB`;
 
+const FIVE = ['react-old', 'react-new', 'blood-web-view', 'blood-web-slots', 'blood'], R = FIVE.map((k) => review3.cloud[k]), RB = FIVE.map((k) => review3.cloudSafariEngine[k]);
+const RV = ['react-new-virtual', 'blood-web-view', 'blood-web-slots', 'blood'].map((k) => review3.cloudVisible[k]);
+const kb3 = (k) => `${Math.round(review3.download[k] / 1000)} KB`;
+function race3Phone() {
+  const p = review3.phone, ids = ['reactOld', 'reactNew', 'bloodWebView', 'bloodWebSlots', 'blood'];
+  if (!p) return '**Not run yet.** The table goes here once a phone has run race 3. [How to add it](running.md#add-a-phone-run).';
+  return table(['Page changed / next frame drawn, ms', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
+    ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...ids.map((id) => (p[id] ? `${p[id].shown[k]} / ${p[id].drawn[k]}` : ''))]));
+}
+
 const tables = {
   'prices-cloud': priceTable(prices.cloud, ['one', 'hundred', 'thousand', 'scroll', 'first', 'memory']),
   'prices-safari-engine': priceTable(prices.cloudSafariEngine, ['one', 'hundred', 'thousand', 'scroll', 'first']),
@@ -27,13 +37,25 @@ const tables = {
   'review-cloud': table(three,
     ['Components', ...C.map((x) => plain(x.components))], ['Page elements, colour spans not counted', ...C.map((x) => plain(x.elements))], ['Memory, MB', ...C.map((x) => plain(x.memory))],
     ['Components re-run to select a line', ...C.map((x) => plain(x.pickRan))],
-    ...STEPS.flatMap(([k, n]) => [[`${n}, ms`, ...C.map((x) => sig(x[k]))], ...(k === 'pick' ? [[`${n}, slowest 5%, ms`, ...C.map((x) => sig(x[`${k}Slow`]))]] : [])]),
+    ...STEPS.flatMap(([k, n]) => [[`${n}, ms`, ...C.map((x) => sig(x[k]))], ...(k === 'pick' ? [[`${n}, slowest of 12, ms`, ...C.map((x) => sig(x[`${k}Slow`]))]] : [])]),
     ['Open the review, ms', ...C.map((x) => plain(x.first))]),
   'review-visible': table(['', "GitHub's rewrite with TanStack Virtual (rebuilt)", NAME],
     ...[['pick', 'Select a line, ms'], ['drag', 'Drag the selection one row, ms'], ['open', 'Open a comment box, ms'], ['comment', 'Post a comment, ms'], ['scroll', 'Scroll by three rows, ms'], ['jump', 'Jump somewhere else, ms'], ['first', 'Open the review, ms'], ['memory', 'Memory, MB']].map(([k, n]) => [n, ...V.map((x) => sig(x[k]))])),
   'review-phone': table(three,
     ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...P.map((x) => `${x.shown[k]} / ${x.drawn[k]}`)]),
     ['Page elements', ...P.map((x) => plain(x.elements))]),
+  'race3-phone': race3Phone(),
+  'race3-cloud': table(['', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
+    ...STEPS.flatMap(([k, n]) => [[`${n}, ms`, ...R.map((x) => sig(x[k]))], ...(k === 'pick' ? [[`${n}, slowest of 12, ms`, ...R.map((x) => sig(x.pickSlow))]] : [])]),
+    ['Open the review the first time, ms', ...R.map((x) => plain(x.fresh))], ['Open it again, ms', ...R.map((x) => plain(x.first))], ['Memory, MB', ...R.map((x) => plain(x.memory))]),
+  'race3-safari-engine': table(['', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
+    ...STEPS.map(([k, n]) => [`${n}, ms`, ...RB.map((x) => sig(x[k]))]), ['Open the review the first time, ms', ...RB.map((x) => plain(x.fresh))]),
+  'race3-visible': table(['', "GitHub's rewrite with TanStack Virtual (rebuilt)", 'blood-web', 'blood-web, updated by hand', NAME],
+    ...[['pick', 'Select a line, ms'], ['drag', 'Drag the selection one row, ms'], ['open', 'Open a comment box, ms'], ['comment', 'Post a comment, ms'], ['scroll', 'Scroll by three rows, ms'], ['jump', 'Jump somewhere else, ms'], ['fresh', 'Open the review the first time, ms'], ['memory', 'Memory, MB']].map(([k, n]) => [n, ...RV.map((x) => sig(x[k]))])),
+  'race3-growth': table(['Rows on the page', three[2], 'blood-web', 'blood-web, updated by hand', NAME], ...review3.growth.map((g) => [plain(g.rows), ...['react-new', 'blood-web-view', 'blood-web-slots', 'blood'].map((k) => sig(g[k].pick))])),
+  'race3-size': table(['', three[2], 'blood-web', 'blood-web, updated by hand', NAME],
+    ['Download, compressed', `${kb3('react-new')} (${kb3('react-new-virtual')} with only the visible rows)`, kb3('blood-web-view'), kb3('blood-web-slots'), kb3('blood')],
+    ['Lines of code', `${length.rewriteAll}, plus ${length.rewriteVisible} for only the visible rows`, length.view, length.hand, length.bloodAll]),
   'code-length': table(['', 'Lines'], [three[1], length.old], [three[2], length.rewrite], ['The same, only visible rows on the page: added lines', length.rewriteVisible], [`${NAME}, both modes and the data types, HTML not counted`, length.blood], [`${NAME}'s core, shared by every page`, length.core]),
 };
 
@@ -51,7 +73,7 @@ for (const [file, up] of Object.entries(docs)) {
 }
 
 // Sentences in the README that carry a number, with the number worked out again here.
-const [old, neu, us] = P, [oldC, newC, usC] = C, less = (a, b) => Math.round(100 * (1 - a / b));
+const [old, neu, us] = P, [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
 const facts = [
   `${us.drawn.first} ms, against ${neu.drawn.first} for GitHub's rewrite and ${old.drawn.first} for its old design`,
   `**${less(us.drawn.first, neu.drawn.first)}% sooner** than the rewrite and **${less(us.drawn.first, old.drawn.first)}% sooner** than the old design`,
@@ -66,7 +88,11 @@ const facts = [
   `${prices.phone['react-memo'].one.toFixed(1)} ms, is already instant`,
   `${kb('signals')} to download, against ${kb('blood')} for ${NAME} and ${kb('react-store')} for React`,
   `${plain(review2.rows)} rows`,
-  `slowest 5% of clicks took ${sig(oldC.pickSlow)} ms or more`,
+  `the slowest of its 12 clicks took ${sig(oldC.pickSlow)} ms`,
+  `took blood-web ${sig(webC.pick)} ms and ${NAME} ${sig(usC.pick)}. Written by hand, blood-web took ${sig(handC.pick)}`,
+  `blood-web needed ${sig(review3.growth.at(-1)['blood-web-view'].pick)} ms`,
+  `${less(usC.fresh, handC.fresh)}% sooner than the hand-written version and ${less(usC.fresh, webC.fresh)}% sooner than the usual one`,
+  `${length.view} lines, or ${length.hand} by hand, against ${length.bloodAll} for ${NAME}`,
   `our old version has about ${plain(Math.round(oldC.components / 1000) * 1000)} pieces`,
   `the old design puts ${Math.round(100 * (old.elements / us.elements - 1))}% more elements on the page`,
 ];

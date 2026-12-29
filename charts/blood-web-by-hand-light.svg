@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 525" width="480" height="525" role="img" aria-label="Bar chart in microseconds, blood-web updated by hand against Flinch. Select a line: 31 µs against 40 µs. Drag the selection one row: 19 µs against 18 µs. Open a comment box: 69 µs against 40 µs. Post a comment: 34 µs against 61 µs." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="524" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">Written by hand, blood-web keeps up</text>
+<text x="20" y="64.35" font-size="21" fill="#191919" font-weight="700" text-anchor="start">with Flinch</text>
+<text x="20" y="93.7" font-size="15" fill="#666666" font-weight="400" text-anchor="start">The framework's own work, in the lab, in microseconds</text>
+<text x="20" y="113.95" font-size="15" fill="#666666" font-weight="400" text-anchor="start">(millionths of a second). Shorter is better.</text>
+<rect x="20" y="144.2" width="12" height="12" rx="3" fill="#6a4ce2"/>
+<text x="38" y="155.2" font-size="14" fill="#191919" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
+<rect x="254.20000000000002" y="144.2" width="12" height="12" rx="3" fill="#ec4647"/>
+<text x="272.2" y="155.2" font-size="14" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
+<text x="20" y="184.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">Select a line</text>
+<path d="M20 191.2h135.98a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-135.98z" fill="#6a4ce2"/>
+<text x="167.98" y="204.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">31 µs</text>
+<path d="M20 211.2h177.93a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-177.93z" fill="#ec4647"/>
+<text x="209.93" y="224.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">40 µs</text>
+<text x="20" y="254.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">Drag the selection one row</text>
+<path d="M20 261.2h84.08a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-84.08z" fill="#6a4ce2"/>
+<text x="116.08" y="274.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">19 µs</text>
+<path d="M20 281.2h76.12a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-76.12z" fill="#ec4647"/>
+<text x="108.12" y="294.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">18 µs</text>
+<text x="20" y="324.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">Open a comment box</text>
+<path d="M20 331.2h313.78a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-313.78z" fill="#6a4ce2"/>
+<text x="345.78" y="344.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">69 µs</text>
+<path d="M20 351.2h178.58a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-178.58z" fill="#ec4647"/>
+<text x="210.58" y="364.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">40 µs</text>
+<text x="20" y="394.2" font-size="15" fill="#191919" font-weight="700" text-anchor="start">Post a comment</text>
+<path d="M20 401.2h151.15a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-151.15z" fill="#6a4ce2"/>
+<text x="183.15" y="414.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">34 µs</text>
+<path d="M20 421.2h274.21a4 4 0 0 1 4 4v9a4 4 0 0 1 -4 4h-274.21z" fill="#ec4647"/>
+<text x="306.21" y="434.7" font-size="15" fill="#191919" font-weight="700" text-anchor="start">61 µs</text>
+<text x="20" y="468.2" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Whole review, middle of 5 runs. On selecting a line, the two</text>
+<text x="20" y="485.75" font-size="13" fill="#666666" font-weight="400" text-anchor="start">swap sides from one run to the next. On the comment actions,</text>
+<text x="20" y="503.3" font-size="13" fill="#666666" font-weight="400" text-anchor="start">every run agrees.</text>
+</svg>

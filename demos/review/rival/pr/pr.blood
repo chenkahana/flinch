@@ -1,0 +1,86 @@
+/// The pull request that the page shows, and where each row stands when only the visible ones are kept.
+namespace pr
+
+@derive(std.Json, web.Wire)
+pub struct File { pub path: str, pub adds: u32, pub dels: u32, pub start: u64, pub end: u64 }
+
+/// One row of the split view. `k` is 0 for a section heading, 1 for an unchanged line, 2 for a
+/// change. A line number of 0 means that side is empty.
+@derive(std.Json, web.Wire)
+pub struct Row { pub k: u8, pub a: u32, pub b: u32, pub l: str, pub r: str }
+
+@derive(std.Json, web.Wire)
+pub struct Diff { pub title: str, pub commit: str, pub files: Vec<File>, pub lines: Vec<Row> }
+
+pub fn read(json: str) -> Diff {
+    std.json.decode<Diff>(json) catch { _ => Diff { title: "The diff file could not be read", commit: "", files: [], lines: [] } }
+}
+
+pub fn line_class(l: Row, picked: bool) -> str {
+    let changed = l.k == 2
+    match (changed && l.a > 0, changed && l.b > 0, picked) {
+        (false, false, false) => "line"
+        (true, false, false) => "line del"
+        (false, true, false) => "line add"
+        (true, true, false) => "line del add"
+        (false, false, true) => "line picked"
+        (true, false, true) => "line del picked"
+        (false, true, true) => "line add picked"
+        (true, true, true) => "line del add picked"
+    }
+}
+
+pub fn number(n: u32) -> str { if n == 0 { "" } else { "$n" } }
+
+// ---- Keeping only the visible rows --------------------------------------------------------
+
+pub const HEAD_HEIGHT: u32 = 44
+pub const ROW_HEIGHT: u32 = 22
+pub const NOTE_HEIGHT: u32 = 60
+pub const EDITOR_HEIGHT: u32 = 130
+const EXTRA_ROWS: u64 = 10
+
+/// A row in the flat list: the line's place in the diff, or a file's heading.
+pub const HEAD: u32 = 0x8000_0000
+
+@derive(web.Wire)
+pub struct Layout { pub flat: Vec<u32>, pub ends: Vec<u32> }
+
+pub fn Layout.new() -> Layout { Layout { flat: [], ends: [] } }
+
+pub fn Layout.fill(mut y: Layout, d: Diff, folded: [bool], writing: [bool], note: [u32]) {
+    y.flat.clear()
+    y.ends.clear()
+    let at: u32 = 0
+    for f in 0..d.files.len() {
+        at += HEAD_HEIGHT
+        y.flat.push(HEAD + f.to_u32())
+        y.ends.push(at)
+        if folded[f] { continue }
+        for i in d.files[f].start..d.files[f].end {
+            at += ROW_HEIGHT + (if note[i] > 0 { NOTE_HEIGHT } else { 0 }) + (if writing[i] { EDITOR_HEIGHT } else { 0 })
+            y.flat.push(i.to_u32())
+            y.ends.push(at)
+        }
+    }
+}
+
+pub fn Layout.height(y: Layout) -> u32 { if y.ends.is_empty() { 0 } else { y.ends[y.ends.len() - 1] } }
+pub fn Layout.above(y: Layout, first: u64) -> u32 { if first == 0 { 0 } else { y.ends[first - 1] } }
+
+/// The rows to keep on the page, and a few more on each side.
+pub fn Layout.window(y: Layout, top: u32, tall: u32) -> (u64, u64) {
+    let first = first_below(y.ends, top)
+    let last = std.num.min(first_below(y.ends, top + tall - 1) + 1 + EXTRA_ROWS, y.ends.len())
+    (if first > EXTRA_ROWS { first - EXTRA_ROWS } else { 0 }, last)
+}
+
+fn first_below(ends: [u32], y: u32) -> u64 {
+    let lo: u64 = 0
+    let hi = ends.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if ends[mid] > y { hi = mid } else { lo = mid + 1 }
+    }
+    lo
+}

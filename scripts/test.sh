@@ -9,6 +9,7 @@ run market-same-page market test/same.mjs
 run market-demo-page market test/page.mjs
 run review-same-page review test/same.mjs
 run review-demo-page review test/page.mjs
+run review-cursor review test/focus.mjs
 wait
 # On its own, because a busy machine delays the simulated browser's frames and spoils the check.
 run review-fair-clock review test/clock.mjs page/index.html page/versions.js

@@ -34,7 +34,7 @@ for (let i = 0; i < 300 && !/to open the review/.test($('what').textContent); i+
 if (!/to open the review/.test($('what').textContent)) { console.error('page did not start:', $('what').textContent, errors); process.exit(1); }
 if (mode !== 'part') { [...$('how').children].find((b) => b.dataset.k === mode).click(); await wait(3000); }
 $('race').click();
-for (let i = 0; i < 1500 && !/Done|stopped/.test($('progress').textContent); i++) await wait(100);
+for (let i = 0; i < 6000 && !/Done|stopped/.test($('progress').textContent); i++) { await wait(100); if (process.env.SAY && i % 100 === 0) console.error($('progress').textContent); }
 if (!/Done/.test($('progress').textContent)) { console.error($('progress').textContent, errors); process.exit(1); }
 $('copy').click();
 const { raw } = JSON.parse(copied), race = JSON.parse(copied).race ?? 1;
@@ -45,6 +45,7 @@ for (const [id, t] of Object.entries(raw)) for (const [k, xs] of Object.entries(
 console.log(`race ${race}: steps charged for a drawing, of all tries (${draws} drawings happened)`);
 console.table(table);
 if (raw.blood.leftover?.length) console.log('an empty wait right after unfolding was charged for it:', Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, charged(t.leftover)])));
+if (raw.blood.own?.length) console.log('an empty wait right after a change of its own was charged for it:', Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, charged(t.own)])));
 if (raw.blood.waits) console.log('tries that needed a later task:', JSON.stringify(Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, Object.fromEntries(Object.entries(t.waits).map(([k, w]) => [k, w.filter((x) => x > 0).length]))]))));
 console.log('errors:', errors, '| charged in total:', unfair);
 process.exit(0);

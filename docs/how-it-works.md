@@ -66,6 +66,17 @@ r.picked.set(i.to_u64(), i.to_u64() + 1, mut g)                           // whe
 
 This is the one speed decision that Flinch leaves to you. React needs more of them. The rewrite uses `memo` in four places, handlers that stay the same between renders, data attributes on lines, and a key that changes to force a new layout.
 
+## What stays by hand, side by side
+
+| | What the developer keeps right |
+|---|---|
+| Flinch | Choose the right data type for shared state (`Span`, not a plain value) |
+| React, like GitHub's rewrite | `memo`, handlers that don't change, data attributes, a layout key |
+| blood-web's `View` | A unique key for every row, and a revision number that covers everything the row shows. If the number misses something, the row goes stale |
+| blood-web's `slots` | Every update to the page, which rows are on it, and releasing each row's event handlers |
+
+blood-web's `View` runs the page's function twice for each event: once to find the handler and once to draw. `View.memo` skips the inside of a row whose revision is unchanged, but the walk still visits every row. That's why its clicks cost more as the page grows, and Flinch's don't. The two rival pages are in [`demos/review/rival`](../demos/review/rival).
+
 ## What the compiler refuses
 
 Recording reads isn't new. What Blood adds is a compiler that turns some mistakes into errors. [`refusals.sh`](../demos/market/blood/refusals.sh) makes each edit below and checks that it's refused:
@@ -90,4 +101,5 @@ A third gap comes from reading the code, and nobody has tested it: **permissions
 - The HTML lives in a separate JavaScript file, and fields are numbers (`v.text(3, ...)`).
 - `View.html` puts HTML on the page as it is. It's meant for HTML that the app made itself.
 - With only the visible rows on the page, the app works out by itself which rows to show. The core doesn't help with that yet.
+- `host.js` starts a Blood module once and uses it again for every page opened from it.
 - There are two versions of the core here. The price list keeps the first, simpler one, because its numbers were measured on it. `core/live` is the current one, which added lists, nesting and removal.
