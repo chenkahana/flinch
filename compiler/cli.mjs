@@ -30,7 +30,10 @@ const HTML = (title) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<div id="app"></div>
+<link rel="modulepreload" href="./app.js">
+<link rel="preload" href="./app.wasm" as="fetch" type="application/wasm" crossorigin>
+<!-- The build puts the first page's HTML here, so it shows before the app has loaded. -->
+<div id="app"><!--flinch--></div>
 <script type="module">
   import { mount } from './app.js';
   await mount(document.getElementById('app'));

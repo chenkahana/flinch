@@ -48,9 +48,6 @@ export async function start(module, page, container) {
   const templates = page.templates.map((t) => readTemplate(document, t));
   // `nodes` has the node of each slot, and `kinds` the template of each copy, at its first slot.
   const nodes = [], kinds = [], names = page.names, decoder = new TextDecoder(), encoder = new TextEncoder();
-  let style = null;
-  if (page.css) { style = document.createElement('style'); style.textContent = page.css; (document.head ?? container).appendChild(style); }
-
   const paint = (ops, text) => {
     let at = 0, focus = null, last = [];
     for (let i = 0; i < ops.length;) {
@@ -103,6 +100,10 @@ export async function start(module, page, container) {
     try { call(...lent.flat()); } finally { for (const [at, n] of lent) if (n) e.blood_free(at, n); }
   };
 
+  // The first page may stand here already, as plain HTML from the build.
+  container.textContent = '';
+  let style = null;
+  if (page.css) { style = document.createElement('style'); style.textContent = page.css; (document.head ?? container).appendChild(style); }
   const app = e.flinch_new();
   settle();
 

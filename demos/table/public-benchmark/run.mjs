@@ -8,7 +8,7 @@
 // backwards, so that a machine that slows down slows them all. `--before REF` adds the Flinch of that
 // commit. Needs Chrome, Node 22, git and Blood 0.0.26. It works in .benchmark, which git ignores.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,12 +34,14 @@ function clone(repo, dir) {
 }
 
 function flinch(name, root) {
-  const app = path.join(root, 'examples/table'), to = path.join(KEYED, name);
-  sh('node ../../compiler/cli.mjs build', app, { env: { ...process.env, BLOOD } });
+  // The example, with the page that the benchmark's server and style sheet need.
+  const app = path.join(WORK, 'app-' + name), to = path.join(KEYED, name);
+  rmSync(app, { recursive: true, force: true });
+  cpSync(path.join(root, 'examples/table/src'), path.join(app, 'src'), { recursive: true });
+  cpSync(path.join(root, 'demos/table/public-benchmark/flinch.html'), path.join(app, 'index.html'));
+  sh(`node "${path.join(root, 'compiler/cli.mjs')}" build`, app, { env: { ...process.env, BLOOD } });
   rmSync(to, { recursive: true, force: true }); mkdirSync(to, { recursive: true });
   for (const f of readdirSync(path.join(app, 'dist'))) cpSync(path.join(app, 'dist', f), path.join(to, f));
-  // Before the example had a page of its own, the adapter supplied it.
-  if (!existsSync(path.join(to, 'index.html'))) cpSync(path.join(root, 'demos/table/public-benchmark/flinch.html'), path.join(to, 'index.html'));
   listing(name, 'flinch');
 }
 function listing(name, from) {
@@ -66,7 +68,7 @@ function setup() {
   if (!existsSync(path.join(DRIVER, 'dist'))) sh('npm ci --ignore-scripts && npm run compile', DRIVER, quiet);
   for (const e of entries) {
     if (e === 'flinch') flinch(e, ROOT);
-    else if (e === 'flinch-before') { const dir = path.join(WORK, 'before'); if (!existsSync(dir)) sh(`git worktree add --detach "${dir}" ${args.before}`, ROOT); sh(`git checkout -q --detach ${args.before}`, dir); flinch(e, dir); }
+    else if (e === 'flinch-before') { const dir = path.join(WORK, 'before'); if (!existsSync(dir)) sh(`git worktree add --detach "${dir}" ${args.before}`, ROOT); sh(`git checkout -q --detach ${args.before}`, dir); if (!existsSync(path.join(dir, 'node_modules'))) symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules')); flinch(e, dir); }
     else if (e === 'blood-web') bloodWeb();
     else if (e !== 'vanillajs' && !existsSync(path.join(KEYED, e, 'node_modules'))) sh('npm ci && npm run build-prod', path.join(KEYED, e), quiet);
     console.log(`ready: ${e}`);

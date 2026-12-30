@@ -2,6 +2,7 @@
 // terms of the .flinch files.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { FlinchError } from './lex.mjs';
@@ -10,6 +11,8 @@ import { compile } from './emit.mjs';
 import { explain } from './explain.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+// In index.html, `flinch build` puts the HTML of the first page here.
+const FIRST = '<!--flinch-->';
 const CORE = path.join(HERE, '../core/live');
 export const blood = () => process.env.BLOOD ?? [path.join(process.env.HOME ?? '', '.blood/bin/blood')].find((p) => existsSync(p)) ?? 'blood';
 
@@ -50,21 +53,29 @@ export function build(dir, { release = false, test = false, checkOnly = false } 
   const made = run(['build', 'app.root', '--emit', 'cdylib', '--target', 'wasm32-unknown-unknown', '-o', wasm, ...(release ? ['--opt', 'z', '--lto', 'full'] : [])]);
   if (made.status !== 0) return { ok: false, errors: explain('', made.stdout + made.stderr, out.blood, say) };
   const page = { templates: out.templates, names: out.names, css: out.css, events: out.events, messages: out.messages.map((m) => m.name) };
-  writeFileSync(path.join(dist, 'flinch.js'), readFileSync(path.join(HERE, 'host.js')));
-  writeFileSync(path.join(dist, 'app.js'), `// Written by the Flinch compiler. \`mount(element)\` starts the app and returns { send, close }.
-import { start } from './flinch.js';
-const page = ${JSON.stringify(page)};
-let module;
+  const script = `// Written by the Flinch compiler. \`mount(element)\` starts the app and returns { send, close }.
+${readFileSync(path.join(HERE, 'host.js'), 'utf8').replace(/^export /gm, '')}
+const page = ${JSON.stringify(page)}, url = new URL('./app.wasm', import.meta.url);
 async function load() {
-  const url = new URL('./app.wasm', import.meta.url);
-  if (url.protocol !== 'file:') return WebAssembly.compile(await (await fetch(url)).arrayBuffer());
-  const { readFile } = await import('node:fs/promises');
-  return WebAssembly.compile(await readFile(url));
+  if (url.protocol === 'file:') return WebAssembly.compile(await (await import('node:fs/promises')).readFile(url));
+  // Compiles while it downloads. A server that sends another type than application/wasm can't have that.
+  return WebAssembly.compileStreaming(fetch(url)).catch(async () => WebAssembly.compile(await (await fetch(url)).arrayBuffer()));
 }
-export async function mount(element) { module ??= await load(); return start(module, page, element); }
-`);
+let module;
+export const mount = async (element) => start(await (module ??= load()), page, element);
+`;
+  rmSync(path.join(dist, 'flinch.js'), { force: true });   // From before the two were one file.
+  writeFileSync(path.join(dist, 'app.js'), release ? transformSync(script, { minify: true, format: 'esm', target: 'es2022' }).code : script);
   const shell = path.join(dir, 'index.html');
-  if (existsSync(shell)) cpSync(shell, path.join(dist, 'index.html'));
+  if (existsSync(shell)) {
+    let html = readFileSync(shell, 'utf8');
+    if (html.includes(FIRST)) {
+      const first = spawnSync(process.execPath, [path.join(HERE, 'first-page.mjs'), path.join(dist, 'app.js')], { encoding: 'utf8', maxBuffer: 1 << 28 });
+      if (first.status !== 0) return { ok: false, errors: [`The app stops while it shows its first page.\n${first.stderr.trim()}`] };
+      html = html.replace(FIRST, () => first.stdout);
+    }
+    writeFileSync(path.join(dist, 'index.html'), html);
+  }
   return { ok: true, errors: [], dist };
 }
 
