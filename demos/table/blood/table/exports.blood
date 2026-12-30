@@ -1,0 +1,34 @@
+/// What the browser calls. The app lives behind one handle and results go into the host's buffers.
+namespace table
+
+pub fn root() -> u32 { 1 }
+
+@export("table_new")
+pub fn table_new(seed: u32) -> u64 { std.hot.box_new<App>(App.new(seed)) }
+
+@export("table_free")
+pub fn table_free(app: u64) { std.hot.box_drop<App>(app) }
+
+/// An event on the piece whose outer element is `first`. Unknown acts and pieces do nothing.
+@export("table_act")
+pub fn table_act(app: u64, act: u32, first: u32) {
+    std.hot.with_box_mut<App, ()>(app, |mut a: App| {
+        if act.to_u64() < ACTS.len() {
+            if a.view.piece_at(first) is .Some(piece) { a.act(ACTS[act.to_u64()], piece) }
+        }
+    })
+}
+
+@export("table_pending")
+pub fn table_pending(app: u64, mut sizes: [u32]) {
+    let a = std.hot.box_take<App>(app)
+    a.view.pending(mut sizes)
+    std.hot.box_put<App>(app, move a)
+}
+
+@export("table_take")
+pub fn table_take(app: u64, mut ops: [u32], mut text: [u8]) {
+    let a = std.hot.box_take<App>(app)
+    a.view.take(mut ops, mut text)
+    std.hot.box_put<App>(app, move a)
+}

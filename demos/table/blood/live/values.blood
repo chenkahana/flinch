@@ -1,0 +1,87 @@
+/// The values a page can read. Their contents are private to this package, so the only way a
+/// piece can see one is a read that gets recorded.
+namespace live
+
+/// A list of values where each one is tracked by itself. One more source stands for "any of them".
+pub struct Column<T> {
+    priv items: Vec<T>
+    priv base: u32
+}
+
+pub fn Column.new<T: std.Copy + std.Storable>(mut g: Graph, move items: Vec<T>) -> Column<T> {
+    let base = g.sources(items.len() + 1)
+    Column<T> { items: move items, base }
+}
+
+pub fn Column.len<T>(c: Column<T>) -> u64 { c.items.len() }
+
+@inline
+pub fn Column.at<T: std.Copy + std.Storable, K>(c: Column<T>, i: u64, mut v: View<K>) -> T {
+    let x = c.items[i]
+    v.graph.read(c.base + i.to_u32())
+    x
+}
+
+/// All the values, as one dependency.
+pub fn Column.all<T: std.Copy + std.Storable, K>(c: Column<T>, mut v: View<K>) -> [T] from { c } {
+    v.graph.read(c.base + c.items.len().to_u32())
+    c.items.view_of()
+}
+
+/// The current value without a dependency, for event handlers.
+pub fn Column.peek<T: std.Copy + std.Storable>(c: Column<T>, i: u64, _g: Graph) -> T { c.items[i] }
+
+/// Writes one value. Writing the value it already has does nothing.
+@inline
+pub fn Column.set<T: std.Copy + std.Eq + std.Storable>(mut c: Column<T>, i: u64, x: T, mut g: Graph) {
+    if c.items[i] == x { return }
+    c.items[i] = x
+    g.changed(c.base + i.to_u32())
+    g.changed(c.base + c.items.len().to_u32())
+}
+
+/// One tracked value.
+pub struct Value<T> { priv column: Column<T> }
+
+pub fn Value.new<T: std.Copy + std.Storable>(mut g: Graph, x: T) -> Value<T> {
+    Value<T> { column: Column.new<T>(mut g, [x]) }
+}
+
+@inline
+pub fn Value.get<T: std.Copy + std.Storable, K>(c: Value<T>, mut v: View<K>) -> T { c.column.at(0, mut v) }
+
+@inline
+pub fn Value.set<T: std.Copy + std.Eq + std.Storable>(mut c: Value<T>, x: T, mut g: Graph) {
+    c.column.set(0, x, mut g)
+}
+
+@inline
+pub fn Value.peek<T: std.Copy + std.Storable>(c: Value<T>, _g: Graph) -> T { c.column.items[0] }
+
+/// A run of neighbours, such as selected lines. Asking whether one line is inside depends only on
+/// that line's answer, so moving the run touches just the lines that enter or leave it.
+pub struct Span {
+    priv base: u32
+    priv from: u64
+    priv to: u64
+}
+
+pub fn Span.new(mut g: Graph, n: u64) -> Span { Span { base: g.sources(n), from: 0, to: 0 } }
+
+@inline
+pub fn Span.has<K>(s: Span, i: u64, mut v: View<K>) -> bool {
+    v.graph.read(s.base + i.to_u32())
+    i >= s.from && i < s.to
+}
+
+/// Whether line `i` is inside, without a dependency, for event handlers.
+pub fn Span.peek(s: Span, i: u64, _g: Graph) -> bool { i >= s.from && i < s.to }
+
+/// Moves the run to `from..to`.
+pub fn Span.set(mut s: Span, from: u64, to: u64, mut g: Graph) {
+    let (old_from, old_to) = (s.from, s.to)
+    s.from = from
+    s.to = to
+    for i in old_from..old_to { if i < from || i >= to { g.changed(s.base + i.to_u32()) } }
+    for i in from..to { if i < old_from || i >= old_to { g.changed(s.base + i.to_u32()) } }
+}
