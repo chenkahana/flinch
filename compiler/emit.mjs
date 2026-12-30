@@ -649,7 +649,7 @@ pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], 
     if site > 0 {
         if a.page.spot(first) is .Some(spot) {
             let event = live.Event {
-                value: (std.text.from_utf8_slice(value) ?? "").clone(), key: (std.text.from_utf8_slice(key) ?? "").clone(),
+                value: live.text_of(value), key: live.text_of(key),
                 checked: flags & 1 != 0, shift: flags & 2 != 0, ctrl: flags & 4 != 0, alt: flags & 8 != 0, meta: flags & 16 != 0,
             }
             flinch_on(site, mut a.state, spot.kind, spot.turns, move event)
@@ -662,7 +662,7 @@ pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], 
 @export("flinch_tell")
 pub fn flinch_tell(app: u64, which: u32, text: [u8]) {
     let a = std.hot.box_take<FlinchApp>(app)
-    flinch_told(which, std.text.from_utf8_slice(text) ?? "", mut a.state)
+    flinch_told(which, live.text_of(text), mut a.state)
     a.flush()
     std.hot.box_put<FlinchApp>(app, move a)
 }
