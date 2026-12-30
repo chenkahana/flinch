@@ -260,7 +260,7 @@ The list above fills numbered slots of a template by hand. In a `.flinch` file t
 
 ```rust
 component Line(expense: Expense) {
-    <li class={if expense.paid { "paid" } else { "" }}>
+    <li class={if expense.paid { "paid" }}>
         {expense.what}
         <button onclick={state.expenses.retain { e => e.id != expense.id }}>Delete</button>
     </li>

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 B=${BLOOD:-$HOME/.blood/bin/blood}
 wasm() { "$B" build "$1" --emit cdylib --target wasm32-unknown-unknown -o "$2"; }
 "$B" test
-for t in guide features lists mistakes page; do BLOOD="$B" node --no-warnings "compiler/test/$t.mjs"; done
+for t in guide features lists mistakes page short; do BLOOD="$B" node --no-warnings "compiler/test/$t.mjs"; done
 BLOOD="$B" sh demos/ai/check.sh
 cd demos/review/blood
 wasm review.root ../out/review.wasm

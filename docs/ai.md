@@ -41,6 +41,30 @@ What the AIs had to read is the bigger difference. With the first way they read 
 
 The apps are in [`demos/ai`](../demos/ai), as the AIs wrote them, with the instructions and the tests.
 
+## Shorter ways to write it
+
+We then wrote the todo app the way each framework's own users would. In Flinch, four things took more code than in Svelte, and all four have a short way now. The longer ways still work.
+
+| | Before | Now |
+|---|---|---|
+| Tie an input to a field | `value={state.q} oninput={state.q = event.value}` | `bind={state.q}` |
+| Change an item from its row | `for t in mut state.todos { if t.id == todo.id { t.done = !t.done } }` | `todo.done = !todo.done` |
+| A class that's sometimes there | `class={if on { "on" } else { "" }}` | `class={if on { "on" }}` |
+| A function that changes the state | `fn add(mut state: State) { ... }`, `add(mut state)` | `fn add() { ... }`, `add()` |
+
+| The todo app | Lines |
+|---|---|
+| Flinch, as the AI wrote it | 77 |
+| [Flinch, the short way](../demos/ai/flinch/todo-short/src/app.flinch) | 60 |
+| [Svelte 5](../demos/ai/svelte/todo.svelte) | 54 |
+| [React](../demos/ai/react/todo.tsx), as the AI wrote it | 119 |
+
+All four pass the same test. The short Flinch and the Svelte app are written by hand for this comparison, not by a fresh AI, so they say how much there is to write and read, not how often an AI gets it right. Flinch's extra lines are the types: the state's fields and the todo's `struct` need them, and Svelte can guess most.
+
+`todo.done = ...` finds the item in `state.todos` by the field that its `key` uses. It works for a list that stands in the state itself. For a list inside an item, the compiler still asks for a change through `state`.
+
+[`short.mjs`](../compiler/short.mjs) turns the short ways into the longer ones before the rest of the compiler runs, so both do exactly the same work.
+
 ## What tripped them, and what we did
 
 | What we saw | What happens now |
@@ -58,7 +82,7 @@ The first way has two mistakes that compile and leave old data on the page. Neit
 - **Reading without being tracked.** The compiler writes every read of the state itself. There is no untracked read.
 - **Changing data that isn't tracked.** Everything in `state` is tracked, and the compiler notes every change, in events and in functions.
 
-A third one turned up on the way: `row.done = true` in an event changes a copy, and nothing happens. That's refused now, with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 37 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
+A third one turned up on the way: `row.done = true` in an event changed a copy, and nothing happened. It now changes the item in the state, and where the compiler can't tell which item is meant, it's refused with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 40 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
 
     src/app.flinch:10:17: there is no onClick
             <button onClick={add(mut state)}>Add</button>

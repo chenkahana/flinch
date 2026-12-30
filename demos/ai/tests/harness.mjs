@@ -3,7 +3,7 @@ import { Window } from 'happy-dom';
 export async function openApp(dir) {
   const window = new Window({ url: 'http://localhost/' });
   const document = window.document;
-  for (const k of ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'CustomEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLInputElement', 'HTMLTextAreaElement', 'MutationObserver'])
+  for (const k of ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'CustomEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLInputElement', 'HTMLTextAreaElement', 'HTMLMediaElement', 'Text', 'Comment', 'DocumentFragment', 'MutationObserver'])
     globalThis[k] = k === 'window' ? window : typeof window[k] === 'function' && k.startsWith('request') || k.startsWith('cancel') ? window[k].bind(window) : window[k];
   Object.defineProperty(globalThis, 'navigator', { value: window.navigator, configurable: true });
   const errors = [];

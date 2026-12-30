@@ -1,0 +1,64 @@
+struct Todo { id: u32, title: str, done: bool }
+enum Show { All, Active, Completed }
+
+state {
+    todos: Vec<Todo> = [
+        Todo { id: 1, title: "Buy milk", done: true },
+        Todo { id: 2, title: "Walk the dog", done: false },
+        Todo { id: 3, title: "Read a book", done: false },
+    ]
+    next_id: u32 = 4
+    draft: str = ""
+    show: Show = .All
+    editing: Option<u32> = .None
+    text: str = ""
+}
+
+fn add() {
+    let title = state.draft.trim()
+    if title.is_empty() { return }
+    state.todos.push(Todo { id: state.next_id, title, done: false })
+    state.next_id += 1
+    state.draft = ""
+}
+
+component App() {
+    let left = state.todos.count { t => !t.done }
+    <main>
+        <form onsubmit={add()}>
+            <input id="new" bind={state.draft} />
+            <button id="add">Add</button>
+        </form>
+        <ul id="list">
+            {for t in state.todos {
+                if state.show == .All || t.done == (state.show == .Completed) { <Item key={t.id} todo={t} /> }
+            }}
+        </ul>
+        <button id="all" class={if state.show == .All { "on" }} onclick={state.show = .All}>All</button>
+        <button id="active" class={if state.show == .Active { "on" }} onclick={state.show = .Active}>Active</button>
+        <button id="completed" class={if state.show == .Completed { "on" }} onclick={state.show = .Completed}>Completed</button>
+        <span id="left">{left} {if left == 1 { "item" } else { "items" }} left</span>
+        {if left < state.todos.len() {
+            <button id="clear" onclick={state.todos.retain { t => !t.done }}>Clear completed</button>
+        }}
+    </main>
+}
+
+component Item(todo: Todo) {
+    <li class={if todo.done { "todo is-done" } else { "todo" }}>
+        <input class="toggle" type="checkbox" bind={todo.done} />
+        {if state.editing == .Some(todo.id) {
+            <input class="edit-box" autofocus bind={state.text} onkeydown={
+                if event.key == "Enter" && !state.text.trim().is_empty() { todo.title = state.text.trim() }
+                if event.key == "Enter" || event.key == "Escape" { state.editing = .None }
+            } />
+        } else {
+            <span class="title">{todo.title}</span>
+        }}
+        <button class="edit" onclick={
+            state.editing = .Some(todo.id)
+            state.text = todo.title.clone()
+        }>Edit</button>
+        <button class="remove" onclick={state.todos.retain { t => t.id != todo.id }}>Remove</button>
+    </li>
+}
