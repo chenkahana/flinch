@@ -1,0 +1,142 @@
+struct Card { id: u32, text: str, votes: u32 }
+
+// A column's id is also its place in state.columns; columns never move.
+struct Column { id: u64, name: str, limit: Option<u64>, draft: str, cards: Vec<Card> }
+
+// A card taken out of the board, and where it was.
+struct Spot { card: Card, column: u64, place: u64 }
+
+state {
+    columns: Vec<Column> = [
+        Column { id: 0, name: "To do", limit: .None, draft: "", cards: [
+            Card { id: 1, text: "Write the spec", votes: 1 },
+            Card { id: 2, text: "Call Dana", votes: 0 },
+        ] },
+        Column { id: 1, name: "Doing", limit: .Some(2), draft: "", cards: [
+            Card { id: 3, text: "Fix the login", votes: 3 },
+        ] },
+        Column { id: 2, name: "Done", limit: .None, draft: "", cards: [] },
+    ]
+    next_id: u32 = 4
+    hot_only: bool = false
+    last: Option<Spot> = .None
+}
+
+fn add(mut state: State, column: u64) {
+    let text = state.columns[column].draft.trim()
+    if text.is_empty() { return }
+    state.columns[column].cards.push(Card { id: state.next_id, text, votes: 0 })
+    state.next_id += 1
+    state.columns[column].draft = ""
+}
+
+fn vote(mut state: State, id: u32) {
+    for column in mut state.columns {
+        for card in mut column.cards {
+            if card.id == id { card.votes += 1 }
+        }
+    }
+}
+
+// Takes a card off the board and says where it was.
+fn take(mut state: State, id: u32) -> Option<Spot> {
+    for column in 0..state.columns.len() {
+        let found = state.columns[column].cards.find_index { card => card.id == id }
+        if found is .Some(place) {
+            let taken = state.columns[column].cards.try_remove(place)
+            if taken is .Some(card) {
+                return .Some(Spot { card: card.clone(), column, place })
+            }
+        }
+    }
+    .None
+}
+
+fn move_card(mut state: State, id: u32, to: u64) {
+    let taken = take(mut state, id)
+    if taken is .Some(spot) {
+        state.columns[to].cards.push(spot.card.clone())
+        state.last = .Some(spot.clone())
+    }
+}
+
+fn delete_card(mut state: State, id: u32) {
+    let taken = take(mut state, id)
+    if taken is .Some(spot) { state.last = .Some(spot.clone()) }
+}
+
+fn undo(mut state: State) {
+    let last = state.last.clone()
+    if last is .Some(old) {
+        // A moved card is still on the board, maybe with new votes. A deleted one isn't.
+        let now = take(mut state, old.card.id)
+        let card = if now is .Some(spot) { spot.card.clone() } else { old.card.clone() }
+        let len = state.columns[old.column].cards.len()
+        let place = if old.place < len { old.place } else { len }
+        state.columns[old.column].cards.insert(place, card) catch { _ => {} }
+        state.last = .None
+    }
+}
+
+fn card_count(state: State) -> u64 {
+    state.columns.fold(0) { sum, column => sum + column.cards.len() }
+}
+
+fn vote_count(state: State) -> u32 {
+    state.columns.fold(0) { sum, column => sum + column.cards.fold(0) { votes, card => votes + card.votes } }
+}
+
+component App() {
+    <main>
+        <h1>Board</h1>
+        <p id="summary">{card_count(state)} cards, {vote_count(state)} votes</p>
+        <label>
+            <input id="hot-only" type="checkbox" checked={state.hot_only} onchange={state.hot_only = event.checked} />
+            Only hot cards
+        </label>
+        <button id="undo" disabled={state.last == .None} onclick={undo(mut state)}>Undo</button>
+        <div id="board">
+            {for column in state.columns { <ColumnView key={column.id} column={column} /> }}
+        </div>
+    </main>
+}
+
+component ColumnView(column: Column) {
+    let len = column.cards.len()
+    let count = if column.limit is .Some(limit) { "$len/$limit" } else { "$len" }
+    let over = if column.limit is .Some(limit) { len > limit } else { false }
+    <section class={if over { "column over" } else { "column" }}>
+        <h2><span class="column-name">{column.name}</span> <span class="count">{count}</span></h2>
+        <div class="cards">
+            {for card in column.cards {
+                if !state.hot_only || card.votes >= 3 {
+                    <CardView key={card.id} card={card} column={column.id} />
+                }
+            }}
+        </div>
+        <form onsubmit={add(mut state, column.id)}>
+            <input class="new-card" type="text" placeholder="New card" value={column.draft} oninput={state.columns[column.id].draft = event.value} />
+            <button class="add-card">Add</button>
+        </form>
+    </section>
+}
+
+component CardView(card: Card, column: u64) {
+    <article class={if card.votes >= 3 { "card hot" } else { "card" }}>
+        <p class="card-text">{card.text}</p>
+        <span class="votes">{card.votes}</span>
+        <button class="vote" onclick={vote(mut state, card.id)}>Vote</button>
+        <button class="left" disabled={column == 0} onclick={move_card(mut state, card.id, column - 1)}>Left</button>
+        <button class="right" disabled={column + 1 == state.columns.len()} onclick={move_card(mut state, card.id, column + 1)}>Right</button>
+        <button class="delete" onclick={delete_card(mut state, card.id)}>Delete</button>
+    </article>
+}
+
+style {
+    body { font: 16px system-ui; margin: 2rem }
+    #board { display: flex; gap: 1rem; align-items: flex-start }
+    .column { flex: 1; padding: 1rem; background: #f3f3f3; border-radius: 8px }
+    .over { background: #fde2e2 }
+    .card { padding: 0.5rem; margin-bottom: 0.5rem; background: white; border-radius: 6px }
+    .hot { outline: 2px solid orange }
+}

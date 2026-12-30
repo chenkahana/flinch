@@ -84,6 +84,9 @@ priv fn Graph.enqueue(mut g: Graph, piece: u32) {
     g.queue[g.depth[p].to_u64()].push(piece)
 }
 
+/// Queues a piece that has something new to show although nothing it read has changed.
+priv fn run_again(mut g: Graph, piece: u32) { g.enqueue(piece) }
+
 /// Whether the queue entry is still wanted: not removed, not already run, and not a reused number
 /// that now belongs to another depth.
 priv fn wanted(g: Graph, piece: u32, depth: u64) -> bool {

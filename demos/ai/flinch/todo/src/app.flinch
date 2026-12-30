@@ -1,0 +1,88 @@
+struct Todo { id: u32, title: str, done: bool }
+enum Show { All, Active, Completed }
+
+state {
+    todos: Vec<Todo> = [
+        Todo { id: 1, title: "Buy milk", done: true },
+        Todo { id: 2, title: "Walk the dog", done: false },
+        Todo { id: 3, title: "Read a book", done: false },
+    ]
+    next_id: u32 = 4
+    draft: str = ""
+    show: Show = .All
+    editing: Option<u32> = .None
+    edit_text: str = ""
+}
+
+fn add(mut state: State) {
+    let title = state.draft.trim()
+    if title.is_empty() { return }
+    state.todos.push(Todo { id: state.next_id, title, done: false })
+    state.next_id += 1
+    state.draft = ""
+}
+
+fn save(mut state: State, id: u32) {
+    let title = state.edit_text.trim()
+    if !title.is_empty() {
+        for t in mut state.todos { if t.id == id { t.title = title.clone() } }
+    }
+    state.editing = .None
+}
+
+fn shown(show: Show, done: bool) -> bool {
+    match show {
+        .All => true,
+        .Active => !done,
+        .Completed => done,
+    }
+}
+
+component App() {
+    let left = state.todos.count { t => !t.done }
+    <main>
+        <h1>Todos</h1>
+        <form onsubmit={add(mut state)}>
+            <input id="new" type="text" placeholder="What needs doing?" value={state.draft} oninput={state.draft = event.value} />
+            <button id="add">Add</button>
+        </form>
+        <div id="list">
+            {for t in state.todos {
+                if shown(state.show, t.done) { <Item key={t.id} todo={t} /> }
+            }}
+        </div>
+        <button id="all" class={if state.show == .All { "on" } else { "" }} onclick={state.show = .All}>All</button>
+        <button id="active" class={if state.show == .Active { "on" } else { "" }} onclick={state.show = .Active}>Active</button>
+        <button id="completed" class={if state.show == .Completed { "on" } else { "" }} onclick={state.show = .Completed}>Completed</button>
+        <span id="left">{if left == 1 { "1 item left" } else { "$left items left" }}</span>
+        {if state.todos.any { t => t.done } {
+            <button id="clear" onclick={state.todos.retain { t => !t.done }}>Clear completed</button>
+        }}
+    </main>
+}
+
+component Item(todo: Todo) {
+    <div class={if todo.done { "todo is-done" } else { "todo" }}>
+        <input class="toggle" type="checkbox" checked={todo.done} onchange={
+            for t in mut state.todos { if t.id == todo.id { t.done = event.checked } }
+        } />
+        {if state.editing == .Some(todo.id) {
+            <input class="edit-box" type="text" autofocus value={state.edit_text} oninput={state.edit_text = event.value} onkeydown={
+                if event.key == "Enter" { save(mut state, todo.id) }
+                if event.key == "Escape" { state.editing = .None }
+            } />
+        } else {
+            <span class="title">{todo.title}</span>
+        }}
+        <button class="edit" onclick={
+            state.editing = .Some(todo.id)
+            state.edit_text = todo.title.clone()
+        }>Edit</button>
+        <button class="remove" onclick={state.todos.retain { t => t.id != todo.id }}>Remove</button>
+    </div>
+}
+
+style {
+    .is-done .title { text-decoration: line-through }
+    .on { font-weight: bold }
+}

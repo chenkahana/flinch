@@ -18,6 +18,7 @@
   <a href="#what-that-buys">What that buys</a> ·
   <a href="#next-to-react-and-blood-web">Next to React</a> ·
   <a href="#numbers">Numbers</a> ·
+  <a href="#write-an-app">Write an app</a> ·
   <a href="#try-it">Try it</a>
 </p>
 
@@ -216,6 +217,28 @@ The "Files changed" view of [a React pull request](https://github.com/facebook/r
 
 <sub>Medians, lower is better. Opening: iPhone, Safari's engine, until the next frame is drawn, five times each in random order. The other two: Node 22, without layout and paint. [All results, raw data and limits](docs/results.md).</sub>
 
+## Write an app
+
+The list above fills numbered slots of a template by hand. In a `.flinch` file the markup sits inside the component, and a small translator writes the slots, the reads and the writes:
+
+```rust
+component Line(expense: Expense) {
+    <li class={if expense.paid { "paid" } else { "" }}>
+        {expense.what}
+        <button onclick={state.expenses.retain { e => e.id != expense.id }}>Delete</button>
+    </li>
+}
+```
+
+It's made for an AI to get right early, and for you to read. AIs with nothing but [the one-page guide](GUIDE.md) got four of six small apps right on the first try, and the other two on the second. With React it was four of four on the first. [How that was tested, and what's missing](docs/ai.md).
+
+With Blood 0.0.26 installed:
+
+```sh
+node compiler/cli.mjs new my-app
+cd my-app && node ../compiler/cli.mjs dev
+```
+
 ## Try it
 
 You need Node 22. The compiled modules are in the repo.
@@ -228,13 +251,15 @@ python3 -m http.server -d demos/review/page
 
 Open http://localhost:8000 and race all five versions in your own browser. To work on the core, install Blood 0.0.26 and run `npm run blood`.
 
-**Not built yet:** server rendering, routing, data loading, animation, and templates inside components.
+**Not built yet:** server rendering, routing, data loading, animation, and state that belongs to one component.
 
 ## Docs
 
 | | |
 |---|---|
 | [How it works](docs/how-it-works.md) | The core, file by file, and what each choice costs |
+| [Guide](GUIDE.md) | Everything you need to write an app, on one page, for you or your AI |
+| [Easy for an AI to write](docs/ai.md) | The test next to React, what it costs, and what's missing |
 | [Results](docs/results.md) | Every table, where Flinch loses, and how it was measured |
 | [Running it](docs/running.md) | Build, test, race, and a map of the folders |
 | [Contributing](CONTRIBUTING.md) | What helps, and what a change needs |

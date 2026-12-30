@@ -1,0 +1,94 @@
+# Easy for an AI to write
+
+Flinch has a second way to write a page, made so that an AI, or a person new to it, gets it right the first time. The HTML sits inside the component, everything has a name, and the compiler writes the tracking.
+
+```flinch
+component Line(expense: Expense) {
+    <li class={if expense.paid { "paid" } else { "" }}>
+        {expense.what}: {money(expense.cents)}
+        <button onclick={state.expenses.retain { e => e.id != expense.id }}>Delete</button>
+    </li>
+}
+```
+
+[The guide](../GUIDE.md) is one page, and it's all an AI needs. `flinch new` puts it in every new app as `AGENTS.md`.
+
+## The test
+
+We gave fresh AIs the same small apps to build. Each AI had only its framework's material and one command, `./check`, that builds the app, runs a hidden test in a simulated browser and says what's wrong. The number of times they ran it is the score. Each test was written before any AI built that app, and ends with 150 to 300 random actions, each compared with what the page should show.
+
+| App | Flinch, the first way | Flinch, the new way | React |
+|---|---|---|---|
+| Todo list with editing and filters | 1 try | 2 tries, then 1 | 1 try |
+| Table of 200 rows: sort, search, select | 2 tries | 1 try, then 2 | 1 try |
+| Board with columns, limits and undo | | 1 try | 1 try |
+| Discussion with replies to any depth | | 1 try | 1 try |
+
+Lines of code, without blank lines, comments and styles:
+
+| App | Flinch, the first way | Flinch, the new way | React |
+|---|---|---|---|
+| Todo list | 173 | 85, 77 | 118 |
+| Table | 208 | 81, 78 | 77 |
+| Board | | 115 | 179 |
+| Discussion | | 122 | 167 |
+
+Every app passed its whole test in the end, and no old data was left on any page.
+
+What the AIs had to read is the bigger difference. With the first way they read the core's source and the demos, and both had to change the framework's own browser file. With the new way they read the guide and nothing else.
+
+**How far to trust it.** Not far, yet: 12 AI runs, one or two for each cell, all with the same strong model, on small apps. That model knows React very well and has hardly seen Blood, so a tie is a good result for Flinch, but it isn't a win. The guide was improved after the first round, using what those AIs were unsure about. The discussion app was new in the second round. In the first run of the test, two React apps failed because of a fault in our simulated typing. They passed unchanged once it was fixed, so they count as 1 try.
+
+The apps are in [`demos/ai`](../demos/ai), as the AIs wrote them, with the instructions and the tests.
+
+## What tripped them, and what we did
+
+| What we saw | What happens now |
+|---|---|
+| Fields, classes and events were numbers, matched by hand in two files | They have names, in one place |
+| No attributes, no `checked` or `value`, no Enter key | Any attribute, and all common events |
+| The setup code was copied from a demo | The compiler writes it |
+| `if list.any { x => x.on } { ... }` didn't build | It builds |
+| "Expected `u32`, found `u64`" for a loop's number | The error already said how to fix it. The guide now says it too |
+
+## Mistakes that can't be silent any more
+
+The first way has two mistakes that compile and leave old data on the page. Neither can be written in the new way:
+
+- **Reading without being tracked.** The compiler writes every read of the state itself. There is no untracked read.
+- **Changing data that isn't tracked.** Everything in `state` is tracked, and an event marks each field that it may change.
+
+A third one turned up on the way: `row.done = true` in an event changes a copy, and nothing happens. That's refused now, with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 36 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
+
+    src/app.flinch:10:17: there is no onClick
+            <button onClick={add(mut state)}>Add</button>
+                    ^
+      fix: write onclick=
+
+## What it costs
+
+Blood has no way to add syntax, so a `.flinch` file goes through a small translator that writes Blood, and then through Blood's own compiler. Blood still checks every type, and its errors are shown at their place in the `.flinch` file.
+
+The usual public table, in milliseconds, the middle of nine rounds (three for 10,000 rows) after a warm-up, in one process on Node 22, without a browser's own drawing. The React page is our own, with `memo` on the rows.
+
+| | Flinch, the first way | Flinch, the new way | React |
+|---|---|---|---|
+| Create 1,000 rows | 1.02 | 1.01 | 6.30 |
+| Create 10,000 rows | 9.97 | 11.03 | 465.81 |
+| Select a row | 0.09 | 0.20 | 0.64 |
+| Swap two rows | 0.23 | 0.26 | 2.43 |
+| Update every 10th row | 0.12 | 0.22 | 1.08 |
+
+Selecting is slower because the component that shows the list runs again and compares each row's values, where the first way goes straight to the two rows. Only the rows that differ run. To go straight there in a very long list, pass the place, `<Row i={i} />`, and read `state.rows[i]` inside the component.
+
+## What's missing
+
+In order of how soon an app will want it:
+
+1. State that belongs to one component
+2. Elements passed into a component, as in `<Card>...</Card>`
+3. Loading data without a line of JavaScript
+4. Tests that press buttons, and not only tests of functions
+5. Moving between pages, with addresses
+6. Colours and help for `.flinch` files in editors
+7. Keeping only the visible rows of a long list on the page

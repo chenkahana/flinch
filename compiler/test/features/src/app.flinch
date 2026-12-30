@@ -1,0 +1,113 @@
+// Uses every part of the language once, so that a test can press everything.
+struct Task { id: u32, name: str, tags: Vec<str> }
+struct Group { id: u32, name: str, tasks: Vec<Task> }
+enum View { List, One(u32), Named { id: u32, by: str } }
+
+state {
+    groups: Vec<Group> = groups()
+    view: View = .List
+    picked: Option<u32> = .None
+    numbers: Vec<i64> = [1, 2, 3]     // changed one by one
+    label: str = "a \"b\" $$5"
+    news: str = ""
+    log: Vec<str> = []
+    colour: str = "red"
+    note: str = "fixed"
+}
+
+fn groups() -> Vec<Group> {
+    [
+        Group { id: 1, name: "One", tasks: [task(1, "a"), task(2, "b")] },
+        Group { id: 2, name: "Two", tasks: [task(3, "c")] },
+        Group { id: 3, name: "Three", tasks: [] },
+    ]
+}
+fn task(id: u32, name: str) -> Task { Task { id, name: name.clone(), tags: ["x$id", "y$id"] } }
+
+fn double(mut st: State) {
+    for i in 0..st.numbers.len() { if i != 1 { st.numbers[i] *= 2 } }
+    rename(mut st)
+}
+fn rename(mut state: State) { for g in mut state.groups { g.tasks.retain { t => t.id != 2 } } }
+fn say(mut state: State, what: str) { state.log.push(what.clone()) }
+fn say_twice(mut state: State, what: str) {
+    say(mut state, what)
+    say(mut state, what)
+}
+fn has(state: State, id: u32) -> bool {
+    for g in state.groups { if g.tasks.any { t => t.id == id } { return true } }
+    while state.log.any { l => l == "never" } { return false }
+    false
+}
+fn State.sum(state: State) -> i64 { state.numbers.fold(0) { sum, n => sum + n } }
+fn count_all(state: State) -> u64 { state.groups.fold(0) { sum, g => sum + g.tasks.len() } }
+
+on news(text: str) { state.news = text.clone() }
+on reset() {
+    state.news = ""
+    state.log.clear()
+}
+
+component App {
+    let last = state.log.len()
+    <main title="a &amp; b">
+        <p id="sum">{state.sum()} of {state.numbers.len()}, {count_all(state)} tasks</p>
+        <div id="numbers">{for i in 0..state.numbers.len() { <Number i={i} /> }}</div>
+        <button id="bump" onclick={state.numbers[1] += 10}>+10</button>
+        <button id="double" onclick={double(mut state)}>double</button>
+        <button id="more" onclick={
+            // Two lines, and a "}" in a text.
+            let n = state.numbers.len().to_i64()
+            state.numbers.push(n + 1); say(mut state, "}")
+        }>more</button>
+        <div id="nested">
+            {for g in state.groups {
+                let size = g.tasks.len()
+                <h2 key={g.id}>{g.name} ({size})</h2>
+                for t in g.tasks {
+                    if state.picked is .Some(id) && id == t.id {
+                        <b key={t.id} onclick={say_twice(mut state, "${g.name}/${t.name}/$id/$size")}>{t.name}</b>
+                    } else {
+                        <i key={t.id} onclick={state.picked = .Some(t.id)}>{t.name}</i>
+                    }
+                }
+            }}
+        </div>
+        <ol>{for g in state.groups {
+            <li key={g.id}>
+                {g.name}
+                {for t in g.tasks { <span key={t.id}>{for tag in t.tags { <a key={tag} onclick={say(mut state, "$tag in ${t.name} in ${g.name}")}>{tag}</a> }}</span> }}
+            </li>
+        }}</ol>
+        <button id="turn" onclick={state.groups.reverse()}>turn</button>
+        <button id="drop" onclick={let _ = state.groups.try_remove(0)}>drop</button>
+        {match state.view {
+            .List => <p id="view">list</p>
+            .One(id) => { <p id="view" onclick={state.view = .Named { id, by: "me" }}>one {id}</p> }
+            .Named { id, by } => <p id="view" onclick={say(mut state, "$id by $by")}>{by}'s {id}</p>
+        }}
+        <button id="next" onclick={state.view = match state.view { .List => .One(7), _ => .List }}>next</button>
+        <Quote text={state.label} loud />
+        <Quote text="it costs $5" loud={false} />
+        <p id="news">{if state.news.is_empty() { "no news" } else { state.news }}</p>
+        <p id="log">{std.text.join(state.log, "|")}</p>
+        <p id="last">{last}</p>
+        <select id="colour" value={state.colour} onchange={state.colour = event.value}>
+            {for c in ["red", "green"] { <option key={c} value={c}>{c}</option> }}
+        </select>
+        <input id="note" value={state.note} oninput={if event.value.len() < 6 { state.note = event.value }} onkeydown={if event.key == "Enter" && event.shift { say(mut state, "shift enter ${event.value}") }} />
+        <input id="box" type="checkbox" checked={state.numbers.len() > 3} onchange={say(mut state, "${event.checked}")} />
+        <svg viewBox="0 0 10 10"><circle r={state.numbers[0]} /><g>{for n in state.numbers { <rect key={n} x={n} /> }}</g></svg>
+        <table><tbody>{for n in state.numbers { <tr key={n}><td>{n}</td></tr> }}</tbody></table>
+        {if state.numbers.any { n => n > 20 } { <p id="big">big</p> } else if state.groups.find { g => g.id == 2 } is .Some(g) && has(state, 3) { <p id="big" onclick={say(mut state, g.name)}>{g.name}</p> }}
+        {for g in state.groups.filter { g => g.id > 2 } { <u key={g.id}>{if g.tasks.any { t => t.id > 0 } { "busy" } else { "free" }}</u> }}
+        {/* nothing */}
+        <!-- nor here -->
+    </main>
+}
+
+component Number(i: u64) { <em>{state.numbers[i]}</em> }
+
+component Quote(text: str, loud: bool) { <q class={if loud { "loud" } else { "" }} data-n={text.len()}>{text}{if loud { "!" } else { "" }}</q> }
+
+test "plain functions can be tested" { assert task(4, "z").tags[0] == "x4" }
