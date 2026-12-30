@@ -1,0 +1,22 @@
+namespace prices_tests
+
+struct Counted { shop: prices.Shop, ran: std.cell.Cell<u32> }
+
+fn flush(mut c: Counted, mut v: live.View<prices.Piece>) -> u32 {
+    c.ran.set(0)
+    v.flush(mut c, |mut _c: Counted, move _p: prices.Piece, mut _v: live.View<prices.Piece>| {},
+        |c: Counted, move p: prices.Piece, mut v: live.View<prices.Piece>| { c.ran.set(c.ran.get() + 1); prices.draw(c.shop, p, mut v) })
+    c.ran.get()
+}
+
+test "a new price runs one row out of 1,000, and the same price again runs none" {
+    let v = live.View.new<prices.Piece>()
+    let shop = prices.Shop { price: live.Column.new<i64>(mut v.graph, Vec.filled<i64>(1000, 1250)) }
+    let c = Counted { shop: move shop, ran: std.cell.Cell.new<u32>(0) }
+    v.open(.List)
+    assert flush(mut c, mut v) == 1001
+    prices.reprice(mut c.shop, 4, 1350, mut v.graph)
+    assert flush(mut c, mut v) == 1
+    prices.reprice(mut c.shop, 4, 1350, mut v.graph)
+    assert flush(mut c, mut v) == 0
+}

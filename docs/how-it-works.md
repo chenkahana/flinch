@@ -1,6 +1,6 @@
 # How it works
 
-For programmers. The [README](../README.md) has the plain version.
+For programmers. The [README](../README.md) compares it with React and blood-web, and [Flinch in plain words](in-plain-words.md) explains the idea.
 
 A component is a plain function that reads the data it shows. The core records every read, so a change re-runs only the components that read it. There is no copy of the page to compare.
 

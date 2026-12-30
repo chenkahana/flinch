@@ -262,13 +262,28 @@ That's why we publish only medians, which these moments don't move, and make no 
 
 There were three rounds, and Flinch ran fifth, fourth and third in them. It never ran first or second. Running late could have helped it or hurt it.
 
-### Race 4: the same race in a fair order
+### On an iPhone, race 4: every row, in a fair order
 
-The race page now runs five rounds in a random order, with every version once in every place. It also watches an idle page in every round, so that a slow moment of the phone's own can be told apart. The clock hasn't changed.
+This run had all 14,894 rows on the page, so don't compare it with the one above. There were five rounds in a random order, with every version once in every place. The clock is the same.
 
 <!-- table:race4-phone -->
-**Not run yet.** The table goes here once a phone has run race 4. [How to add it](running.md#add-a-phone-run).
+| Page changed / next frame drawn, ms | GitHub's old design (rebuilt) | GitHub's rewrite (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- | --- |
+| Select a line | 15 / 424.5 | 17.5 / 458.5 | 53 / 405 | 49 / 339.5 | 12.5 / 474 |
+| Drag the selection one row | 13 / 435 | 11 / 395.5 | 10 / 359 | 9.5 / 354.5 | 16 / 380 |
+| Open a comment box | 15 / 247 | 18 / 276.5 | 19 / 301.5 | 19.5 / 288 | 18 / 268.5 |
+| Post a comment | 27 / 531.5 | 23 / 465 | 14 / 425.5 | 24.5 / 463 | 21 / 423 |
+| Fold a file | 72.5 / 527 | 66.5 / 473.5 | 71 / 449 | 74.5 / 470.5 | 71 / 430 |
+| Unfold it | 81 / 565 | 75 / 511 | 76.5 / 493.5 | 79 / 526 | 70.5 / 476.5 |
+| Open the review | 697 / 1144 | 604 / 965 | 623 / 979 | 577 / 943 | 562 / 907 |
+| Nothing happens | 0 / 17 | 0 / 17 | 0 / 17 | 0 / 16.5 | 0 / 17 |
+| Page elements | 246,069 | 216,701 | 216,701 | 216,701 | 216,701 |
 <!-- end -->
+
+- **Flinch opens first, by a little.** Its five tries overlap with those of every version but the old design.
+- **Clicks are a tie.** With this many rows, the phone takes 250 to 570 ms to draw after a click, and that time swings a lot from one click to the next.
+- **Selecting a line looks slower in Flinch, and this run doesn't show that it is.** On the same line in the same round, Flinch was drawn sooner than blood-web by hand 10 times and later 9 times, with one tie (`bench/pairs.mjs`). Every version had a fast and a slow stretch, and half of Flinch's 20 tries fell in its slow one. Flinch did lose all 6 of the late ones in rounds 4 and 5, so this part isn't settled.
+- **It isn't extra work.** Replaying the race's exact steps, all five versions change the same two rows for a selection (`test/race-order.mjs`). Why Safari's drawing gets slower partway through, we don't know.
 
 ### On the cloud computer, the whole review on the page
 
@@ -401,6 +416,6 @@ The cloud numbers were measured again with the fairer clock. The first set is in
 | `demos/market/results` | `node-thin`, `bun-thin`, `node-happy`, `node-all-10k`, `node-all-100k`: every cloud run, one per line. `iphone-2026-12-29.json`: the phone. `summary.json`: medians with the lowest and highest run |
 | `demos/review/results/race-2-cloud` | `node-all`, `node-virtual`, `bun-all`, `bun-virtual`: every cloud run of round 2 |
 | `demos/review/results/race-3-cloud` | The same for round 3, `size-*` for the growth table, `download.json`, and `mouse-move.txt`, a run of `bench/hover.mjs` |
-| `demos/review/results` | `iphone-2026-12-29-race2.json` and `iphone-2026-12-30-race3.json`: the phone runs that count. `bench/slow-draws.mjs` puts a run's steps back in order and lists the slow ones |
+| `demos/review/results` | `iphone-2026-12-29-race2.json`, `iphone-2026-12-30-race3.json` and `iphone-2026-12-30-race4.json`: the phone runs that count. `bench/slow-draws.mjs` puts a run's steps back in order and lists the slow ones |
 
 In the raw files, `blood` is Flinch, `blood-web-view` and `blood-web-slots` are the two blood-web pages, `react-old` and `react-new` are GitHub's two designs, `react-memo` is everyday React, and `react-store` is React tuned by hand.

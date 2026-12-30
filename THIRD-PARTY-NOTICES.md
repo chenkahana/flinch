@@ -1,6 +1,6 @@
 # Third-party notices
 
-This repo holds material made by others. Each part keeps its own licence.
+Flinch's own code is under the MIT licence in [LICENSE](LICENSE). This repo also holds material made by others, and each of those parts keeps its own licence.
 
 | What | Where | Licence |
 |---|---|---|

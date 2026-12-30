@@ -20,9 +20,10 @@ const kb = (k) => `${Math.round(prices.download[k].gzip / 1000)} KB`;
 
 const FIVE = ['react-old', 'react-new', 'blood-web-view', 'blood-web-slots', 'blood'], R = FIVE.map((k) => review3.cloud[k]), RB = FIVE.map((k) => review3.cloudSafariEngine[k]);
 const RV = ['react-new-virtual', 'blood-web-view', 'blood-web-slots', 'blood'].map((k) => review3.cloudVisible[k]);
+const PHONES = ['reactOld', 'reactNew', 'bloodWebView', 'bloodWebSlots', 'blood'];
 const kb3 = (k) => `${Math.round(review3.download[k] / 1000)} KB`;
 function fivePhone(p) {
-  const ids = ['reactOld', 'reactNew', 'bloodWebView', 'bloodWebSlots', 'blood'];
+  const ids = PHONES;
   return table(['Page changed / next frame drawn, ms', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
     ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...ids.map((id) => `${p[id].shown[k]} / ${p[id].drawn[k]}`)]),
     ['Page elements', ...ids.map((id) => plain(p[id].elements))]);
@@ -45,7 +46,12 @@ const tables = {
     ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...P.map((x) => `${x.shown[k]} / ${x.drawn[k]}`)]),
     ['Page elements', ...P.map((x) => plain(x.elements))]),
   'race3-phone': fivePhone(review3.phone),
-  'race4-phone': review3.phoneFairOrder ? fivePhone(review3.phoneFairOrder) : '**Not run yet.** The table goes here once a phone has run race 4. [How to add it](running.md#add-a-phone-run).',
+  'race4-phone': fivePhone(review3.phoneAll),
+  // The README's short version.
+  front: table(['', 'React, old design', 'React, rewrite', 'blood-web, `View`', 'blood-web, `slots`', NAME],
+    ...[['Open 3,854 rows, iPhone', review3.phone, 'first'], ['Open all 14,894 rows, iPhone', review3.phoneAll, 'first'], ['Select a line, 3,854 rows, iPhone', review3.phone, 'pick']]
+      .map(([n, p, k]) => [n, ...PHONES.map((id) => `${id === 'blood' && k === 'first' ? '**' : ''}${plain(p[id].drawn[k])} ms${id === 'blood' && k === 'first' ? '**' : ''}`)]),
+    ['Own work to select a line, lab', ...R.map((x) => `${sig(x.pick)} ms`)], ['Memory, lab', ...R.map((x) => `${plain(x.memory)} MB`)]),
   'race3-cloud': table(['', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
     ...STEPS.flatMap(([k, n]) => [[`${n}, ms`, ...R.map((x) => sig(x[k]))], ...(k === 'pick' ? [[`${n}, slowest of 12, ms`, ...R.map((x) => sig(x.pickSlow))]] : [])]),
     ['Open the review the first time, ms', ...R.map((x) => plain(x.fresh))], ['Open it again, ms', ...R.map((x) => plain(x.first))], ['Memory, MB', ...R.map((x) => plain(x.memory))]),
@@ -61,7 +67,7 @@ const tables = {
 };
 
 const chart = (name, up) => `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${up}charts/${name}-dark.svg">\n  <img src="${up}charts/${name}-light.svg" width="560" alt="${pictures[name].replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">\n</picture>`;
-const docs = { 'README.md': '', 'docs/results.md': '../', 'docs/how-it-works.md': '../', 'docs/running.md': '../' };
+const docs = { 'README.md': '', 'docs/in-plain-words.md': '../', 'docs/results.md': '../', 'docs/how-it-works.md': '../', 'docs/running.md': '../' };
 for (const [file, up] of Object.entries(docs)) {
   const was = readFileSync(new URL(file, root), 'utf8');
   const now = was.replace(/<!-- (chart|table):([\w-]+) -->\n[\s\S]*?<!-- end -->/g, (_, kind, name) => {
@@ -73,11 +79,17 @@ for (const [file, up] of Object.entries(docs)) {
   for (const [, link] of now.matchAll(/(?:\]\(|srcset="|src=")([^)"#\s]+)/g)) if (!/^https?:/.test(link) && !existsSync(new URL(link, new URL(file, root)))) wrong.push(`${file}: broken link ${link}`);
 }
 
-// Sentences in the README that carry a number, with the number worked out again here.
+// Sentences that carry a number, with the number worked out again here.
 const p2 = P, F = review3.phone, old = F.reactOld, neu = F.reactNew, web = F.bloodWebView, hand = F.bloodWebSlots, us = F.blood;
 const gap = (a, b) => STEPS.map(([k]) => a.drawn[k] - b.drawn[k]), low = (xs) => Math.round(Math.min(...xs)), high = (xs) => Math.round(Math.max(...xs));
 const [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
-const facts = [
+const A = review3.phoneAll;
+const facts = { 'README.md': [
+  `${plain(A.rows)} rows`,
+  `${length.blood} lines for the page, against ${length.rewrite}`,
+], 'docs/in-plain-words.md': [
+  `still first, by less: ${plain(A.blood.drawn.first)} ms, against ${plain(A.reactNew.drawn.first)} for the rewrite and ${plain(A.reactOld.drawn.first)} for the old design`,
+  `Flinch opened first by a little: ${plain(A.blood.drawn.first)} ms, against ${plain(A.bloodWebSlots.drawn.first)} for the hand-written version and ${plain(A.bloodWebView.drawn.first)} for`,
   `${us.drawn.first} ms, against ${neu.drawn.first} for GitHub's rewrite and ${old.drawn.first} for its old design`,
   `the best of the other four needed ${hand.drawn.first}`,
   `the run before it, on the same phone, gave the same picture: ${p2[2].drawn.first} ms in ${NAME}, ${p2[1].drawn.first} in the rewrite and ${p2[0].drawn.first} in the old design`,
@@ -101,8 +113,10 @@ const facts = [
   `${length.view} lines, or ${length.hand} by hand, against ${length.bloodAll} for ${NAME}`,
   `our old version has about ${plain(Math.round(oldC.components / 1000) * 1000)} pieces`,
   `the old design puts ${Math.round(100 * (old.elements / us.elements - 1))}% more elements on the page`,
-];
-const readme = readFileSync(new URL('README.md', root), 'utf8').replace(/\s+/g, ' ');
-for (const f of facts) if (!readme.includes(f)) wrong.push(`README.md doesn't say: ${f}`);
+] };
+for (const [file, list] of Object.entries(facts)) {
+  const has = readFileSync(new URL(file, root), 'utf8').replace(/\s+/g, ' ');
+  for (const f of list) if (!has.includes(f)) wrong.push(`${file} doesn't say: ${f}`);
+}
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
-console.log(`documents match the results: ${facts.length} sentences, ${Object.keys(tables).length} tables, ${Object.keys(pictures).length} pictures`);
+console.log(`documents match the results: ${Object.values(facts).flat().length} sentences, ${Object.keys(tables).length} tables, ${Object.keys(pictures).length} pictures`);

@@ -1,0 +1,29 @@
+/// A list of prices. When one changes, only its own row runs again.
+namespace prices
+
+/// The pieces of the page.
+@derive(Copy, Eq, Hash, Show)
+pub enum Piece { List, Row(u32) }
+
+/// The data. `Column` is a list that tracks every item by itself.
+pub struct Shop { price: live.Column<i64> }
+
+/// What each piece shows. Reading with `at` is all it takes to be told about changes.
+pub fn draw(s: Shop, piece: Piece, mut v: live.View<Piece>) {
+    match piece {
+        .List => v.list(0, s.price.len(), { i => .Row(i.to_u32()) })
+        .Row(i) => v.text(0, "${s.price.at(i.to_u64(), mut v)}")
+    }
+}
+
+/// What an event does: write the data, and nothing else.
+pub fn reprice(mut s: Shop, i: u64, price: i64, mut g: live.Graph) {
+    s.price.set(i, price, mut g)
+}
+
+/// Which HTML each piece starts from: its place in the page's list of templates, and how many fields it has.
+impl live.Kind for Piece {
+    fn template(p: Piece) -> live.Template {
+        match p { .List => .{ id: 0, fields: 1 }, .Row(_) => .{ id: 1, fields: 1 } }
+    }
+}

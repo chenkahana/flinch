@@ -1,340 +1,179 @@
 # Flinch
 
-**When you touch something hot, your hand moves and the rest of you doesn't.** Flinch is an experiment in building web pages that way: when one thing changes, only the parts of the page that depend on it move.
+**A small UI framework where a change goes straight to the parts of the page that show it.** Flinch is written in [Blood](https://github.com/anomalyco/blood) and compiled to WebAssembly.
 
-It is written in [Blood](https://github.com/anomalyco/blood), a new programming language. This repo holds the working prototype, two demo pages, the rivals we raced them against, every measurement we took, and a plain explanation of all of it. You don't need to be a programmer to read this page.
+You write a function for each part of the page. While a function runs, Flinch writes down which values it reads. When a value changes later, Flinch runs the functions that read it, and nothing else. There's no copy of the page to compare, and nothing to mark as "unchanged".
 
-**Where it stands, in five lines:**
+> [!WARNING]
+> This is an early experiment on a pre-alpha language. It works well enough to measure and learn from. Don't build a product on it.
 
-- The idea works. There is a small working core and two demo pages.
-- It opened a huge page faster than the four other versions we raced on an iPhone. It took 217 ms, and the best of the other four needed 274. That says nothing about frameworks we haven't raced.
-- It doesn't make clicks faster in a way you could feel. That was a tie.
-- [blood-web](#the-race-against-anomaly), the framework by the makers of Blood itself, can do far more than Flinch.
-- It's a prototype on a very young language. Nobody should build a product on it yet.
+**On this page:** [example](#a-small-example) · [how it compares with React and blood-web](#one-value-changes-what-happens-next) · [the numbers](#the-numbers) · [where Flinch loses](#where-flinch-loses) · [what's missing](#what-it-cant-do-yet) · [try it](#try-it)
 
-## Contents
+New to all this? [Flinch in plain words](docs/in-plain-words.md) explains the idea without assuming that you program.
 
-1. [The problem](#the-problem)
-2. [The idea](#the-idea)
-3. [One change, step by step](#one-change-step-by-step)
-4. [The test: a page that really struggled](#the-test-a-page-that-really-struggled)
-5. [What we measured](#what-we-measured)
-6. [The race against Anomaly](#the-race-against-anomaly)
-7. [What won and what didn't](#what-won-and-what-didnt)
-8. [What's missing](#whats-missing)
-9. [Who else is doing this](#who-else-is-doing-this)
-10. [Words used here](#words-used-here)
-11. [For programmers](#for-programmers)
+## A small example
 
-## The problem
+A list of prices, from [`examples/prices`](examples/prices/prices.blood):
 
-You open a long page, tap something small, and the page hesitates before it answers. You've felt this in web mail, in big spreadsheets and in online shops.
+```rust
+pub enum Piece { List, Row(u32) }
 
-Often the reason is that the page does far too much work for a small change. Picture an office of a thousand people. One phone number changes, and everyone is asked to stop and check whether it matters to them. Nearly all of them say no. The answer is right, but the whole office stopped to get it.
+pub struct Shop { price: live.Column<i64> }          // a list that tracks every item by itself
 
-Most web pages today are built with a toolkit called React, and by default it works a little like that. When something changes, React runs that part of the page again, along with everything inside it, and compares the result with what was there before. Developers can teach it to skip work, but they do much of that by hand, it's easy to get wrong, and it has to be kept up as the page grows.
+pub fn draw(s: Shop, piece: Piece, mut v: live.View<Piece>) {
+    match piece {
+        .List => v.list(0, s.price.len(), { i => .Row(i.to_u32()) })
+        .Row(i) => v.text(0, "${s.price.at(i.to_u64(), mut v)}")     // reading it is all it takes
+    }
+}
 
-## The idea
-
-A spreadsheet already does this better. If cell C1 adds up A1 and B1, then changing A1 updates C1 and leaves the other ten thousand cells alone. You never told the spreadsheet which cells to update. It knew, because it saw which cells C1 reads.
-
-Flinch does the same for a page. While each piece of the page is being drawn, Flinch notes what that piece reads. When something changes later, it already has the list of who cares.
-
-<!-- chart:idea -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/idea-dark.svg">
-  <img src="charts/idea-light.svg" width="560" alt="Two grids of squares. On the left, the usual way, a whole section of 48 squares is coloured. On the right, Flinch, two squares are coloured.">
-</picture>
-<!-- end -->
-
-In the office, it's as if everyone who ever looked up that phone number had signed next to it. When it changes, you tell those two people and nobody else.
-
-**This isn't our invention.** Spreadsheets have done it for decades, and so do some web toolkits, such as Solid and Svelte. What we wanted to find out is what happens when you build it on Blood, whose compiler (the program that checks code before it runs) can refuse some mistakes that other toolkits let through.
-
-## One change, step by step
-
-The first demo is a list of 100,000 made-up prices with a total at the top.
-
-<!-- chart:how-it-works -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/how-it-works-dark.svg">
-  <img src="charts/how-it-works-light.svg" width="560" alt="A flow with three steps. 1: a price changes, row 4 goes from 12.50 to 13.50. 2: Flinch looks up who read that price and finds two pieces, row 4 and the total at the top. 3: only those two run again, and 99,999 other rows are left alone.">
-</picture>
-<!-- end -->
-
-Here is the real code for one row of that list, slightly shortened. Reading it line by line is easier than it looks:
-
-```
-fn row(m: Market, slot: u32, mut v: live.View) {
-    let i = m.shown.at(slot.to_u64(), mut v).to_u64()   // which row am I showing?
-    let price = m.price.at(i, mut v)                    // what's its price?
-    v.text(NAME, m.name[i])                             // write the name
-    v.text(PRICE, money(price))                         // write the price
+pub fn reprice(mut s: Shop, i: u64, price: i64, mut g: live.Graph) {
+    s.price.set(i, price, mut g)                     // an event only writes data
 }
 ```
 
-The second and third lines are the important ones. By asking for the price, the row also signs up to hear about it. Nothing else in the code says "update this row when that price changes", because nothing else is needed.
+With 1,000 prices on the page, `reprice` for one of them runs one row. Setting the price it already has runs nothing. [A test](examples/prices/prices_tests.blood) holds it to both.
 
-And this is everything that happens when you tap a row to raise its price by 1.00:
+## One value changes. What happens next?
 
+Take that same list of 1,000 prices, and change one. Every framework here ends with the same single edit to the page. They differ in how they find it.
+
+<!-- chart:three-ways -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/three-ways-dark.svg">
+  <img src="charts/three-ways-light.svg" width="560" alt="Five strips of squares, one for each way. React: every row runs again. React with memo: every row is compared, one runs. blood-web with View.memo: every row's revision is checked, one is described again. blood-web with slots: your code updates one row, and no other row is looked at. Flinch: one row runs, found through the list of who read the price, and no other row is looked at.">
+</picture>
+<!-- end -->
+
+### React: run it again and compare
+
+```jsx
+const Row = memo(function Row({ price }) {
+  return <li>{price}</li>;
+});
+
+function List() {
+  const [prices, setPrices] = useState(start);
+  return <ul>{prices.map((price, i) => <Row key={i} price={price} />)}</ul>;
+}
 ```
-m.price.set(i, m.price.peek(i, g) + 100, mut g)
+
+1. `setPrices` marks `List`, because the state lives there.
+2. `List` runs again and describes all 1,000 rows.
+3. By default, [React runs every row again too](https://react.dev/reference/react/memo). With `memo`, it first compares each row's new props with the old ones, and skips the 999 that match.
+4. The changed row runs. React compares its result with the last one and edits the page.
+
+**What you get:** plain JavaScript values, a very mature tool, and the largest ecosystem of the three.
+
+**What it costs:** the work grows with the list, unless you shape the code to avoid it. You can keep a price in its row's own state, or let each row subscribe to a store. Then React runs only that row as well. [React Compiler](https://react.dev/learn/react-compiler/introduction), an optional build step, adds the skipping for you, so you rarely write `memo` by hand. In a list like this one, our small test found that each row's function still runs, finds its earlier result and stops there.
+
+### blood-web: describe it again and skip what you've marked
+
+[blood-web](https://github.com/anomalyco/blood-web) is by Anomaly, the makers of Blood. In its main way, `View`:
+
+```rust
+fn draw(s: Shop, mut v: web.View<Msg>) {
+    v.ul { v =>
+        for i in 0..s.price.len() {
+            v.memo(i + 1, s.price[i]) { v => v.li { v => v.text("${s.price[i]}") } }
+        }
+    }
+}
 ```
 
-It changes the number, and that's all. The row and the total follow by themselves.
+1. An event changes the state, and `draw` runs again from the top.
+2. It passes all 1,000 rows. Each `memo` has a key and a revision number, and a row whose revision hasn't changed is skipped.
+3. The changed row is described again, compared with its last description, and edited on the page.
 
-## The test: a page that really struggled
+**What you get:** ordinary data in ordinary structs, a check per row that is very cheap, and far more features than Flinch has: server rendering, routes, data loading, animation and hot reload.
 
-A demo we invent proves little, so we picked a real page that had this problem: GitHub's page for reviewing changes to code. GitHub [wrote about it](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/) in April 2026. On large reviews the page grew sluggish. They fixed it with a careful rewrite, still in React, and in their own test the time to answer a click fell from about 450 ms to about 100.
+**What it costs:** the walk grows with the list, and the revision is yours to keep right. If a row shows something that its revision leaves out, the row goes stale.
 
-That made it a good test, with a clear question: **can plain code on Flinch reach what took GitHub a careful rewrite?**
+**Its second way, `slots`,** drops the walk. You write each update to the page by hand. Nothing is searched or compared, so it does as little work as Flinch. In return, you keep track of what each event has to touch.
 
-So we built the same page three times and gave each one the same review to show. It's a real change to React's own code, with about 13,900 changed lines.
+### Flinch: ask who read it
 
-| | What it is |
-|---|---|
-| **GitHub's old design** | Our rebuild in React, from GitHub's description |
-| **GitHub's rewrite** | Our rebuild in React, from GitHub's description |
-| **Flinch** | The same page, written plainly in Blood |
+1. `set` stores the new price. If it's the same as before, everything stops here.
+2. Flinch looks up who read that price. It finds one row.
+3. That row runs, and its new text goes to the page.
 
-The two GitHub versions aren't GitHub's code, which we don't have. They come close in size: our old version has about 191,000 pieces, where GitHub reported 183,504. Still, our times can't be compared with GitHub's own, because the computer, the page and the stopwatch are all different.
+**What you get:** the work follows the size of the change, not the size of the page. There is no `memo`, no revision and no hand-written update.
 
-## What we measured
+**What it costs:**
 
-A quick guide to the numbers: **ms** is a millisecond, a thousandth of a second. A screen that shows 60 pictures a second shows each one for about 17 ms. Under roughly 100 ms, most people feel an answer as instant.
+- **Your changing data has to live in Flinch's own types**, such as `Value` and `Column`. An ordinary field or list isn't followed.
+- **The list of readers takes memory**, and it has to be built while the page opens.
+- **The right type still matters.** If 1,000 rows all read one plain value, all 1,000 run when it changes. For a run of selected rows there's a type, `Span`, that avoids this.
+- **Two mistakes still leave old data on the page.** One is changing an ordinary field that the page shows. The other is reading a followed value with `peek`, which leaves no trace, while drawing. [Both compile today](docs/how-it-works.md#what-it-doesnt-refuse-yet), and closing them is the most important thing left to do.
 
-### Opening the page: Flinch wins
+Recording reads isn't a new idea. Solid, Vue, Svelte and the signals libraries do it in JavaScript. What Blood adds is a compiler that refuses some mistakes outright, such as [changing data while drawing](docs/how-it-works.md#what-the-compiler-refuses).
 
-<!-- chart:open-review-phone -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/open-review-phone-dark.svg">
-  <img src="charts/open-review-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, Flinch 217 ms.">
-</picture>
+### Side by side
+
+| | React | blood-web, `View` | blood-web, `slots` | Flinch |
+|---|---|---|---|---|
+| Finds the change by | running and comparing | walking and checking revisions | your code saying so | a list of who read it |
+| Work grows with | the part of the page under the state | the rows on the page | the change | the change |
+| You keep right | `memo` and stable props, or the compiler | a key and a revision for each row | every update | which type holds the data |
+| If you get it wrong | it's slower, or stale if a hand-written comparison misses something | that row goes stale | that part goes stale | that part goes stale |
+| Your data | any JavaScript value | any Blood value | any Blood value | must be in Flinch's types |
+
+## The numbers
+
+We built one demanding page five times: the "Files changed" view of [a React pull request](https://github.com/facebook/react/pull/38368), with 14,894 rows. **The two React versions are our rebuilds** of the designs in [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/), not GitHub's code. All values are medians, and lower is better.
+
+<!-- table:front -->
+|  | React, old design | React, rewrite | blood-web, `View` | blood-web, `slots` | Flinch |
+| --- | --- | --- | --- | --- | --- |
+| Open 3,854 rows, iPhone | 356 ms | 320 ms | 288 ms | 274 ms | **217 ms** |
+| Open all 14,894 rows, iPhone | 1,144 ms | 965 ms | 979 ms | 943 ms | **907 ms** |
+| Select a line, 3,854 rows, iPhone | 91 ms | 78 ms | 74 ms | 75 ms | 75 ms |
+| Own work to select a line, lab | 13 ms | 0.85 ms | 1.4 ms | 0.031 ms | 0.04 ms |
+| Memory, lab | 236 MB | 131 MB | 174 MB | 82 MB | 76 MB |
 <!-- end -->
 
-On an iPhone, with a quarter of the review (3,854 rows) on the page, Flinch was on the screen in 217 ms, against 320 for GitHub's rewrite and 356 for its old design. That's **32% sooner** than the rewrite and **39% sooner** than the old design.
+- **Opening:** Flinch was first both times. With a quarter of the rows it had a clear lead. With every row it was a small one, and the tries of the different versions overlap.
+- **Clicking:** it's a tie. After a click, the phone spends nearly all of the time redrawing the page, whichever framework asked for it. With every row on the page, Flinch's median for selecting a line was the slowest of the five, but [compared line by line](docs/results.md#on-an-iphone-race-4-every-row-in-a-fair-order) it had no steady winner against `slots`.
+- **Own work:** here the different ways of finding a change do show. All of these are too short to feel on this page.
 
-It's only three tries each, on one phone. But the run before it, on the same phone, gave the same picture: 240 ms in Flinch, 332 in the rewrite and 378 in the old design.
+**How it was measured.** The phone is one iPhone. Each time runs until the next picture is drawn. The run with a quarter of the rows had three tries for each version, and Flinch never went first or second. The run with every row had five, in a fair random order. The lab is a cloud computer without a browser, so its times leave out layout and drawing. [All the results](docs/results.md) has every table, the raw files and the doubts.
 
-### Clicking around: a tie
+## Where Flinch loses
 
-<!-- chart:clicks-phone -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/clicks-phone-dark.svg">
-  <img src="charts/clicks-phone-light.svg" width="560" alt="Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and Flinch. Select a line: 91, 78, 75. Drag the selection one row: 93, 81, 77. Open a comment box: 60, 57, 52. Post a comment: 93.5, 83, 79. Fold a file: 82.5, 74, 69.5. Unfold it: 106, 95, 87.">
-</picture>
-<!-- end -->
+- **Plain JavaScript is faster.** Hand-written code with no framework opened this page in 89 ms in the lab, against 136 for Flinch and 182 for Solid ([pull request 2](https://github.com/chenkahana/flinch/pull/2)).
+- **It's a bigger download than small JavaScript frameworks.** In that pull request's table demo, Flinch is 26 KB compressed, against 6 KB for Solid.
+- **No real browser has run the public benchmark on it yet.** In [js-framework-benchmark](https://github.com/krausest/js-framework-benchmark)'s table, Flinch has only been timed without a browser. How it ranks on a screen isn't known.
+- **blood-web's `slots` posts a comment with less work**, and ties with Flinch on most other clicks.
+- **It takes more code than React here:** 206 lines for the page, against 107.
 
-Selecting a line took 75 ms in Flinch and 78 in the rewrite. Flinch was 3 to 8 ms ahead of the rewrite in this run, and 0 to 3 in the one before. That's too little to feel, and too little to call a win. Both beat the old design, though part of that may be that the old design puts 13% more elements on the page.
+## What it can't do yet
 
-### Why a faster framework didn't make clicks faster
+- Render on a server, move between pages, load data or animate.
+- Keep only the visible rows of a long list on the page by itself. The demos do that in their own code.
+- Write HTML inside a component. The templates sit in a small JavaScript file, and components fill in numbered fields.
+- Promise that today's code works tomorrow. Neither Flinch nor Blood is stable.
 
-<!-- chart:one-click-phone -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/one-click-phone-dark.svg">
-  <img src="charts/one-click-phone-light.svg" width="560" alt="Stacked bar chart of selecting one line on an iPhone. The page is changed after 3.5 ms in GitHub's old design, 2 ms in the rewrite and 1.5 ms in Flinch. The next picture is drawn after 91, 78 and 75 ms.">
-</picture>
-<!-- end -->
+## Try it
 
-Flinch and the rewrite both finish changing the page within about 2 ms. The rest of the time passes afterwards, most likely while Safari redraws a page of about 57,000 elements. No framework can shorten that by thinking less. Only a page with fewer elements would help, and that's the most promising next step.
+You need Node 22. The compiled modules are in the repo, so you don't need Blood:
 
-### Behind the scenes: far less work
+    git clone https://github.com/chenkahana/flinch && cd flinch
+    npm ci
+    npm run build
+    python3 -m http.server -d demos/review/page
 
-In the lab, a cloud computer without a browser, we could look at the framework's work alone. When you select one line, 12,716 pieces ran again in the old design, 7 in the rewrite and 2 in Flinch.
+Open http://localhost:8000 to click through the page and race all five versions in your own browser.
 
-<!-- chart:pieces-rerun -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/pieces-rerun-dark.svg">
-  <img src="charts/pieces-rerun-light.svg" width="560" alt="Bar chart. Pieces that run again when one line is selected: GitHub's old design 12,716, GitHub's rewrite 7, Flinch 2.">
-</picture>
-<!-- end -->
+To change the Blood code, install Blood 0.0.26 and run `npm run blood`. [Running it](docs/running.md) has the details, the tests and a map of the folders.
 
-Its own work for that click took 0.04 ms in Flinch, 0.85 in the rewrite and 13 in the old design. That's a big gap on paper, but all three are shorter than one picture on the screen, so the phone hardly shows it. The old design did have slow moments: in a typical run, the slowest of its 12 clicks took 50 ms.
+## Read more
 
-<!-- chart:own-work-lab -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/own-work-lab-dark.svg">
-  <img src="charts/own-work-lab-light.svg" width="560" alt="Bar chart of the framework's own work to select a line, without a browser: GitHub's old design 13 ms, GitHub's rewrite 0.85 ms, Flinch 0.04 ms. One picture on a 60-per-second screen lasts 16.7 ms.">
-</picture>
-<!-- end -->
+- [Flinch in plain words](docs/in-plain-words.md): the idea, the races and what they mean, for anyone
+- [How it works](docs/how-it-works.md): the core, what the compiler refuses, and the rough edges
+- [All the results](docs/results.md): every table and how far to trust it
 
-Flinch also kept the whole review open with the least memory: 76 MB, against 131 and 236.
+## Licence
 
-<!-- chart:memory-lab -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/memory-lab-dark.svg">
-  <img src="charts/memory-lab-light.svg" width="560" alt="Bar chart of memory: GitHub's old design 236 MB, GitHub's rewrite 131 MB, Flinch 76 MB.">
-</picture>
-<!-- end -->
+Flinch's own code is under the [MIT licence](LICENSE).
 
-### The price list: a big lead that nobody can feel
-
-<!-- chart:one-price-phone -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/one-price-phone-dark.svg">
-  <img src="charts/one-price-phone-light.svg" width="560" alt="Bar chart, in milliseconds, for one changed price on an iPhone. Flinch: 0.024. Plain JavaScript, same idea: 0.023. React, tuned by hand: 0.025. React with its compiler: 0.476. React, the usual way: 0.505.">
-</picture>
-<!-- end -->
-
-On the list of 100,000 prices, Flinch was about 21 times faster than everyday React on an iPhone. It tied React that we had tuned by hand. And the slowest of them, 0.5 ms, is already instant.
-
-### The same idea without Blood
-
-<!-- chart:same-idea-lab -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/same-idea-lab-dark.svg">
-  <img src="charts/same-idea-lab-light.svg" width="560" alt="Two bar charts, in microseconds. One price changes: Flinch 1.6, Plain JavaScript, same idea 0.5, React, tuned by hand 8.0. A thousand prices change: Flinch 18, Plain JavaScript, same idea 245, React, tuned by hand 140.">
-</picture>
-<!-- end -->
-
-We also wrote the price list in plain JavaScript, the ordinary language of web pages, using the same trick of noting who reads what. It beat Flinch when one price changed and lost when a thousand did. So **most of the speed comes from the idea, not from Blood**.
-
-### An earlier run that doesn't count
-
-Our first phone run of the review page showed Flinch far ahead on clicks. The stopwatch was unfair: it sometimes charged React for time that Flinch never paid for, and it charged each version for closing the one before it. We fixed it and ran again, and every phone number for the review page on this page comes from that second run. The bad run is still in the repo, clearly marked, so anyone can check the mistake.
-
-## The race against Anomaly
-
-[Anomaly](https://github.com/anomalyco) is the company that makes Blood. In December 2026 it also started [blood-web](https://github.com/anomalyco/blood-web), its own framework for building web pages in Blood. That makes it our closest rival, so we built the same review page on it and raced again.
-
-The two frameworks find a change in different ways. Think of a night guard who has to find the one door that was opened:
-
-- **blood-web** walks past every door on each round. It's quick, because every door has a number on it that shows whether something changed, and only a door with a new number gets opened. The programmer has to keep those numbers right.
-- **Flinch** has a bell on every door. The guard goes straight to the one that rang, and nobody has to maintain anything.
-
-blood-web has a second way too: the programmer writes every single update to the page by hand. That's more work, but the page gets there faster. We raced both.
-
-### On an iPhone: Flinch opens first, and clicks tie
-
-<!-- chart:blood-web-open-phone -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-open-phone-dark.svg">
-  <img src="charts/blood-web-open-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, blood-web 288 ms, blood-web, updated by hand 274 ms, Flinch 217 ms.">
-</picture>
-<!-- end -->
-
-Flinch opened the review 21% sooner than the hand-written version and 25% sooner than blood-web's usual way.
-
-<!-- chart:blood-web-clicks-phone -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-clicks-phone-dark.svg">
-  <img src="charts/blood-web-clicks-phone-light.svg" width="560" alt="Bar chart of four actions on an iPhone, until the next picture is drawn, in milliseconds, for blood-web, blood-web updated by hand and Flinch. Select a line: 74, 75, 75. Open a comment box: 56, 57, 52. Post a comment: 78, 78, 79. Unfold a file: 81.5, 83, 87.">
-</picture>
-<!-- end -->
-
-On clicks, **it's a tie**. The three were within 6 ms of each other on every action. Flinch was a little ahead at opening a comment box, and a little behind at unfolding a file.
-
-This was one run on one phone, and the order wasn't quite fair: Flinch never got to run first or second in a round. The race page now mixes the order evenly, for the next run.
-
-To see how the frameworks themselves differ, we have to take the browser's drawing away. The rest of this section does that, in the lab.
-
-### In the lab: Flinch goes straight there
-
-<!-- chart:blood-web-click -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-click-dark.svg">
-  <img src="charts/blood-web-click-light.svg" width="560" alt="Bar chart of the framework's own work to select a line: GitHub's rewrite 0.85 ms, blood-web 1.4 ms, blood-web updated by hand 0.031 ms, Flinch 0.04 ms.">
-</picture>
-<!-- end -->
-
-Selecting a line in the whole review took blood-web 1.4 ms and Flinch 0.04. Written by hand, blood-web took 0.031, which is as good as Flinch.
-
-The walk past every door gets longer as the page grows. On a page four times as long, blood-web needed 5.7 ms, while Flinch and the hand-written version didn't change.
-
-<!-- chart:blood-web-growth -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-growth-dark.svg">
-  <img src="charts/blood-web-growth-light.svg" width="560" alt="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022.">
-</picture>
-<!-- end -->
-
-Even 5.7 ms is hard to notice, and on the phone the gap disappears behind the drawing. So this is a difference in how the two work, not one you'd feel on this page.
-
-### Written by hand, it's even
-
-<!-- chart:blood-web-by-hand -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-by-hand-dark.svg">
-  <img src="charts/blood-web-by-hand-light.svg" width="560" alt="Bar chart in microseconds, blood-web updated by hand against Flinch. Select a line: 31 µs against 40 µs. Drag the selection one row: 19 µs against 18 µs. Open a comment box: 69 µs against 40 µs. Post a comment: 34 µs against 61 µs.">
-</picture>
-<!-- end -->
-
-Against the hand-written version, clicks are close to a tie. Flinch opens a comment box faster, and **blood-web posts a comment faster**, in a bit more than half the time. What Flinch offers here isn't speed. It gets there while the programmer writes none of those updates.
-
-### What blood-web does better
-
-- **It does far more.** It can prepare pages on a server before they reach you, move between pages, fetch data and animate. It also has tools that update a page while you're still writing it. Flinch has none of that.
-- **It ties on clicks** on a phone. Written by hand, it posts comments faster in the lab.
-- **It comes from the people who make the language**, so it will probably grow with it.
-
-Both are very young. blood-web says about itself that it's "experimental and very early", and we raced the version of 29 December 2026. A newer one may do better.
-
-## What won and what didn't
-
-| Question | Answer |
-|---|---|
-| Does it open a huge page faster? | **Yes**, faster than the four others we raced, on the one phone we tried |
-| Are clicks faster than well-tuned React? | **No**, it's a tie |
-| Are updates faster than everyday React? | **Yes**, by a lot, but on the price list both feel instant |
-| Does it beat blood-web? | **On opening the page, yes. On clicks, no**, it's a tie on a phone. In the lab it does far less work than blood-web's usual way, and about as much as the hand-written one |
-| Does it need less memory? | **Yes** with the whole review on the page. **No** when only the visible rows are, because it keeps its own copy of the data |
-| Does it need hand-tuning? | **No.** It matched the rewrite without any of React's speed tricks |
-| Is there less code to write? | **Not than React**: 206 lines, against 107 for the rewrite. blood-web needs more: 279 lines, or 394 by hand, against 264 for Flinch counted the same way |
-| Is it the smallest? | **No.** The plain JavaScript version is 3 KB to download, against 23 KB for Flinch and 70 KB for React |
-
-<!-- chart:code-length -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/code-length-dark.svg">
-  <img src="charts/code-length-light.svg" width="560" alt="Bar chart of lines of code: GitHub's old design 142, GitHub's rewrite 107, Flinch 206.">
-</picture>
-<!-- end -->
-
-So the honest pitch isn't "faster clicks than React". It's "about as fast as carefully tuned React, without the tuning", plus a faster opening.
-
-## What's missing
-
-**Some mistakes still slip through.** Flinch only follows data that is stored in its own containers. If a programmer keeps something in ordinary storage and then changes it, the page shows the old value and nobody gets a warning. There is also a way to read a followed value without signing up for it. We tried both, and the compiler accepts them. Closing these two holes matters more than any speed number, because the promise is that the page is never out of date.
-
-**Blood is very young.** Its makers call it "early pre-alpha" and say that it will change a lot, with no promise that today's code will work with later versions.
-
-**The phone results come from one iPhone**, with two runs in all, and only three openings for each version in a run. Other phones, other browsers and the whole review haven't been tried.
-
-**It's a small prototype.** These things exist today:
-
-- the core that notes who reads what, with its tests
-- the two demo pages, and the React and blood-web versions they race against
-- three kinds of mistake that the compiler already refuses: changing data while drawing, reaching around the tracking, and using the clock without declaring it
-
-These are only ideas, and none of them is built:
-
-- keeping only what's on the screen on the page, automatically
-- reading files, databases and the network as if they were plain data
-- a list, for every piece of a page, of what it's allowed to touch, such as the network
-- making the programmer say what to show when something fails to load
-- recording a session and playing it back to find a bug
-
-## Who else is doing this
-
-We aren't the first. We've raced against blood-web, and **we haven't measured the other two yet**:
-
-- **[blood-web](https://github.com/anomalyco/blood-web)**, by Anomaly, the makers of Blood. It's the closest rival and far more complete. See [the race](#the-race-against-anomaly).
-- **[HEM](https://github.com/codeffe/hem)**, a small experiment with an idea close to ours. It keeps its lists of readers in JavaScript.
-- **[Vessel](https://github.com/handotdev/vessel)**, which uses Blood for the web server and React for the pages.
-
-## Words used here
-
-- **Framework:** a toolkit that programmers build pages with, so they don't start from nothing.
-- **React:** the most widely used of these toolkits, made by Meta.
-- **Blood:** a new programming language, made by Anomaly.
-- **Piece, or component:** one part of a page, such as a row in a list. Pages are built from many of them.
-- **Element:** one item on the page that the browser has to keep track of, such as a button or a word in colour.
-- **Drawing:** when the browser turns the page into the picture you see.
-- **Middle value, or median:** line up all the tries from fastest to slowest and take the one in the middle. One odd try can't spoil it.
-
-## For programmers
-
-- [How it works](docs/how-it-works.md): the core, the code, what the compiler refuses and what it doesn't.
-- [All the results](docs/results.md): every table, how it was measured and how far to trust it.
-- [Running it](docs/running.md): building, testing and racing it yourself, and what's in each folder.
-
-The review used as test data is React's own code, and the blood-web pages run on Anomaly's code, both under the MIT licence. Their notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No licence has been chosen for the code in this repo.
+Some parts of this repo were made by others and keep their own licences and notices. The test data is React's code, some demo files bundle React and TanStack Virtual, and the blood-web pages run on Anomaly's code. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them all.
