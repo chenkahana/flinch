@@ -44,7 +44,7 @@ fn work(mut d: Data, p: Piece, mut v: live.View<Piece>) {
 
 /// The model page: every field is a node with text, a class and children. `made` numbers each
 /// mounted piece, to tell an element that stayed from one that was made again.
-struct Model { text: Vec<str>, class: Vec<u32>, children: Vec<Vec<u32>>, made: Vec<u64>, count: u64 }
+struct Model { text: Vec<str>, class: Vec<u32>, children: Vec<Vec<u32>>, made: Vec<u64>, count: u64, moved: u64 }
 
 fn detach(mut m: Model, id: u32) {
     for c in mut m.children { if c.contains(id) { c.retain { x => x != id } } }
@@ -86,7 +86,8 @@ fn apply(mut m: Model, mut v: live.View<Piece>) {
                 i += 2
             }
             7 => detach(mut m, target.to_u32())
-            9 => { place(mut m, target.to_u32(), ops[i], ops[i + 1]); i += 2 }
+            9 => { place(mut m, target.to_u32(), ops[i], ops[i + 1]); m.moved += 1; i += 2 }
+            10 => m.children[target].clear()
             _ => {}
         }
     }
@@ -107,7 +108,7 @@ fn setup(order: [u32]) -> Page {
     }
     v.work(.Double)
     v.open(.Root)
-    let p = Page { v: move v, d: move d, m: Model { text: [], class: [], children: [], made: [], count: 0 } }
+    let p = Page { v: move v, d: move d, m: Model { text: [], class: [], children: [], made: [], count: 0, moved: 0 } }
     settle(mut p)
     p
 }
@@ -185,6 +186,30 @@ test "a piece whose neighbours change keeps its element" {
     assert p.m.made[p.m.children[1][1].to_u64()] == before
     assert p.m.count == 5 + 2
     assert seen(p.m) == wanted(p)
+}
+
+test "swapping two pieces moves only those two" {
+    let p = setup([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+    reorder(mut p, [0, 8, 2, 3, 4, 5, 6, 7, 1, 9])
+    assert p.m.moved == 2
+    assert p.m.count == 1 + 10
+    assert seen(p.m) == wanted(p)
+}
+
+test "an item in a freed place is a new item" {
+    let g = live.Graph.new()
+    let c: live.Items<str> = live.Items.new<str>(mut g)
+    c.push("a", mut g)
+    c.push("b", mut g)
+    let first = c.key(0)
+    c.choose(.Some(first), mut g)
+    c.remove(first, mut g)
+    c.push("c", mut g)
+    assert c.count(g) == 2
+    assert c.key(1).slot == first.slot
+    assert c.key(1) != first
+    c.remove(first, mut g)
+    assert c.count(g) == 2
 }
 
 test "a removed piece never runs, even if it was waiting to" {

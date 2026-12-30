@@ -20,12 +20,13 @@ A component is a plain function that reads the data it shows. The core records e
 
 Lists of components are the one place that compares anything. When a list changes, the core matches old and new items by identity, so an open comment box keeps its element and what was typed in it.
 
-The core is three files in [`core/live`](../core/live):
+The core is four files in [`core/live`](../core/live):
 
 | File | What it does |
 |---|---|
 | `graph.blood` | Who read what, and what has to run |
 | `values.blood` | `Value`, `Column` and `Span`, with private contents, so reading goes through the core |
+| `items.blood` | `Items`, a list that can grow, shrink and change order, with one item chosen |
 | `view.blood` | Runs components, compares lists, and collects the edits for the page |
 
 ## A component
@@ -102,4 +103,5 @@ A third gap comes from reading the code, and nobody has tested it: **permissions
 - `View.html` puts HTML on the page as it is. It's meant for HTML that the app made itself.
 - With only the visible rows on the page, the app works out by itself which rows to show. The core doesn't help with that yet.
 - `host.js` starts a Blood module once and uses it again for every page opened from it.
-- There are two versions of the core here. The price list keeps the first, simpler one, because its numbers were measured on it. `core/live` is the current one, which added lists, nesting and removal.
+- Each demo keeps its own copy of the core, because its numbers were measured on it. The price list has the first, simpler one. The code review has the next, which added lists, nesting and removal. `core/live` is the current one, the same as in `demos/table`: swapping two rows moves two rows, and clearing a list is one step.
+- `host.js` isn't part of the core yet. A page on the current core needs the one from `demos/table/src`, because the code review's doesn't know the step that clears a list.

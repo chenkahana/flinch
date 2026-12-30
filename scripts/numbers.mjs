@@ -74,5 +74,5 @@ export const length = {
   view: code('review/rival/review_view/review.blood', 'review/rival/pr/pr.blood'), hand: code('review/rival/review_slots/review.blood', 'review/rival/pr/pr.blood'),
   bloodAll: code('review/blood/review/review.blood', 'review/blood/review/exports.blood', 'review/src/blood-entry.js'), rewriteAll: code('review/src/react-new.jsx', 'review/src/shared.js'),
   old: code('review/src/react-old.jsx'), rewrite: code('review/src/react-new.jsx'), rewriteVisible: code('review/src/react-new-virtual.jsx'),
-  blood: code('review/blood/review/review.blood'), core: code('../core/live/graph.blood', '../core/live/values.blood', '../core/live/view.blood'),
+  blood: code('review/blood/review/review.blood'), core: code('review/blood/live/graph.blood', 'review/blood/live/values.blood', 'review/blood/live/view.blood'),
 };

@@ -1,0 +1,103 @@
+/// A list that can grow, shrink and change order. Each item is tracked by itself, so is the order,
+/// and so is which item is chosen: choosing another one re-runs only the old and the new one.
+namespace live
+
+/// Which item: its place in storage, and a number that is never used twice. A new item in an old
+/// item's place is a different item, so it gets a new element.
+@derive(Copy, Eq, Hash, Show)
+pub struct Key { slot: u32, id: u32 }
+
+pub struct Items<T> {
+    priv cells: Vec<T>
+    /// Two sources for each place: the item, and whether it's the chosen one.
+    priv base: Vec<u32>
+    priv free: Vec<u32>
+    priv order: Vec<Key>
+    priv order_source: u32
+    priv made: u32
+    priv chosen: Option<Key>
+}
+
+pub fn Items.new<T: std.Storable>(mut g: Graph) -> Items<T> {
+    Items<T> { cells: [], base: [], free: [], order: [], order_source: g.sources(1), made: 0, chosen: .None }
+}
+
+/// Adds an item at the end. Ids count up from 1.
+pub fn Items.push<T: std.Storable>(mut c: Items<T>, move x: T, mut g: Graph) {
+    c.made += 1
+    let slot = if c.free.len() > 0 {
+        let last = c.free.len() - 1
+        let s = c.free[last]
+        c.free.truncate(last)
+        c.cells[s.to_u64()] = move x
+        s
+    } else {
+        c.cells.push(move x)
+        c.base.push(g.sources(2))
+        c.cells.len().to_u32() - 1
+    }
+    c.order.push(Key { slot, id: c.made })
+    g.changed(c.order_source)
+}
+
+pub fn Items.clear<T: std.Storable>(mut c: Items<T>, mut g: Graph) {
+    if c.order.len() == 0 { return }
+    c.choose(.None, mut g)
+    for i in 0..c.order.len() { c.free.push(c.order[c.order.len() - 1 - i].slot) }
+    c.order.clear()
+    g.changed(c.order_source)
+}
+
+/// Takes one item out. A key that is no longer in the list does nothing.
+pub fn Items.remove<T: std.Storable>(mut c: Items<T>, key: Key, mut g: Graph) {
+    let at = c.order.index_of(key) catch { _ => return }
+    if c.chosen is .Some(k) { if k == key { c.choose(.None, mut g) } }
+    let _ = c.order.remove(at) catch { _ => return }
+    c.free.push(key.slot)
+    g.changed(c.order_source)
+}
+
+pub fn Items.swap<T: std.Storable>(mut c: Items<T>, a: u64, b: u64, mut g: Graph) {
+    c.order.swap(a, b)
+    g.changed(c.order_source)
+}
+
+/// Changes the item at place `i` of the list.
+pub fn Items.change<T: std.Storable>(mut c: Items<T>, i: u64, how: |mut T| -> (), mut g: Graph) {
+    let slot = c.order[i].slot.to_u64()
+    how(mut c.cells[slot])
+    g.changed(c.base[slot])
+}
+
+pub fn Items.choose<T: std.Storable>(mut c: Items<T>, key: Option<Key>, mut g: Graph) {
+    if c.chosen == key { return }
+    if c.chosen is .Some(k) { g.changed(c.base[k.slot.to_u64()] + 1) }
+    if key is .Some(k) { g.changed(c.base[k.slot.to_u64()] + 1) }
+    c.chosen = key
+}
+
+/// How many there are, without a dependency, for event handlers.
+pub fn Items.count<T: std.Storable>(c: Items<T>, _g: Graph) -> u64 { c.order.len() }
+
+/// How many there are. Reading it signs up for every change of the list's order or length.
+pub fn Items.len<T: std.Storable, K>(c: Items<T>, mut v: View<K>) -> u64 {
+    v.graph.read(c.order_source)
+    c.order.len()
+}
+
+/// The key at place `i`, for a piece that has read `len`.
+@inline
+pub fn Items.key<T: std.Storable>(c: Items<T>, i: u64) -> Key { c.order[i] }
+
+/// Shows the item. Only code inside `show` sees it, so it can't be read without signing up for it.
+@inline
+pub fn Items.with<T: std.Storable, K>(c: Items<T>, key: Key, mut v: View<K>, show: |T, mut View<K>| -> ()) {
+    v.graph.read(c.base[key.slot.to_u64()])
+    show(c.cells[key.slot.to_u64()], mut v)
+}
+
+@inline
+pub fn Items.is_chosen<T: std.Storable, K>(c: Items<T>, key: Key, mut v: View<K>) -> bool {
+    v.graph.read(c.base[key.slot.to_u64()] + 1)
+    c.chosen == .Some(key)
+}

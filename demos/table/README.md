@@ -13,7 +13,7 @@ The first two demos are pages we chose. This one isn't: it is the table that [js
 | A list that grows, shrinks and changes order, with one item chosen | couldn't be written | `blood/live/items.blood` |
 | A table row as a template | came out broken, because it was read inside a `<div>` | works |
 
-React moves 997 rows on a swap too. These fixes live in this demo's copy of the core (`blood/live`) and in `src/host.js`. `core/live` doesn't have them yet.
+React moves 997 rows on a swap too. The fixes are in the core, which this demo keeps its own copy of (`blood/live`), and in `src/host.js`.
 
 ## The framework's own work
 

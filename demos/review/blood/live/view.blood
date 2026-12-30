@@ -1,0 +1,299 @@
+/// What a piece can do while it runs: read values, fill in its own fields, and say which pieces go
+/// inside them. It has no way to write a value, so drawing can't change the page's data.
+namespace live
+
+/// Instructions for the browser: `kind << 28 | target`, then an argument. Mounting and placing take two more.
+priv const TEXT: u32 = 1
+priv const HTML: u32 = 2
+priv const CLASS: u32 = 3
+priv const MOVE: u32 = 4
+priv const HEIGHT: u32 = 5
+priv const MOUNT: u32 = 6
+priv const REMOVE: u32 = 7
+priv const FORGET: u32 = 8
+priv const PLACE: u32 = 9
+
+priv const TARGET_MAX: u64 = 0x0fff_ffff
+
+/// The HTML a kind of piece starts from: its place in the host's list, and how many fields it has.
+/// Field 0 is the outer element.
+@derive(Copy)
+pub struct Template { id: u32, fields: u32 }
+
+pub trait Kind { fn template(k: Self) -> Template }
+
+priv struct Placed<K> {
+    priv kind: K
+    priv first: u32
+    priv fields: u32
+    priv depth: u32
+    priv lists: u32
+}
+
+/// The pieces inside one field, in order.
+priv struct Inside {
+    priv field: u32
+    priv next: u32
+    priv items: Vec<u32>
+}
+
+pub struct View<K> {
+    graph: Graph
+    priv pieces: Vec<Placed<K>>
+    priv owner: Vec<u32>
+    priv lists: Vec<Inside>
+    priv free_lists: Vec<u32>
+    priv free_fields: Vec<Vec<u32>>
+    priv ops: Vec<u32>
+    priv text: std.bytes.Bytes
+    priv shown: Vec<u64>
+    priv first: u64
+    priv ran: u64
+    priv edits: u64
+}
+
+pub fn View.new<K>() -> View<K> {
+    View<K> {
+        graph: Graph.new(), pieces: [], owner: [], lists: [], free_lists: [], free_fields: [],
+        ops: [], text: std.bytes.Bytes.new(), shown: [], first: 0, ran: 0, edits: 0,
+    }
+}
+
+/// Starts a page with its outermost piece.
+pub fn View.open<K: Kind + std.Copy + std.Storable>(mut v: View<K>, move root: K) {
+    let _ = v.mount(move root, 1, NONE, NONE)
+}
+
+/// Adds a piece that works out values for other pieces and draws nothing.
+pub fn View.work<K: std.Copy + std.Storable>(mut v: View<K>, move kind: K) {
+    let id = v.graph.piece(WORK)
+    v.keep(id, Placed<K> { kind: move kind, first: 0, fields: 0, depth: WORK, lists: NONE })
+}
+
+priv fn View.keep<K: std.Copy + std.Storable>(mut v: View<K>, id: u32, move p: Placed<K>) {
+    if id.to_u64() == v.pieces.len() { v.pieces.push(move p) } else { v.pieces[id.to_u64()] = move p }
+}
+
+priv fn View.mount<K: Kind + std.Copy + std.Storable>(mut v: View<K>, move kind: K, depth: u32, into: u32, before: u32) -> u32 {
+    let t = Kind.template(kind)
+    let first = v.take_fields(t.fields)
+    let id = v.graph.piece(depth)
+    v.owner[first.to_u64()] = id
+    v.keep(id, Placed<K> { kind: move kind, first, fields: t.fields, depth, lists: NONE })
+    v.op(MOUNT, first.to_u64(), t.id)
+    v.ops.push(into)
+    v.ops.push(before)
+    id
+}
+
+priv fn View.take_fields<K>(mut v: View<K>, n: u32) -> u32 {
+    let k = n.to_u64()
+    while v.free_fields.len() <= k { v.free_fields.push([]) }
+    let free = v.free_fields[k].len()
+    if free > 0 {
+        let first = v.free_fields[k][free - 1]
+        v.free_fields[k].truncate(free - 1)
+        for f in first..first + n { v.shown[f.to_u64()] = 0 }
+        return first
+    }
+    let first = v.shown.len()
+    fits(first + k)
+    for _ in 0..n { v.shown.push(0); v.owner.push(NONE) }
+    first.to_u32()
+}
+
+priv fn fits(n: u64) requires n <= TARGET_MAX {}
+
+/// Takes a piece and everything inside it off the page.
+priv fn View.unmount<K: std.Copy + std.Storable>(mut v: View<K>, id: u32, how: u32) {
+    let first = v.pieces[id.to_u64()].first
+    let fields = v.pieces[id.to_u64()].fields
+    let list = v.pieces[id.to_u64()].lists
+    v.op(how, first.to_u64(), fields)
+    v.graph.remove(id)
+    v.owner[first.to_u64()] = NONE
+    v.free_fields[fields.to_u64()].push(first)
+    while list != NONE {
+        let l = list.to_u64()
+        let items = std.mem.take(mut v.lists[l].items)
+        for child in items { v.unmount(child, FORGET) }
+        items.clear()
+        v.lists[l].items = move items
+        v.free_lists.push(list)
+        list = v.lists[l].next
+    }
+}
+
+/// Runs every queued piece once, outer pieces before the ones inside them.
+pub fn View.flush<S: std.Storable, K: std.Copy + std.Storable>(
+    mut v: View<K>, mut s: S, work: |mut S, move K, mut View<K>| -> (), draw: |S, move K, mut View<K>| -> (),
+) {
+    let d: u64 = 0
+    while d < v.graph.queue.len() {
+        let i: u64 = 0
+        while i < v.graph.queue[d].len() {
+            let id = v.graph.queue[d][i]
+            i += 1
+            if !wanted(v.graph, id, d) { continue }
+            let kind: K = v.pieces[id.to_u64()].kind.clone()
+            v.first = v.pieces[id.to_u64()].first.to_u64()
+            begin_run(mut v.graph, id)
+            if d == 0 { work(mut s, move kind, mut v) } else { draw(s, move kind, mut v) }
+            end_run(mut v.graph)
+            v.ran += 1
+        }
+        v.graph.queue[d].clear()
+        d += 1
+    }
+}
+
+/// Puts pieces inside a field, in order. A piece that was there last time keeps its element, its
+/// focus and what was typed in it, even if its neighbours change. Kinds in one list must differ.
+pub fn View.list<K: Kind + std.Copy + std.Eq + std.Hash + std.Storable>(mut v: View<K>, field: u64, n: u64, kind: |u64| -> K) {
+    let me = v.graph.running.to_u64()
+    let list = v.pieces[me].lists
+    while list != NONE && v.lists[list.to_u64()].field.to_u64() != field { list = v.lists[list.to_u64()].next }
+    if list == NONE {
+        if n == 0 { return }
+        list = v.new_list(field.to_u32(), v.pieces[me].lists)
+        v.pieces[me].lists = list
+    }
+    let old = std.mem.take(mut v.lists[list.to_u64()].items)
+    let same: u64 = 0
+    while same < old.len() && same < n && v.pieces[old[same].to_u64()].kind == kind(same) { same += 1 }
+    let tail: u64 = 0
+    while tail < old.len() - same && tail < n - same
+        && v.pieces[old[old.len() - 1 - tail].to_u64()].kind == kind(n - 1 - tail) { tail += 1 }
+    if same + tail == old.len() && old.len() == n {
+        v.lists[list.to_u64()].items = move old
+        return
+    }
+    v.edits += 1
+    let old_end = old.len() - tail
+    // Where each piece of the changed stretch was, so it can be kept.
+    let was: Map<K, u64> = Map.new()
+    if same < n - tail { for i in same..old_end { was.insert(v.pieces[old[i].to_u64()].kind.clone(), i) } }
+    let kept: Vec<u64> = Vec.filled<u64>(n - tail - same, std.u64.MAX)
+    for i in same..n - tail {
+        if was.remove(kind(i)) is .Some(at) { kept[i - same] = at }
+    }
+    for i in same..old_end {
+        if same == n - tail || was.contains(v.pieces[old[i].to_u64()].kind) { v.unmount(old[i], REMOVE) }
+    }
+    let now: Vec<u32> = Vec.filled<u32>(n, NONE)
+    for i in 0..same { now[i] = old[i] }
+    for i in 0..tail { now[n - 1 - i] = old[old.len() - 1 - i] }
+    // From the end back, so that each piece's next neighbour is already known.
+    let into = (v.first + field).to_u32()
+    let depth = v.pieces[me].depth + 1
+    let before = if tail > 0 { v.pieces[now[n - tail].to_u64()].first } else { NONE }
+    let settled = old_end
+    let i = n - tail
+    while i > same {
+        i -= 1
+        let at = kept[i - same]
+        if at == std.u64.MAX {
+            now[i] = v.mount(kind(i), depth, into, before)
+        } else {
+            now[i] = old[at]
+            if at < settled { settled = at } else {
+                v.op(PLACE, v.pieces[old[at].to_u64()].first.to_u64(), 0)
+                v.ops.push(into)
+                v.ops.push(before)
+            }
+        }
+        before = v.pieces[now[i].to_u64()].first
+    }
+    v.lists[list.to_u64()].items = move now
+}
+
+priv fn View.new_list<K>(mut v: View<K>, field: u32, next: u32) -> u32 {
+    if v.free_lists.len() > 0 {
+        let last = v.free_lists.len() - 1
+        let id = v.free_lists[last]
+        v.free_lists.truncate(last)
+        v.lists[id.to_u64()].field = field
+        v.lists[id.to_u64()].next = next
+        return id
+    }
+    v.lists.push(Inside { field, next, items: [] })
+    v.lists.len().to_u32() - 1
+}
+
+@inline
+priv fn View.op<K>(mut v: View<K>, kind: u32, target: u64, arg: u32) {
+    v.ops.push(kind << 28 | target.to_u32())
+    v.ops.push(arg)
+}
+
+/// JavaScript counts text in UTF-16 units, so lengths cross over in those.
+priv fn utf16_len(b: [u8]) -> u32 {
+    let n: u32 = 0
+    for x in b {
+        if x & 0xc0 != 0x80 { n += 1 }
+        if x >= 0xf0 { n += 1 }
+    }
+    n
+}
+
+/// Shows text in a field. The page is touched only if the text differs from what it shows now.
+pub fn View.text<K>(mut v: View<K>, field: u64, s: str) { v.put(TEXT, field, s) }
+
+/// Fills a field with HTML that the app made or cleaned itself, such as coloured code.
+pub fn View.html<K>(mut v: View<K>, field: u64, s: str) { v.put(HTML, field, s) }
+
+priv fn View.put<K>(mut v: View<K>, kind: u32, field: u64, s: str) {
+    // A 64-bit fingerprint of the text stands for what the field shows. 0 means nothing yet.
+    if !v.differs(field, if s.len() == 0 { 0 } else { std.hash.wyhash(s, 1) | 1 }) { return }
+    v.op(kind, v.first + field, utf16_len(s))
+    v.text.push_str(s)
+}
+
+priv fn View.differs<K>(mut v: View<K>, field: u64, mark: u64) -> bool {
+    let at = v.first + field
+    if v.shown[at] == mark { return false }
+    v.shown[at] = mark
+    v.edits += 1
+    true
+}
+
+/// Gives a field one of the host's listed classes. Class 0 is the one in the template. A field
+/// shows text or has a class, not both.
+pub fn View.class<K>(mut v: View<K>, field: u64, class: u32) {
+    if v.differs(field, class.to_u64()) { v.op(CLASS, v.first + field, class) }
+}
+
+/// Moves a field down by `y` pixels.
+pub fn View.move_to<K>(mut v: View<K>, field: u64, y: u32) {
+    if v.differs(field, y.to_u64()) { v.op(MOVE, v.first + field, y) }
+}
+
+/// Sets a field's height in pixels.
+pub fn View.height<K>(mut v: View<K>, field: u64, h: u32) {
+    if v.differs(field, h.to_u64()) { v.op(HEIGHT, v.first + field, h) }
+}
+
+/// The piece whose outer element has this number, for events that arrive from the page.
+pub fn View.piece_at<K: std.Copy + std.Storable>(v: View<K>, first: u32) -> Option<K> {
+    if first.to_u64() >= v.owner.len() || v.owner[first.to_u64()] == NONE { return .None }
+    .Some(v.pieces[v.owner[first.to_u64()].to_u64()].kind.clone())
+}
+
+/// Sizes for the host: instruction numbers, text bytes, pieces run, edits, and pieces on the page.
+pub fn View.pending<K>(v: View<K>, mut sizes: [u32]) {
+    sizes[0] = v.ops.len().to_u32()
+    sizes[1] = v.text.len().to_u32()
+    sizes[2] = v.ran.to_u32()
+    sizes[3] = v.edits.to_u32()
+    sizes[4] = (v.pieces.len() - v.graph.free_pieces.len()).to_u32()
+}
+
+/// Copies the pending instructions into the host's buffers and starts an empty batch.
+pub fn View.take<K>(mut v: View<K>, mut ops: [u32], mut text: [u8]) {
+    let _ = std.slice.copy_from(mut ops, v.ops.view_of())
+    let _ = std.slice.copy_from(mut text, v.text.view_of())
+    v.ops.clear()
+    v.text.clear()
+    v.ran = 0
+    v.edits = 0
+}
