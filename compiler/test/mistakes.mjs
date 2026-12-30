@@ -54,6 +54,7 @@ const cases = [
   ['a loop\'s item is changed, not the state', '<Line key={r.id} row={r} />', '<a key={r.id} onclick={r.name.push("!")}>x</a>', '`r` is a copy', 'x.name.push(...)'],
   ['a function changes a copy', 'state.n += 1 }', 'let r = state.rows[0]\n    r.name = "b" }', '`r` is a copy', 'state.LIST[i].name = ...'],
   ['a function changes what `find` found', 'state.n += 1 }', 'if state.rows.find { r => r.id == 1 } is .Some(r) { r.name = "b" } }', '`r` is a copy', 'for x in mut state.LIST'],
+  ['the whole state replaced', 'state.n += 1 }', 'state = State { rows: [] } }', 'can\'t be replaced as a whole', 'state.rows = ...'],
   ['two states', 'component Line', 'state { z: u32 = 0 }\ncomponent Line', 'two `state` blocks', 'keep one'],
 ];
 const dir = mkdtempSync(path.join(tmpdir(), 'flinch-mistakes-')); mkdirSync(dir + '/src');

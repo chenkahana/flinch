@@ -1,0 +1,198 @@
+// The same list shown in every kind of way, and changed in every kind of way.
+struct Tag { id: u32, on: bool }
+struct Item { id: u32, name: str, n: i64, done: bool, tags: Vec<Tag> }
+enum Way { Plain, Filter, Around, Inline, Nested, Rows, Given, ById, Sorted, Kept, Grid }
+
+state {
+    way: Way = .Plain
+    items: Vec<Item> = []
+    next: u32 = 1
+    hide: bool = false
+    picked: Option<u32> = .None
+    word: str = ""
+    mark: str = "x"
+    cells: Vec<i64> = [1, 2, 3, 4]
+    shown: bool = false
+}
+
+fn item(id: u32) -> Item { Item { id, name: "i$id", n: id.to_i64() * 7 % 10, done: id % 3 == 0, tags: [Tag { id: id * 10, on: false }, Tag { id: id * 10 + 1, on: id % 2 == 0 }] } }
+fn number(text: str) -> u32 { (std.num.parse_i64(text) ?? 0).to_u32() }
+fn at(state: State, id: u32) -> u64 { state.items.find_index { x => x.id == id } ?? 0 }
+fn sorted(state: State) -> Vec<Item> {
+    let rows = state.items.clone()
+    rows.sort_by { a, b => a.n.cmp(b.n).then(a.id.cmp(b.id)) }
+    rows
+}
+fn Item.flip(mut x: Item) { x.done = !x.done }
+
+// ---- Changes to one item, each written another way
+
+on bump(text: str) {
+    let id = number(text)
+    for x in mut state.items { if x.id == id { x.n += 1 } }
+}
+on place(text: str) {
+    let i = at(state, number(text))
+    if i < state.items.len() { state.items[i].n = 0 }
+}
+on rename(text: str) { rename(mut state, number(text), "!") }
+fn rename(mut st: State, id: u32, with: str) {
+    if st.items.find_index { x => x.id == id } is .Some(i) {
+        match st.items[i].name.len() {
+            len if len < 7 => st.items[i].name.push(with)
+            _ => { st.items[i].name = "i" }
+        }
+    }
+}
+on flip(text: str) {
+    let id = number(text)
+    for x in mut state.items {
+        if x.id != id { continue }
+        x.flip()
+        return
+    }
+}
+on tag(text: str) {
+    let id = number(text)
+    for x in mut state.items { for t in mut x.tags { if t.id == id { t.on = !t.on } } }
+}
+on untag(text: str) {
+    let id = number(text)
+    for x in mut state.items { if x.id == id { let _ = x.tags.try_pop() } }
+}
+on fresh(text: str) {
+    let i = at(state, number(text))
+    if i < state.items.len() { state.items[i] = item(state.items[i].id) }
+}
+on whole(text: str) {
+    let id = number(text)
+    for x in mut state.items { if x.id == id { x = item(id + 5000) } }
+}
+
+// ---- Changes to the list
+
+on add(text: str) { for _ in 0..number(text) { state.items.push(item(state.next)); state.next += 1 } }
+on insert(text: str) {
+    let i = at(state, number(text))
+    state.items.insert(i, item(state.next)) catch { _ => {} }
+    state.next += 1
+}
+on remove(text: str) { let id = number(text); state.items.retain { x => x.id != id } }
+on turn() { state.items.reverse() }
+on trade(text: str) {
+    // The ends change places, without a method that says so.
+    let last = state.items.len()
+    if last < 2 { return }
+    let a = state.items[0].clone()
+    state.items[0] = state.items[last - 1].clone()
+    state.items[last - 1] = a
+}
+on empty() { state.items.clear() }
+
+// ---- Changes beside the list
+
+on pick(text: str) { state.picked = if text.is_empty() { .None } else { .Some(number(text)) } }
+on hide() { state.hide = !state.hide }
+on mark() { state.mark = if state.mark == "x" { "y" } else { "x" } }
+on cell(text: str) { state.cells[(number(text) % 4).to_u64()] += 1 }
+on way(text: str) { state.way = match text { "Filter" => .Filter, "Around" => .Around, "Inline" => .Inline, "Nested" => .Nested, "Rows" => .Rows, "Given" => .Given, "ById" => .ById, "Sorted" => .Sorted, "Kept" => .Kept, "Grid" => .Grid, _ => .Plain } }
+on show() { state.shown = !state.shown }
+
+component App() {
+    <main>
+        <input id="word" value={state.word} oninput={state.word = event.value} />
+        {match state.way {
+            .Plain => <Plain />
+            .Filter => <Filter />
+            .Around => <Around />
+            .Inline => <Inline />
+            .Nested => <Nested />
+            .Rows => <Rows />
+            .Given => <Given mark={state.mark} />
+            .ById => <ById />
+            .Sorted => <Sorted />
+            .Kept => <Kept />
+            .Grid => <Grid />
+        }}
+        {if state.shown { <State /> }}
+    </main>
+}
+
+component Line(item: Item, chosen: bool) {
+    <li class={if chosen { "on" } else { "" }}><b>{item.name}</b> {item.n}{if item.done { " done" } else { "" }}<button onclick={
+        for x in mut state.items { if x.id == item.id { x.n += 10 } }
+    }>+</button></li>
+}
+
+// The list from the guide.
+component Plain() {
+    <ul>{for e in state.items { <Line key={e.id} item={e} chosen={state.picked == .Some(e.id)} /> }}</ul>
+}
+component Filter() {
+    <ul>{for e in state.items { if !state.hide || !e.done { <Line key={e.id} item={e} chosen={false} /> } }}</ul>
+}
+// The list stands between other things, in a branch, beside another list.
+component Around() {
+    let full = !state.items.is_empty()
+    <ul>{if full {
+        <li>{state.items.len()} items</li>
+        for e in state.items { if e.done || state.hide { <Line key={e.id} item={e} chosen={false} /> } }
+        <li>and</li>
+        for x in state.items { if x.n > 5 { <li key={x.id}>{x.name}</li> } }
+        <li>end</li>
+    } else { <li>nothing</li> }}</ul>
+}
+// No component for the row. Its events and inputs are the row's own.
+component Inline() {
+    <ul>{for e in state.items {
+        let big = e.n > 5
+        <li key={e.id} class={if state.picked == .Some(e.id) { "on" } else { "" }}>
+            <input value={e.name} oninput={if event.value.len() < 9 { for x in mut state.items { if x.id == e.id { x.name = event.value.clone() } } }} />
+            {if big { <b>{e.n}</b> } else { <i>{e.n}</i> }}
+            <button onclick={state.picked = .Some(e.id)}>pick</button>
+        </li>
+    }}</ul>
+}
+component Nested() {
+    <ul>{for e in state.items {
+        <li key={e.id}>{e.name}{for t in e.tags { <Mark key={t.id} tag={t} /> }}</li>
+    }}</ul>
+}
+component Mark(tag: Tag) { <button class={if tag.on { "on" } else { "" }} onclick={
+    for x in mut state.items { for t in mut x.tags { if t.id == tag.id { t.on = !t.on } } }
+}>{tag.id}</button> }
+// Several elements for each item, and not always as many.
+component Rows() {
+    <dl>{for e in state.items {
+        <dt key={e.id}>{e.name}</dt>
+        if e.done { <dd key={e.id}>{e.n}</dd> <dd key={e.id}>done</dd> }
+    }}</dl>
+}
+// The row shows a value of the component, and a `let`.
+component Given(mark: str) {
+    let quiet = state.hide
+    <ul>{for e in state.items { <li key={e.id} class={mark}>{e.name}{if quiet { "" } else { "." }}</li> }}</ul>
+}
+// The row's component looks its item up by itself, and asks whether it's the picked one.
+component ById() { <ul>{for i in 0..state.items.len() { <Own i={i} /> }}</ul> }
+component Own(i: u64) {
+    let id = state.items[i].id
+    <li class={if state.picked == .Some(id) { "on" } else { "" }}>{state.items[i].name} {state.items[i].n}</li>
+}
+// Copies of the list. These compare each row.
+component Sorted() {
+    let rows = sorted(state)
+    <ul>{for e in rows { <Line key={e.id} item={e} chosen={state.picked == .Some(e.id)} /> }}</ul>
+}
+component Kept() {
+    <ul>{for e in state.items.filter { x => !x.done } { <Line key={e.id} item={e} chosen={false} /> }}</ul>
+}
+// A list of plain numbers.
+component Grid() { <ul>{for i in 0..state.cells.len() { <Cell i={i} /> }}</ul> }
+component Cell(i: u64) { <li>{state.cells[i]}</li> }
+
+// What the state really is, for the test to work out what the page should show.
+component State() {
+    let items = state.items.map { x => "${x.id},${x.name},${x.n},${x.done},${std.text.join(x.tags.map { t => "${t.id}:${t.on}" }, "/")}" }
+    <pre>{std.text.join(items, ";")}|{state.picked ?? 0}|{state.hide}|{state.mark}|{std.text.join(state.cells.map { c => "$c" }, ",")}</pre>
+}

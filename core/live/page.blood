@@ -4,6 +4,10 @@
 /// A slot is one place in a piece of HTML that can change: a text, an attribute, or a region that
 /// holds other pieces. A node is one copy of a piece of HTML: a component, or a block inside an
 /// `if`, `for` or `match`.
+///
+/// Three things can run: a component, a list (a region with a loop in it), and a row (one turn of a
+/// loop over a list in the state). Each notes what it reads by itself, so a change to one item runs
+/// that item's row, and not the list or the component around it.
 namespace live
 
 /// Instructions for the browser: one of these, then its numbers.
@@ -39,19 +43,54 @@ priv struct Node<K> {
     turn: [u32; 3]
 }
 
-priv struct Region { slot: u32, next: u32, nodes: Vec<u32> }
+/// `piece` runs a list by itself, or is NONE. `rows` are the pieces of its rows, in order.
+priv struct Region { slot: u32, next: u32, nodes: Vec<u32>, piece: u32, rows: Vec<u32> }
 
-/// A region while its component runs: what it held, and what it holds now.
-priv struct Frame { area: u32, node: u32, at: u64, old: Vec<u32>, taken: Vec<bool>, now: Vec<u32>, from: Vec<u64>, places: Map<u64, u64>, mapped: bool }
+/// What a list or a row runs: a number for its code, 0 for a component. A row also has its turn,
+/// and which of the region's nodes are its own.
+@derive(Copy)
+priv struct Part { code: u32, turn: u32, area: u32, start: u32, len: u32 }
+priv const COMPONENT: Part = .{ code: 0, turn: NONE, area: NONE, start: 0, len: 0 }
 
-/// Who reads one field of the state.
-priv struct Watched { any: u32, shape: u32, items: Vec<u32> }
+/// A region while it's being filled: what it held, and what it holds now.
+priv struct Frame { area: u32, node: u32, at: u64, old: Vec<u32>, taken: Vec<bool>, now: Vec<u32>, from: Vec<u64>, places: Map<u64, u64>, mapped: bool, rows: u64, running: u32, tail: u32 }
+
+/// Who reads one field of the state: `any` all of it, `shape` how many items it has, `order` which
+/// items it has, and `items` one item each. `picks` is the first of PICKS sources for who asks
+/// whether the field equals something, and `picked` which of them it equals now.
+priv struct Watched { any: u32, shape: u32, order: u32, items: Vec<u32>, picks: u32, picked: u32 }
+priv const PICKS: u64 = 4096
+
+/// What the app's code changed since the page last followed. It's a hidden field of the state, so
+/// that every function that can change the state can note it.
+pub struct Changes { priv all: Vec<bool>, priv items: Vec<u64>, priv replaced: Vec<bool> }
+
+pub fn Changes.new() -> Changes { Changes { all: [], items: [], replaced: [] } }
+
+/// A field may have changed in any way.
+pub fn Changes.all(mut c: Changes, field: u64) {
+    while c.all.len() <= field { c.all.push(false) }
+    c.all[field] = true
+}
+pub fn Changes.has(c: Changes, field: u64) -> bool { field < c.all.len() && c.all[field] }
+
+/// Item `i` of a list changes: `state.rows[changes.item(0, i)].done = true`.
+pub fn Changes.item(mut c: Changes, field: u64, i: u64) -> u64 { c.note(field, i); i }
+pub fn Changes.note(mut c: Changes, field: u64, i: u64) { if !c.has(field) { c.items.push((field << 40) | i) } }
+
+/// Another item comes in its place.
+pub fn Changes.replaced(mut c: Changes, field: u64, i: u64) -> u64 {
+    while c.replaced.len() <= field { c.replaced.push(false) }
+    c.replaced[field] = true
+    c.item(field, i)
+}
 
 pub struct Page<K> {
     priv graph: Graph
     priv nodes: Vec<Node<K>>
     priv free_nodes: Vec<u32>
     priv node_of: Vec<u32>
+    priv parts: Vec<Part>
     priv owner: Vec<u32>
     priv shown: Vec<u64>
     priv free_slots: Vec<Vec<u32>>
@@ -64,18 +103,20 @@ pub struct Page<K> {
     priv ops: Vec<u32>
     priv text: std.bytes.Bytes
     priv ran: u64
+    priv rows: u64
     priv edits: u64
+    priv components: u64
 }
 
 /// `fields` is how many fields the state has.
 pub fn Page.new<K>(fields: u64) -> Page<K> {
     let graph = Graph.new()
     let watched: Vec<Watched> = []
-    for _ in 0..fields { watched.push(Watched { any: graph.sources(1), shape: graph.sources(1), items: [] }) }
+    for _ in 0..fields { watched.push(Watched { any: graph.sources(1), shape: graph.sources(1), order: graph.sources(1), items: [], picks: NONE, picked: 0 }) }
     Page<K> {
-        graph: move graph, nodes: [], free_nodes: [], node_of: [], owner: [], shown: [], free_slots: [],
+        graph: move graph, nodes: [], free_nodes: [], node_of: [], parts: [], owner: [], shown: [], free_slots: [],
         regions: [], free_regions: [], frames: [], watched: move watched, here: NONE, first: 0,
-        ops: [], text: std.bytes.Bytes.new(), ran: 0, edits: 0,
+        ops: [], text: std.bytes.Bytes.new(), ran: 0, rows: 0, edits: 0, components: 0,
     }
 }
 
@@ -95,6 +136,37 @@ pub fn Page.reads<K>(mut v: Page<K>, field: u64) { v.graph.read(v.watched[field]
 @inline
 pub fn Page.reads_size<K>(mut v: Page<K>, field: u64) { v.graph.read(v.watched[field].shape) }
 
+/// A list reads which items there are, and how many. Its rows read the items.
+pub fn Page.reads_list<K>(mut v: Page<K>, field: u64) {
+    v.graph.read(v.watched[field].shape)
+    v.graph.read(v.watched[field].order)
+}
+
+/// A row reads its own item.
+pub fn Page.reads_item<K>(mut v: Page<K>, field: u64, i: u32) { v.graph.read(v.source_of(field, i.to_u64())) }
+
+/// It reads only whether a field equals `x`, so that picking another runs who asked for the old one
+/// and who asked for the new one. `now` is the field. Two that share a place both run, which does no harm.
+pub fn Page.reads_if<K, T: Pick>(mut v: Page<K>, field: u64, now: T, x: T) {
+    if v.watched[field].picks == NONE {
+        v.watched[field].picks = v.graph.sources(PICKS)
+        v.watched[field].picked = place(now)
+    }
+    v.graph.read(v.watched[field].picks + place(x))
+}
+priv fn place<T: Pick>(x: T) -> u32 { (Pick.number(x) % PICKS).to_u32() }
+
+/// Equal values have equal numbers.
+pub trait Pick { fn number(x: Self) -> u64 }
+impl Pick for u8 { fn number(x: Self) -> u64 { x.to_u64() } }
+impl Pick for u16 { fn number(x: Self) -> u64 { x.to_u64() } }
+impl Pick for u32 { fn number(x: Self) -> u64 { x.to_u64() } }
+impl Pick for u64 { fn number(x: Self) -> u64 { x } }
+impl Pick for i32 { fn number(x: Self) -> u64 { Pick.number(x.to_i64()) } }
+impl Pick for i64 { fn number(x: Self) -> u64 { if x < 0 { (0 - (x + 1)).to_u64() * 2 + 1 } else { x.to_u64() * 2 } } }
+impl Pick for str { fn number(x: Self) -> u64 { std.hash.wyhash(x, 1) } }
+impl<T: Pick> Pick for Option<T> { fn number(x: Self) -> u64 { if x is .Some(y) { Pick.number(y) % PICKS + 1 } else { 0 } } }
+
 /// It reads one item of a list: `state.rows[v.item(0, i)]`.
 pub fn Page.item<K>(mut v: Page<K>, field: u64, i: u64) -> u64 {
     v.graph.read(v.watched[field].shape)
@@ -112,17 +184,31 @@ priv fn Page.source_of<K>(mut v: Page<K>, field: u64, i: u64) -> u32 {
 
 // ---- Changing the state -------------------------------------------------------------------
 
-/// An event may have changed a field: everything that reads it runs again.
-pub fn Page.changed<K>(mut v: Page<K>, field: u64) {
-    v.graph.changed(v.watched[field].any)
-    v.graph.changed(v.watched[field].shape)
+/// Queues everything that reads what changed.
+pub fn Page.follow<K>(mut v: Page<K>, mut c: Changes) {
+    for f in 0..c.all.len() {
+        if c.all[f] {
+            v.graph.changed(v.watched[f].any)
+            v.graph.changed(v.watched[f].shape)
+            c.all[f] = false
+        }
+    }
+    for f in 0..c.replaced.len() { if c.replaced[f] { v.graph.changed(v.watched[f].order); c.replaced[f] = false } }
+    for x in c.items {
+        let f = x >> 40
+        let i = x & 0xff_ffff_ffff
+        v.graph.changed(v.watched[f].any)
+        if i < v.watched[f].items.len() { v.graph.changed(v.watched[f].items[i]) }
+    }
+    c.items.clear()
 }
 
-/// An event changes one item of a list, and not the list itself.
-pub fn Page.changed_item<K>(mut v: Page<K>, field: u64, i: u64) -> u64 {
-    v.graph.changed(v.watched[field].any)
-    if i < v.watched[field].items.len() { v.graph.changed(v.watched[field].items[i]) }
-    i
+/// A field that's compared with values may have changed: queues who asked for the old value or the new one.
+pub fn Page.picked<K, T: Pick>(mut v: Page<K>, field: u64, now: T) {
+    if v.watched[field].picks == NONE { return }
+    v.graph.changed(v.watched[field].picks + v.watched[field].picked)
+    v.watched[field].picked = place(now)
+    v.graph.changed(v.watched[field].picks + v.watched[field].picked)
 }
 
 /// The page itself changed a slot, as typing in an input does. Its component runs again, so that
@@ -150,12 +236,7 @@ priv fn Page.make<K: std.Storable>(mut v: Page<K>, move kind: Option<K>, shape: 
         v.nodes.push(Node<K> { kind: .None, piece: NONE, parent: NONE, key: 0, template: 0, first: 0, slots: 0, regions: NONE, turn })
         v.nodes.len().to_u32() - 1
     }
-    let piece = if kind is .Some(_) {
-        let p = v.graph.piece(depth)
-        while v.node_of.len() <= p.to_u64() { v.node_of.push(NONE) }
-        v.node_of[p.to_u64()] = id
-        p
-    } else { v.nodes[v.here.to_u64()].piece }
+    let piece = if kind is .Some(_) { v.components += 1; v.piece(depth, id, COMPONENT) } else { v.graph.running }
     v.nodes[id.to_u64()] = Node<K> { kind: move kind, piece, parent: v.here, key, template: shape.template, first, slots: shape.slots, regions: NONE, turn }
     for s in first..first + shape.slots { v.owner[s.to_u64()] = id }
     v.ops.push(MAKE)
@@ -163,6 +244,23 @@ priv fn Page.make<K: std.Storable>(mut v: Page<K>, move kind: Option<K>, shape: 
     v.ops.push(shape.template)
     id
 }
+
+/// A new piece, waiting for its first run. `node` is the component's own node, or the one that a
+/// list's region is in.
+priv fn Page.piece<K>(mut v: Page<K>, depth: u32, node: u32, part: Part) -> u32 {
+    let p = v.graph.piece(depth)
+    while v.node_of.len() <= p.to_u64() { v.node_of.push(NONE); v.parts.push(COMPONENT) }
+    v.node_of[p.to_u64()] = node
+    v.parts[p.to_u64()] = part
+    p
+}
+priv fn Page.remove_piece<K>(mut v: Page<K>, piece: u32) {
+    v.graph.remove(piece)
+    v.node_of[piece.to_u64()] = NONE
+}
+
+/// One level below what runs now.
+priv fn Page.below<K>(v: Page<K>) -> u32 { v.graph.depth[v.graph.running.to_u64()] + 1 }
 
 priv fn Page.take_slots<K>(mut v: Page<K>, n: u32) -> u32 {
     let k = n.to_u64()
@@ -185,10 +283,7 @@ priv fn Page.unmake<K: std.Storable>(mut v: Page<K>, id: u32, how: u32) {
     let slots = v.nodes[n].slots
     let area = v.nodes[n].regions
     v.op2(how, first, slots)
-    if v.is_component(id) {
-        v.graph.remove(v.nodes[n].piece)
-        v.node_of[v.nodes[n].piece.to_u64()] = NONE
-    }
+    if v.is_component(id) { v.remove_piece(v.nodes[n].piece); v.components -= 1 }
     v.nodes[n].kind = .None
     v.nodes[n].piece = NONE
     for s in first..first + slots { v.owner[s.to_u64()] = NONE }
@@ -198,6 +293,8 @@ priv fn Page.unmake<K: std.Storable>(mut v: Page<K>, id: u32, how: u32) {
         let r = area.to_u64()
         let nodes = std.mem.take(mut v.regions[r].nodes)
         for child in nodes { v.unmake(child, CLOSE) }
+        if v.regions[r].piece != NONE { v.remove_piece(v.regions[r].piece) }
+        for row in std.mem.take(mut v.regions[r].rows) { v.remove_piece(row) }
         v.free_regions.push(area)
         area = v.regions[r].next
     }
@@ -205,32 +302,80 @@ priv fn Page.unmake<K: std.Storable>(mut v: Page<K>, id: u32, how: u32) {
 
 priv fn Page.is_component<K>(v: Page<K>, id: u32) -> bool {
     let p = v.nodes[id.to_u64()].piece
-    p != NONE && v.node_of[p.to_u64()] == id
+    p != NONE && v.node_of[p.to_u64()] == id && v.parts[p.to_u64()].code == 0
 }
 
 // ---- Regions ------------------------------------------------------------------------------
 
-/// Starts filling a region. The nodes that follow, until `end`, are what it holds.
-pub fn Page.begin<K>(mut v: Page<K>, slot: u32) {
+/// The region at a slot of the node that's being filled.
+priv fn Page.area<K>(mut v: Page<K>, slot: u32) -> u32 {
     let node = v.here.to_u64()
     let r = v.nodes[node].regions
-    while r != NONE && v.regions[r.to_u64()].slot != slot { r = v.regions[r.to_u64()].next }
-    if r == NONE {
-        let next = v.nodes[node].regions
-        r = if v.free_regions.len() > 0 {
-            let last = v.free_regions.len() - 1
-            let id = v.free_regions[last]
-            v.free_regions.truncate(last)
-            v.regions[id.to_u64()] = Region { slot, next, nodes: [] }
-            id
-        } else {
-            v.regions.push(Region { slot, next, nodes: [] })
-            v.regions.len().to_u32() - 1
-        }
-        v.nodes[node].regions = r
+    while r != NONE { if v.regions[r.to_u64()].slot == slot { return r }; r = v.regions[r.to_u64()].next }
+    let area = Region { slot, next: v.nodes[node].regions, nodes: [], piece: NONE, rows: [] }
+    if v.free_regions.len() > 0 {
+        let last = v.free_regions.len() - 1
+        r = v.free_regions[last]
+        v.free_regions.truncate(last)
+        v.regions[r.to_u64()] = move area
+    } else {
+        r = v.regions.len().to_u32()
+        v.regions.push(move area)
     }
-    let old = std.mem.take(mut v.regions[r.to_u64()].nodes)
-    v.frames.push(Frame { area: r, node: v.here, at: 0, old: move old, taken: [], now: [], from: [], places: Map.new(), mapped: false })
+    v.nodes[node].regions = r
+    r
+}
+
+/// Starts filling a region. The nodes that follow, until `end`, are what it holds.
+pub fn Page.begin<K>(mut v: Page<K>, slot: u32) { let r = v.area(slot); v.fill(r) }
+
+priv fn Page.fill<K>(mut v: Page<K>, area: u32) {
+    let old = std.mem.take(mut v.regions[area.to_u64()].nodes)
+    v.frame(area, move old)
+}
+priv fn Page.frame<K>(mut v: Page<K>, area: u32, move old: Vec<u32>) {
+    v.frames.push(Frame { area, node: v.here, at: 0, old: move old, taken: [], now: [], from: [], places: Map.new(), mapped: false, rows: 0, running: NONE, tail: NONE })
+}
+
+/// A region that runs by itself, one level below, whenever something it read changes. `again` when
+/// it also shows the component's values, which come with the component's own run.
+pub fn Page.list<K>(mut v: Page<K>, slot: u32, code: u32, again: bool) {
+    let r = v.area(slot)
+    let piece = v.regions[r.to_u64()].piece
+    if piece == NONE { v.regions[r.to_u64()].piece = v.piece(v.below(), v.here, Part { code, turn: NONE, area: r, start: 0, len: 0 }) }
+    else if again { run_again(mut v.graph, piece) }
+}
+
+/// A list runs its row number `turn`, until `row_end`. What the row reads is the row's own, so that
+/// later it can run without the list.
+pub fn Page.row<K>(mut v: Page<K>, code: u32, turn: u32) {
+    let f = v.frames.len() - 1
+    let area = v.frames[f].area
+    let part = Part { code, turn, area, start: v.frames[f].now.len().to_u32(), len: 0 }
+    let n = v.frames[f].rows
+    v.frames[f].rows = n + 1
+    let piece = if n < v.regions[area.to_u64()].rows.len() {
+        let p = v.regions[area.to_u64()].rows[n]
+        v.parts[p.to_u64()] = part
+        p
+    } else {
+        let p = v.piece(v.below(), v.here, part)
+        v.regions[area.to_u64()].rows.push(p)
+        p
+    }
+    v.frames[f].running = v.graph.running
+    v.frames[f].tail = v.graph.tail
+    begin_run(mut v.graph, piece)
+    v.rows += 1
+}
+
+pub fn Page.row_end<K>(mut v: Page<K>) {
+    let f = v.frames.len() - 1
+    let p = v.graph.running.to_u64()
+    end_run(mut v.graph)
+    v.graph.running = v.frames[f].running
+    v.graph.tail = v.frames[f].tail
+    v.parts[p].len = v.frames[f].now.len().to_u32() - v.parts[p].start
 }
 
 /// Finds what this key showed last time, as a place in the region's old nodes.
@@ -268,7 +413,7 @@ pub fn Page.show<K: Component + std.Eq + std.Storable>(mut v: Page<K>, key: u64,
     let shape = Component.shape(kind)
     let place = v.find(key, shape.template)
     if place == std.u64.MAX {
-        let depth = v.graph.depth[v.nodes[v.here.to_u64()].piece.to_u64()] + 1
+        let depth = v.below()
         let id = v.make(.Some(kind), shape, depth, key, [0, 0, 0])
         v.keep(id, place)
         return
@@ -287,6 +432,7 @@ pub fn Page.enter<K: std.Storable>(mut v: Page<K>, key: u64, template: u32, slot
     let id = if place == std.u64.MAX { v.make(.None, Shape { template, slots }, 0, key, turn) } else { v.frames[v.frames.len() - 1].old[place] }
     v.keep(id, place)
     v.nodes[id.to_u64()].turn = turn
+    v.nodes[id.to_u64()].piece = v.graph.running
     v.here = id
     v.first = v.nodes[id.to_u64()].first.to_u64()
 }
@@ -299,24 +445,59 @@ pub fn Page.leave<K>(mut v: Page<K>) {
 /// Ends a region: takes off what's no longer there, and puts the rest in order.
 pub fn Page.end<K: std.Storable>(mut v: Page<K>) {
     let f = v.frames.pop() catch { _ => return }
-    let same = !f.mapped && f.at == f.old.len()
-    if same && f.now.len() == f.old.len() {
-        v.regions[f.area.to_u64()].nodes = std.mem.take(mut f.now)
-        return
+    let r = f.area.to_u64()
+    if !f.same() { v.settle(f, NONE, true) }
+    while v.regions[r].rows.len() > f.rows {
+        let last = v.regions[r].rows.len() - 1
+        v.remove_piece(v.regions[r].rows[last])
+        v.regions[r].rows.truncate(last)
     }
+    v.regions[r].nodes = std.mem.take(mut f.now)
+}
+
+/// Ends a row that ran without its list. If it holds other nodes than before, they go in its place.
+priv fn Page.end_row<K: std.Storable>(mut v: Page<K>, piece: u32) {
+    let f = v.frames.pop() catch { _ => return }
+    if f.same() { return }
+    let r = f.area.to_u64()
+    let start = v.parts[piece.to_u64()].start.to_u64()
+    let end = start + f.old.len()
+    let after = if end < v.regions[r].nodes.len() { v.nodes[v.regions[r].nodes[end].to_u64()].first } else { NONE }
+    v.settle(f, after, false)
+    let nodes: Vec<u32> = []
+    for i in 0..start { nodes.push(v.regions[r].nodes[i]) }
+    for id in f.now { nodes.push(id) }
+    for i in end..v.regions[r].nodes.len() { nodes.push(v.regions[r].nodes[i]) }
+    v.regions[r].nodes = move nodes
+    v.parts[piece.to_u64()].len = f.now.len().to_u32()
+    if f.now.len() == f.old.len() { return }
+    let later = false
+    for i in 0..v.regions[r].rows.len() {
+        let row = v.regions[r].rows[i]
+        if later { v.parts[row.to_u64()].start = v.parts[row.to_u64()].start + f.now.len().to_u32() - f.old.len().to_u32() }
+        if row == piece { later = true }
+    }
+}
+
+priv fn Frame.same(f: Frame) -> bool { !f.mapped && f.at == f.old.len() && f.now.len() == f.old.len() }
+
+/// Takes off the nodes that are gone and puts the others in order, before the node `after`. `all`
+/// when the frame holds the whole region.
+priv fn Page.settle<K: std.Storable>(mut v: Page<K>, f: Frame, after: u32, all: bool) {
     v.edits += 1
     let slot = v.nodes[f.node.to_u64()].first + v.regions[f.area.to_u64()].slot
     let kept: u64 = 0
     for p in f.from { if p != std.u64.MAX { kept += 1 } }
     if kept < f.old.len() {
-        if kept == 0 { v.ops.push(CLEAR); v.ops.push(slot) }
+        let clear = all && kept == 0
+        if clear { v.ops.push(CLEAR); v.ops.push(slot) }
         for i in 0..f.old.len() {
             let gone = if f.mapped { !f.taken[i] } else { i >= f.at }
-            if gone { v.unmake(f.old[i], if kept == 0 { CLOSE } else { DROP }) }
+            if gone { v.unmake(f.old[i], if clear { CLOSE } else { DROP }) }
         }
     }
     let stay = stays(f.from)
-    let before = NONE
+    let before = after
     let i = f.now.len()
     while i > 0 {
         i -= 1
@@ -324,7 +505,6 @@ pub fn Page.end<K: std.Storable>(mut v: Page<K>) {
         if f.from[i] == std.u64.MAX || !stay[i] { v.op3(PUT, first, slot, before) }
         before = first
     }
-    v.regions[f.area.to_u64()].nodes = std.mem.take(mut f.now)
 }
 
 // ---- Slots --------------------------------------------------------------------------------
@@ -375,8 +555,9 @@ priv fn Page.put<K>(mut v: Page<K>, slot: u64, s: str, mark: u64) {
 
 // ---- Running ------------------------------------------------------------------------------
 
-/// Runs every queued component once, outer ones before the ones inside them.
-pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: Page<K>, state: S, draw: |S, K, mut Page<K>| -> ()) {
+/// Runs everything in the queue once, outer pieces before the ones inside them. `draw` has the
+/// components' code, `part` the code of lists and rows.
+pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: Page<K>, state: S, draw: |S, K, mut Page<K>| -> (), part: |S, K, u32, u32, mut Page<K>| -> ()) {
     let d: u64 = 0
     while d < v.graph.queue.len() {
         let i: u64 = 0
@@ -384,15 +565,33 @@ pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: 
             let piece = v.graph.queue[d][i]
             i += 1
             if !wanted(v.graph, piece, d) { continue }
-            let id = v.node_of[piece.to_u64()].to_u64()
-            let kind = std.mem.take(mut v.nodes[id].kind)
-            v.here = id.to_u32()
-            v.first = v.nodes[id].first.to_u64()
+            let p = v.parts[piece.to_u64()]
+            let id = v.node_of[piece.to_u64()]
+            let home = id
+            while !v.is_component(home) { home = v.nodes[home.to_u64()].parent }
+            let kind = std.mem.take(mut v.nodes[home.to_u64()].kind)
+            v.here = id
+            v.first = v.nodes[id.to_u64()].first.to_u64()
             begin_run(mut v.graph, piece)
-            if kind is .Some(k) { draw(state, k, mut v) }
+            if kind is .Some(k) {
+                if p.code == 0 {
+                    draw(state, k, mut v)
+                    v.ran += 1
+                } else if p.turn == NONE {
+                    v.fill(p.area)
+                    part(state, k, p.code, NONE, mut v)
+                    v.end()
+                } else {
+                    let old: Vec<u32> = []
+                    for n in p.start..p.start + p.len { old.push(v.regions[p.area.to_u64()].nodes[n.to_u64()]) }
+                    v.frame(p.area, move old)
+                    part(state, k, p.code, p.turn, mut v)
+                    v.end_row(piece)
+                    v.rows += 1
+                }
+            }
             end_run(mut v.graph)
-            v.nodes[id].kind = move kind
-            v.ran += 1
+            v.nodes[home.to_u64()].kind = move kind
         }
         v.graph.queue[d].clear()
         d += 1
@@ -434,13 +633,14 @@ pub fn own<T: std.Clone>(x: T) -> T { x.clone() }
 priv fn Page.op2<K>(mut v: Page<K>, op: u32, a: u32, b: u32) { v.ops.push(op); v.ops.push(a); v.ops.push(b) }
 priv fn Page.op3<K>(mut v: Page<K>, op: u32, a: u32, b: u32, c: u32) { v.ops.push(op); v.ops.push(a); v.ops.push(b); v.ops.push(c) }
 
-/// Sizes for the host: instruction numbers, text bytes, components run, edits, components on the page.
+/// Sizes for the host: instruction numbers, text bytes, components run, edits, components on the page, rows run.
 pub fn Page.pending<K>(v: Page<K>, mut sizes: [u32]) {
     sizes[0] = v.ops.len().to_u32()
     sizes[1] = v.text.len().to_u32()
     sizes[2] = v.ran.to_u32()
     sizes[3] = v.edits.to_u32()
-    sizes[4] = (v.graph.reads.len() - v.graph.free_pieces.len()).to_u32()
+    sizes[4] = v.components.to_u32()
+    sizes[5] = v.rows.to_u32()
 }
 
 /// Copies the pending instructions into the host's buffers and starts an empty batch.
@@ -450,5 +650,6 @@ pub fn Page.take<K>(mut v: Page<K>, mut ops: [u32], mut text: [u8]) {
     v.ops.clear()
     v.text.clear()
     v.ran = 0
+    v.rows = 0
     v.edits = 0
 }
