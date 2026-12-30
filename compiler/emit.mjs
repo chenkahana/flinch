@@ -620,16 +620,17 @@ ${this.messages.map((m, i) => `        ${i} => flinch_told_${m.name}(mut state, 
 
 pub struct FlinchApp { page: live.Page<FlinchPart>, state: State }
 
-priv fn FlinchApp.flush(mut a: FlinchApp) {
+priv fn FlinchApp.flush(mut a: FlinchApp) needs { live.Host } {
 ${[...this.picks].map((f) => `    if a.state.${LOG}.has(${f}) { a.page.picked(${f}, a.state.${this.fields[f]}) }\n`).join('')}    a.page.follow(mut a.state.${LOG})
     a.page.flush(a.state, |s: State, p: FlinchPart, mut ${V}: live.Page<FlinchPart>| { flinch_draw(s, p, mut ${V}) },
         |s: State, p: FlinchPart, which: u32, turn: u32, mut ${V}: live.Page<FlinchPart>| { flinch_draw_part(which, turn, s, p, mut ${V}) })
+    a.page.hand_over()
 }
 
 pub fn root() -> u32 { 1 }
 
 @export("flinch_new")
-pub fn flinch_new() -> u64 {
+pub fn flinch_new() -> u64 needs { live.Host } {
     let page = live.Page.new<FlinchPart>(${this.fields.length})
     page.open(.App)
     let a = FlinchApp { page: move page, state: flinch_first() }
@@ -643,8 +644,9 @@ pub fn flinch_free(app: u64) { std.hot.box_drop<FlinchApp>(app) }
 /// An event at the node whose first slot is \`first\`. \`touched\` is the slot that the browser itself
 /// changed, plus one. \`flags\`: checked 1, shift 2, ctrl 4, alt 8, meta 16.
 @export("flinch_event")
-pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], key: [u8], flags: u32) {
+pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], key: [u8], flags: u32) needs { live.Host } {
     let a = std.hot.box_take<FlinchApp>(app)
+    a.page.next()
     if touched > 0 { a.page.touched(touched - 1) }
     if site > 0 {
         if a.page.spot(first) is .Some(spot) {
@@ -660,24 +662,11 @@ pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], 
 }
 
 @export("flinch_tell")
-pub fn flinch_tell(app: u64, which: u32, text: [u8]) {
+pub fn flinch_tell(app: u64, which: u32, text: [u8]) needs { live.Host } {
     let a = std.hot.box_take<FlinchApp>(app)
+    a.page.next()
     flinch_told(which, live.text_of(text), mut a.state)
     a.flush()
-    std.hot.box_put<FlinchApp>(app, move a)
-}
-
-@export("flinch_pending")
-pub fn flinch_pending(app: u64, mut sizes: [u32]) {
-    let a = std.hot.box_take<FlinchApp>(app)
-    a.page.pending(mut sizes)
-    std.hot.box_put<FlinchApp>(app, move a)
-}
-
-@export("flinch_take")
-pub fn flinch_take(app: u64, mut ops: [u32], mut text: [u8]) {
-    let a = std.hot.box_take<FlinchApp>(app)
-    a.page.take(mut ops, mut text)
     std.hot.box_put<FlinchApp>(app, move a)
 }
 `;

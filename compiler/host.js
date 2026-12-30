@@ -36,12 +36,14 @@ function readTemplate(document, json) {
 const walk = (n, path) => { for (const i of path) { n = n.firstChild; for (let k = i; k; k--) n = n.nextSibling; } return n; };
 
 /**
- * Starts an app in an element. `instance` is the running WebAssembly, `page` what the compiler wrote beside it.
+ * Starts an app in an element. `module` is the compiled WebAssembly, `page` what the compiler wrote beside it.
  * Returns `send(name, text)`, which runs `on name(text: str) { ... }`, and `close()`.
  */
-export function start(instance, page, container) {
+export async function start(module, page, container) {
   const document = container.ownerDocument;
-  const e = instance.exports;
+  // Where the app's instructions are: their place and how many, then the same for their texts.
+  let ready = null;
+  const e = (await WebAssembly.instantiate(module, { env: { flinch_follow(ops, n, text, bytes, ran, rows, edits, components) { ready = [ops, n, text, bytes]; count.ran += ran; count.rows += rows; count.edits += edits; count.components = components; } } })).exports;
   e.__wasm_call_ctors?.();
   const templates = page.templates.map((t) => readTemplate(document, t));
   // `nodes` has the node of each slot, and `kinds` the template of each copy, at its first slot.
@@ -85,18 +87,16 @@ export function start(instance, page, container) {
     for (let n = mark.previousSibling; n?.flinch; n = mark.previousSibling) n.remove();
   };
 
-  const sizes = e.blood_alloc(24, 16) >>> 0;
-  let ops = 0, opsCap = 0, text = 0, textCap = 0;
   const count = { ran: 0, rows: 0, edits: 0, components: 0 };
+  // The browser can send events while the page is painted, such as `blur` when a field goes. They wait.
+  let painting = false;
+  const waiting = [];
   const settle = () => {
-    e.flinch_pending(app, sizes, 6);
-    const [nOps, nText, ran, edits, components, rows] = new Uint32Array(e.memory.buffer, sizes, 6);
-    count.ran += ran; count.rows += rows; count.edits += edits; count.components = components;
-    if (nOps > opsCap) { if (ops) e.blood_free(ops, opsCap * 4); opsCap = nOps * 2; ops = e.blood_alloc(opsCap * 4, 16) >>> 0; }
-    if (nText > textCap) { if (text) e.blood_free(text, textCap); textCap = nText * 2; text = e.blood_alloc(textCap, 16) >>> 0; }
-    e.flinch_take(app, ops, nOps, text, nText);
-    if (nOps) paint(new Uint32Array(e.memory.buffer, ops, nOps), nText ? decoder.decode(new Uint8Array(e.memory.buffer, text, nText)) : '');
+    const [ops, n, text, bytes] = ready.map((x) => x >>> 0);
+    if (n) { painting = true; try { paint(new Uint32Array(e.memory.buffer, ops, n), bytes ? decoder.decode(new Uint8Array(e.memory.buffer, text, bytes)) : ''); } finally { painting = false; } }
+    while (waiting.length) waiting.shift()();
   };
+  const run = (call) => { if (painting) waiting.push(() => run(call)); else { call(); settle(); } };
   /** Hands texts over to the app for one call. */
   const lend = (texts, call) => {
     const lent = texts.map((t) => { const b = encoder.encode(t); if (!b.length) return [0, 0]; const at = e.blood_alloc(b.length, 16) >>> 0; new Uint8Array(e.memory.buffer, at, b.length).set(b); return [at, b.length]; });
@@ -129,8 +129,8 @@ export function start(instance, page, container) {
     if (site && (type === 'drop' || type === 'dragover' || type === 'contextmenu')) event.preventDefault();
     const from = 'value' in on && on.tagName !== 'BUTTON' && on.tagName !== 'LI' ? on : target;
     const flags = (from.checked ? 1 : 0) | (event.shiftKey ? 2 : 0) | (event.ctrlKey ? 4 : 0) | (event.altKey ? 8 : 0) | (event.metaKey ? 16 : 0);
-    lend([String(from.value ?? ''), event.key ?? ''], (v, nv, k, nk) => e.flinch_event(app, first, site, touched, v, nv, k, nk, flags));
-    settle();
+    const value = String(from.value ?? ''), key = event.key ?? '';
+    run(() => lend([value, key], (v, nv, k, nk) => e.flinch_event(app, first, site, touched, v, nv, k, nk, flags)));
   };
   const types = new Set([...page.events, 'input', 'change', 'submit']);
   for (const t of types) container.addEventListener(t, heard, STILL.has(t));
@@ -141,14 +141,12 @@ export function start(instance, page, container) {
     send(name, words = '') {
       const which = page.messages.indexOf(name);
       if (which < 0) throw new Error(`Flinch: this app has no \`on ${name}\`. It has: ${page.messages.join(', ') || 'none'}.`);
-      lend([String(words)], (at, n) => e.flinch_tell(app, which, at, n));
-      settle();
+      run(() => lend([String(words)], (at, n) => e.flinch_tell(app, which, at, n)));
     },
     close() {
       for (const t of types) container.removeEventListener(t, heard, STILL.has(t));
       container.textContent = ''; style?.remove();
-      e.flinch_free(app); e.blood_free(sizes, 24);
-      if (ops) e.blood_free(ops, opsCap * 4); if (text) e.blood_free(text, textCap);
+      e.flinch_free(app);
     },
   };
 }

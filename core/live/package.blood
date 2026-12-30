@@ -1,2 +1,2 @@
 /// A small UI core: it remembers what each piece of a page read, and re-runs only those pieces.
-Package { name: "live", version: "0.1.0", caps: [], test_caps: [] }
+Package { name: "live", version: "0.1.0", caps: [], test_caps: [], ffi: Ffi { symbols: ["flinch_follow"] } }

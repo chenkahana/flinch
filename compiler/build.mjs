@@ -31,7 +31,9 @@ export function build(dir, { release = false, test = false, checkOnly = false } 
   for (const f of readdirSync(app)) if (f.endsWith('.blood')) rmSync(path.join(app, f));
   cpSync(CORE, path.join(work, 'live'), { recursive: true, filter: (f) => !f.endsWith('_tests.blood') });
   writeFileSync(path.join(work, 'workspace.blood'), 'Workspace { members: ["live", "app"] }\n');
-  writeFileSync(path.join(app, 'package.blood'), '/// Written by the Flinch compiler.\nPackage {\n    name: "app"\n    version: "0.1.0"\n    entry: "app.root"\n    deps: [Dep { name: "live" }]\n    caps: []\n    test_caps: []\n    ffi: Ffi { symbols: ["flinch_*"] }\n}\n');
+  // The app takes `flinch_follow` from the host, which only the linker for the browser has to know.
+  const describe = (link) => writeFileSync(path.join(app, 'package.blood'), `/// Written by the Flinch compiler.\nPackage {\n    name: "app"\n    version: "0.1.0"\n    entry: "app.root"\n    deps: [Dep { name: "live", allow_ffi: true }]\n    caps: []\n    test_caps: []\n    ffi: Ffi { symbols: ["flinch_*"]${link} }\n}\n`);
+  describe('');
   for (const b of out.blood) writeFileSync(path.join(app, b.name), b.text);
 
   const run = (args) => { const r = spawnSync(blood(), args, { cwd: work, encoding: 'utf8', maxBuffer: 1 << 26 }); if (r.error) throw new Error(r.error.code === 'ENOENT' ? 'The Blood compiler isn\'t installed. Install version 0.0.26 from https://github.com/anomalyco/blood, or set BLOOD to its place.' : r.error.message); return r; };
@@ -42,6 +44,7 @@ export function build(dir, { release = false, test = false, checkOnly = false } 
     if (t.status !== 0) return { ok: false, errors: [(t.stdout + t.stderr).trim()] };
   }
   if (checkOnly) return { ok: true, errors: [] };
+  describe(', common: Link { ld_flags: ["--allow-undefined"] }');
   mkdirSync(dist, { recursive: true });
   const wasm = path.join(dist, 'app.wasm');
   const made = run(['build', 'app.root', '--emit', 'cdylib', '--target', 'wasm32-unknown-unknown', '-o', wasm, ...(release ? ['--opt', 'z', '--lto', 'full'] : [])]);
@@ -58,7 +61,7 @@ async function load() {
   const { readFile } = await import('node:fs/promises');
   return WebAssembly.compile(await readFile(url));
 }
-export async function mount(element) { module ??= await load(); return start(await WebAssembly.instantiate(module, {}), page, element); }
+export async function mount(element) { module ??= await load(); return start(module, page, element); }
 `);
   const shell = path.join(dir, 'index.html');
   if (existsSync(shell)) cpSync(shell, path.join(dist, 'index.html'));

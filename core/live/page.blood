@@ -617,7 +617,6 @@ priv fn Page.differs<K>(mut v: Page<K>, slot: u64, mark: u64) -> bool {
 /// components' code, `part` the code of lists and rows.
 pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: Page<K>, state: S, draw: |S, K, mut Page<K>| -> (), part: |S, K, u32, u32, mut Page<K>| -> ()) {
     let d: u64 = 0
-    v.levels.clear()
     while d < v.graph.queue.len() {
         v.levels.push(v.moves.len())
         let i: u64 = 0
@@ -730,27 +729,28 @@ priv fn Page.gone<K>(mut v: Page<K>, how: u32, first: u32, slots: u32) {
 }
 priv fn Page.op3<K>(mut v: Page<K>, op: u32, a: u32, b: u32, c: u32) { add(mut v.ops, op); add(mut v.ops, a); add(mut v.ops, b); add(mut v.ops, c) }
 
-/// Sizes for the host: instruction numbers, text bytes, components run, edits, components on the page, rows run.
-pub fn Page.pending<K>(v: Page<K>, mut sizes: [u32]) {
-    sizes[0] = v.ops.len().to_u32()
-    sizes[1] = v.text.len().to_u32()
-    sizes[2] = v.ran.to_u32()
-    sizes[3] = v.edits.to_u32()
-    sizes[4] = v.components.to_u32()
-    sizes[5] = v.rows.to_u32()
-}
-
 /// One function for all the lists of numbers, so that its code is in the download once.
 @inline(never)
 priv fn add(mut list: Vec<u32>, x: u32) { list.push(x) }
 
-/// Copies the pending instructions into the host's buffers and starts an empty batch.
-pub fn Page.take<K>(mut v: Page<K>, mut ops: [u32], mut text: [u8]) {
-    let _ = std.slice.copy_from(mut ops, v.ops.view_of())
-    let _ = std.slice.copy_from(mut text, v.text.view_of())
+/// What the app needs from the host.
+pub extern service Host {
+    /// Says where the instructions and their texts are. The host reads them there once the app has
+    /// returned, and they stay until the page follows again. The numbers are for tests: components
+    /// run, rows run, changes to the page, and components on it.
+    fn follow(ops: [u32], text: [u8], ran: u32, rows: u32, edits: u32, components: u32) = "flinch_follow"
+}
+
+/// Starts an empty batch. The host is done with the last one.
+pub fn Page.next<K>(mut v: Page<K>) {
     v.ops.clear()
     v.text.clear()
     v.ran = 0
     v.rows = 0
     v.edits = 0
+}
+
+/// Hands the batch over to the host.
+pub fn Page.hand_over<K>(v: Page<K>) needs { Host } {
+    Host.follow(v.ops.view_of(), v.text.view_of(), v.ran.to_u32(), v.rows.to_u32(), v.edits.to_u32(), v.components.to_u32())
 }
