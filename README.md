@@ -7,9 +7,9 @@ It is written in [Blood](https://github.com/anomalyco/blood), a new programming 
 **Where it stands, in five lines:**
 
 - The idea works. There is a small working core and two demo pages.
-- It opens a huge page faster than the best React version we built: 240 ms, against 332 for GitHub's rewrite and 378 for its old design, on an iPhone.
-- It doesn't make clicks faster than well-tuned React. That was a tie.
-- Next to blood-web, the framework by the makers of Blood itself, it does far less work for a click than their usual way does, and ties with their hand-written way. In most other respects blood-web can do much more.
+- It opens a huge page faster than every version we raced it against. On an iPhone that took 217 ms, and the best of the other four needed 274.
+- It doesn't make clicks faster in a way you could feel. That was a tie.
+- [blood-web](#the-race-against-anomaly), the framework by the makers of Blood itself, can do far more than Flinch.
 - It's a prototype on a very young language. Nobody should build a product on it yet.
 
 ## Contents
@@ -108,33 +108,35 @@ A quick guide to the numbers: **ms** is a millisecond, a thousandth of a second.
 <!-- chart:open-review-phone -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/open-review-phone-dark.svg">
-  <img src="charts/open-review-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 378 ms, GitHub's rewrite 332 ms, Flinch 240 ms.">
+  <img src="charts/open-review-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, Flinch 217 ms.">
 </picture>
 <!-- end -->
 
-On an iPhone, with a quarter of the review (3,854 rows) on the page, Flinch was on the screen **28% sooner** than the rewrite and **37% sooner** than the old design. It's only three tries each, on one phone. But Flinch's slowest try, 251 ms, still beat the rewrite's fastest, 323.
+On an iPhone, with a quarter of the review (3,854 rows) on the page, Flinch was on the screen in 217 ms, against 320 for GitHub's rewrite and 356 for its old design. That's **32% sooner** than the rewrite and **39% sooner** than the old design.
+
+It's only three tries each, on one phone. But the run before it, on the same phone, gave the same picture: 240 ms in Flinch, 332 in the rewrite and 378 in the old design.
 
 ### Clicking around: a tie
 
 <!-- chart:clicks-phone -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/clicks-phone-dark.svg">
-  <img src="charts/clicks-phone-light.svg" width="560" alt="Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and Flinch. Select a line: 100.5, 87, 86.5. Drag the selection one row: 106, 92, 91. Open a comment box: 69.5, 64, 62.5. Post a comment: 117.5, 99.5, 96.5. Fold a file: 96.5, 82.5, 82.5. Unfold it: 134, 109, 106.5.">
+  <img src="charts/clicks-phone-light.svg" width="560" alt="Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and Flinch. Select a line: 91, 78, 75. Drag the selection one row: 93, 81, 77. Open a comment box: 60, 57, 52. Post a comment: 93.5, 83, 79. Fold a file: 82.5, 74, 69.5. Unfold it: 106, 95, 87.">
 </picture>
 <!-- end -->
 
-Selecting a line took 86.5 ms in Flinch and 87 in the rewrite. The other actions came out just as close, so nobody could feel the difference. Both beat the old design, though part of that may be that the old design puts 13% more elements on the page.
+Selecting a line took 75 ms in Flinch and 78 in the rewrite. Flinch was 3 to 8 ms ahead of the rewrite in this run, and 0 to 3 in the one before. That's too little to feel, and too little to call a win. Both beat the old design, though part of that may be that the old design puts 13% more elements on the page.
 
 ### Why a faster framework didn't make clicks faster
 
 <!-- chart:one-click-phone -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/one-click-phone-dark.svg">
-  <img src="charts/one-click-phone-light.svg" width="560" alt="Stacked bar chart of selecting one line on an iPhone. The page is changed after 4 ms in GitHub's old design, 2 ms in the rewrite and 2 ms in Flinch. The next picture is drawn after 100.5, 87 and 86.5 ms.">
+  <img src="charts/one-click-phone-light.svg" width="560" alt="Stacked bar chart of selecting one line on an iPhone. The page is changed after 3.5 ms in GitHub's old design, 2 ms in the rewrite and 1.5 ms in Flinch. The next picture is drawn after 91, 78 and 75 ms.">
 </picture>
 <!-- end -->
 
-Flinch and the rewrite both finish changing the page in about 2 ms. The rest of the time passes afterwards, most likely while Safari redraws a page of about 57,000 elements. No framework can shorten that by thinking less. Only a page with fewer elements would help, and that's the most promising next step.
+Flinch and the rewrite both finish changing the page within about 2 ms. The rest of the time passes afterwards, most likely while Safari redraws a page of about 57,000 elements. No framework can shorten that by thinking less. Only a page with fewer elements would help, and that's the most promising next step.
 
 ### Behind the scenes: far less work
 
@@ -202,9 +204,31 @@ The two frameworks find a change in different ways. Think of a night guard who h
 
 blood-web has a second way too: the programmer writes every single update to the page by hand. That's more work, but it's the fastest that blood-web can go. We raced both.
 
-**These times come from the lab, without a browser's drawing. Nobody has run this race on a real phone yet.** On the phone, the first race showed that drawing hides gaps like these.
+### On an iPhone: Flinch opens first, and clicks tie
 
-### Clicks: Flinch goes straight there
+<!-- chart:blood-web-open-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-open-phone-dark.svg">
+  <img src="charts/blood-web-open-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, blood-web 288 ms, blood-web, updated by hand 274 ms, Flinch 217 ms.">
+</picture>
+<!-- end -->
+
+Flinch opened the review 21% sooner than the hand-written version and 25% sooner than blood-web's usual way.
+
+<!-- chart:blood-web-clicks-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-clicks-phone-dark.svg">
+  <img src="charts/blood-web-clicks-phone-light.svg" width="560" alt="Bar chart of four actions on an iPhone, until the next picture is drawn, in milliseconds, for blood-web, blood-web updated by hand and Flinch. Select a line: 74, 75, 75. Open a comment box: 56, 57, 52. Post a comment: 78, 78, 79. Unfold a file: 81.5, 83, 87.">
+</picture>
+<!-- end -->
+
+On clicks, **it's a tie**. The three were within 6 ms of each other on every action. Flinch was a little ahead at opening a comment box, and a little behind at unfolding a file.
+
+This was one run on one phone, and the order wasn't quite fair: Flinch never got to run first or second in a round. The race page now mixes the order evenly, for the next run.
+
+To see how the frameworks themselves differ, we have to take the browser's drawing away. The rest of this section does that, in the lab.
+
+### In the lab: Flinch goes straight there
 
 <!-- chart:blood-web-click -->
 <picture>
@@ -224,7 +248,7 @@ The walk past every door gets longer as the page grows. On a page four times as 
 </picture>
 <!-- end -->
 
-Even 5.7 ms is hard to notice. So this is a difference in how the two work, more than one you'd feel.
+Even 5.7 ms is hard to notice, and on the phone the gap disappears behind the drawing. So this is a difference in how the two work, not one you'd feel on this page.
 
 ### Written by hand, it's even
 
@@ -237,21 +261,10 @@ Even 5.7 ms is hard to notice. So this is a difference in how the two work, more
 
 Against the hand-written version, clicks are close to a tie. Flinch opens a comment box faster, and **blood-web posts a comment faster**, in a bit more than half the time. What Flinch offers here isn't speed. It gets there while the programmer writes none of those updates.
 
-### Opening the page: Flinch wins again
-
-<!-- chart:blood-web-open -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-open-dark.svg">
-  <img src="charts/blood-web-open-light.svg" width="560" alt="Bar chart of opening the whole review for the first time: GitHub's old design 503 ms, GitHub's rewrite 292 ms, blood-web 394 ms, blood-web updated by hand 253 ms, Flinch 182 ms.">
-</picture>
-<!-- end -->
-
-Flinch opened the whole review 28% sooner than the hand-written version and 54% sooner than the usual one.
-
 ### What blood-web does better
 
 - **It does far more.** It can prepare pages on a server before they reach you, move between pages, fetch data and animate. It also has tools that update a page while you're still writing it. Flinch has none of that.
-- **By hand, it ties on clicks** and posts comments faster.
+- **It ties on clicks** on a phone. Written by hand, it posts comments faster in the lab.
 - **It comes from the people who make the language**, so it will probably grow with it.
 
 Both are very young. blood-web says about itself that it's "experimental and very early", and we raced the version of 29 December 2026. A newer one may do better.
@@ -260,10 +273,10 @@ Both are very young. blood-web says about itself that it's "experimental and ver
 
 | Question | Answer |
 |---|---|
-| Does it open a huge page faster? | **Yes**, on the one phone we tried |
+| Does it open a huge page faster? | **Yes**, faster than all four others, on the one phone we tried |
 | Are clicks faster than well-tuned React? | **No**, it's a tie |
 | Are updates faster than everyday React? | **Yes**, by a lot, but on the price list both feel instant |
-| Does it beat blood-web? | **On opening the page, yes**, in the lab. On clicks it beats blood-web's usual way and ties the hand-written one. On posting a comment it loses to the hand-written one |
+| Does it beat blood-web? | **On opening the page, yes. On clicks, no**, it's a tie on a phone. In the lab it does far less work than blood-web's usual way, and about as much as the hand-written one |
 | Does it need less memory? | **Yes** with the whole review on the page. **No** when only the visible rows are, because it keeps its own copy of the data |
 | Does it need hand-tuning? | **No.** It matched the rewrite without any of React's speed tricks |
 | Is there less code to write? | **Not than React**: 206 lines, against 107 for the rewrite. blood-web needs more: 279 lines, or 394 by hand, against 264 for Flinch counted the same way |
@@ -284,7 +297,7 @@ So the honest pitch isn't "faster clicks than React". It's "about as fast as car
 
 **Blood is very young.** Its makers call it "early pre-alpha" and say that it will change a lot, with no promise that today's code will work with later versions.
 
-**The race against blood-web hasn't been run on a phone.** Until it has, those numbers only show the frameworks' own work.
+**The phone results come from one iPhone**, with two runs in all, and only three openings for each version in a run. Other phones, other browsers and the whole review haven't been tried.
 
 **It's a small prototype.** These things exist today:
 

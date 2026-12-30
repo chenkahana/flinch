@@ -1,14 +1,15 @@
 # All the results
 
-The tables on this page are written by `npm run docs` from the raw files in `demos/*/results`, so they can't drift from the data. Times are in milliseconds and are medians, unless a line says otherwise. Everything was measured on 29 December 2026 (UTC) with Blood 0.0.26 and React 19.3.
+The tables on this page are written by `npm run docs` from the raw files in `demos/*/results`, so they can't drift from the data. Times are in milliseconds and are medians, unless a line says otherwise. Everything was measured on 29 and 30 December 2026 (UTC) with Blood 0.0.26 and React 19.3.
 
 ## Read this first
 
 - **The cloud computer has no browser.** Its times are each version's own work on a stand-in page. Layout and drawing are left out, and in a browser they hide much of a lead.
 - **The phone is one iPhone**, in the browser view of the Claude app. Its clock counts whole milliseconds.
 - **Both GitHub versions are our rebuilds** from [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/), not GitHub's code. Our times can't be compared with GitHub's own, because the machine, the page and the clock differ.
-- **The newest race, against blood-web, has only been run on the cloud computer.** HEM and Vessel haven't been measured.
-- **The README's lab numbers are from round 3**, the newest run. Round 2's are below too, and differ a little.
+- **HEM and Vessel haven't been measured.**
+- **The README's numbers for the review page are from round 3**, the newest runs, on the phone and in the lab. Round 2's are below too, and differ a little.
+- **Only medians count.** Averages and slowest times from a phone catch whatever else the phone was doing. The reason is [below](#a-few-slow-moments).
 
 ## Round 1: 100,000 live prices
 
@@ -138,7 +139,7 @@ A quarter of the review, 3,854 rows, all on the page. Each cell has two medians.
 <!-- chart:open-review-phone -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../charts/open-review-phone-dark.svg">
-  <img src="../charts/open-review-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 378 ms, GitHub's rewrite 332 ms, Flinch 240 ms.">
+  <img src="../charts/open-review-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, Flinch 217 ms.">
 </picture>
 <!-- end -->
 
@@ -210,10 +211,63 @@ Both run on blood-web's own browser code, unchanged, and are compiled with the s
 
 **Don't compare these opening times with round 2's.** How a module starts was changed: each Blood module now starts once and is used again, as an app would do it. Before that, a second start made blood-web's opening far slower, for a reason we didn't find.
 
-### On a phone
+### On an iPhone, round 3
+
+The same phone and the same quarter of the review as in round 2. In each cell, the first median is until the page has changed and is laid out, and the second is until the next frame is drawn too.
 
 <!-- table:race3-phone -->
-**Not run yet.** The table goes here once a phone has run race 3. [How to add it](running.md#add-a-phone-run).
+| Page changed / next frame drawn, ms | GitHub's old design (rebuilt) | GitHub's rewrite (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- | --- |
+| Select a line | 3.5 / 91 | 2 / 78 | 5 / 74 | 4 / 75 | 1.5 / 75 |
+| Drag the selection one row | 4 / 93 | 2 / 81 | 2 / 77 | 2 / 78 | 2 / 77 |
+| Open a comment box | 3 / 60 | 3 / 57 | 4 / 56 | 4 / 57 | 3 / 52 |
+| Post a comment | 4 / 93.5 | 3 / 83 | 3 / 78 | 3 / 78 | 2 / 79 |
+| Fold a file | 13 / 82.5 | 12 / 74 | 13 / 70.5 | 13 / 69 | 12 / 69.5 |
+| Unfold it | 32 / 106 | 29.5 / 95 | 33.5 / 81.5 | 32.5 / 83 | 24.5 / 87 |
+| Open the review | 287 / 356 | 254 / 320 | 222 / 288 | 203 / 274 | 155 / 217 |
+| Nothing happens | 0 / 17 | 0 / 17 | 0 / 17 | 0 / 17 | 0 / 17 |
+| Page elements | 64,152 | 56,558 | 56,558 | 56,558 | 56,558 |
+<!-- end -->
+
+<!-- chart:blood-web-open-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-open-phone-dark.svg">
+  <img src="../charts/blood-web-open-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, blood-web 288 ms, blood-web, updated by hand 274 ms, Flinch 217 ms.">
+</picture>
+<!-- end -->
+
+<!-- chart:blood-web-clicks-phone -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-clicks-phone-dark.svg">
+  <img src="../charts/blood-web-clicks-phone-light.svg" width="560" alt="Bar chart of four actions on an iPhone, until the next picture is drawn, in milliseconds, for blood-web, blood-web updated by hand and Flinch. Select a line: 74, 75, 75. Open a comment box: 56, 57, 52. Post a comment: 78, 78, 79. Unfold a file: 81.5, 83, 87.">
+</picture>
+<!-- end -->
+
+- **Flinch wins at opening**, as it did in round 2.
+- **On clicks, Flinch and both blood-web pages tie**, within 6 ms on every action. Flinch is ahead on some and behind on others.
+- **GitHub's rewrite is 3 to 8 ms behind Flinch on clicks.** That's too small a gap, from one run, to call a win. In round 2 it was 0 to 3 ms.
+- **Flinch's big lead over blood-web's main way in the lab can't be felt here.** Drawing takes nearly all of the time.
+
+#### A few slow moments
+
+Four of Flinch's 54 drags took 124 to 207 ms, and one of its 18 selections took 144, where about 76 is usual. We looked into it, because it would matter:
+
+- **It wasn't Flinch's own work.** Each of those steps had changed the page within 2 ms, and after a drag or a selection Flinch leaves nothing to run later (`test/after-shown.mjs`). 20,000 drags in a row, in the lab, don't grow its memory or slow it down (`bench/long.mjs`).
+- **They came in two short bursts**, about 33 and 59 seconds into the race. One of them also hit an empty wait, when nothing had been asked of any version.
+- **The likely cause is the phone or Safari being busy with something else.** That's a guess, and we can't test it without Safari.
+
+That's why we publish only medians, which these moments don't move, and make no claim about how steady any version is.
+
+#### The order wasn't even
+
+There were three rounds, and Flinch ran fifth, fourth and third in them. It never ran first or second. Running late could have helped it or hurt it.
+
+### Race 4: the same race in a fair order
+
+The race page now runs five rounds in a random order, with every version once in every place. It also watches an idle page in every round, so that a slow moment of the phone's own can be told apart. The clock hasn't changed.
+
+<!-- table:race4-phone -->
+**Not run yet.** The table goes here once a phone has run race 4. [How to add it](running.md#add-a-phone-run).
 <!-- end -->
 
 ### On the cloud computer, the whole review on the page
@@ -334,9 +388,9 @@ Lines leave out blanks and comments, and count the HTML, the data types and what
 - **Clicks:** the race waited for React in a later task, and something of about 60 ms could land in that gap. Flinch finishes inside the event, so it never paid for it.
 - **Opening:** each version was also charged for closing the one before it.
 
-`demos/review/test/clock.mjs` runs a race page in a simulated browser and counts the steps that get charged for a drawing. In race 1 that was all 360 of React's clicks and none of Flinch's 180. In races 2 and 3 it's nobody, on a machine that isn't busy. With four other tests running beside it, we once saw 1 React step charged.
+`demos/review/test/clock.mjs` runs a race page in a simulated browser and counts the steps that get charged for a drawing. In race 1 that was all 360 of React's clicks and none of Flinch's 180. In races 2, 3 and 4 it's nobody, on a machine that isn't busy. With four other tests running beside it, we once saw 1 React step charged.
 
-What the 60 ms was isn't known. The guess was that Safari was drawing the step before. Race 2 tested that on the phone with an empty wait right after an unfold, and it took 0 or 1 ms in all 54 tries, so the guess wasn't confirmed. Race 3 also times an empty wait right after a change of its own, which is the next guess. If that takes about 60 ms for every version on a phone, that was it.
+What the 60 ms was isn't known. The guess was that Safari was drawing the step before. Race 2 tested that on the phone with an empty wait right after an unfold, and it took 0 or 1 ms in all 54 tries, so the guess wasn't confirmed. Race 3 timed an empty wait right after a change of its own. It took 50 to 72 ms in 4 of 18 tries for GitHub's rewrite, 2 for blood-web by hand and 2 for Flinch, and 0 or 1 ms otherwise. So a wait of about that size can turn up while nothing is being asked of any version. That would fit race 1, though here it happened far less often.
 
 The cloud numbers were measured again with the fairer clock. The first set is in `demos/review/results/clock-1`.
 
@@ -347,6 +401,6 @@ The cloud numbers were measured again with the fairer clock. The first set is in
 | `demos/market/results` | `node-thin`, `bun-thin`, `node-happy`, `node-all-10k`, `node-all-100k`: every cloud run, one per line. `iphone-2026-12-29.json`: the phone. `summary.json`: medians with the lowest and highest run |
 | `demos/review/results/race-2-cloud` | `node-all`, `node-virtual`, `bun-all`, `bun-virtual`: every cloud run of round 2 |
 | `demos/review/results/race-3-cloud` | The same for round 3, `size-*` for the growth table, `download.json`, and `mouse-move.txt`, a run of `bench/hover.mjs` |
-| `demos/review/results` | `iphone-2026-12-29-race2.json`: the phone run that counts |
+| `demos/review/results` | `iphone-2026-12-29-race2.json` and `iphone-2026-12-30-race3.json`: the phone runs that count. `bench/slow-draws.mjs` puts a run's steps back in order and lists the slow ones |
 
 In the raw files, `blood` is Flinch, `blood-web-view` and `blood-web-slots` are the two blood-web pages, `react-old` and `react-new` are GitHub's two designs, `react-memo` is everyday React, and `react-store` is React tuned by hand.

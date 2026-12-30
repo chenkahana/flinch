@@ -67,7 +67,7 @@ p{margin:0 0 14px;max-width:68ch}
 </main>
 <section class="race"><main>
   <h2>Race them on this device</h2>
-  <p>Each version opens the review, then selects lines, comments and folds files by itself, in the window above. Each step waits for the page to be idle first. Shorter is faster. It takes about two minutes, so leave the page open.</p>
+  <p>Each version opens the review, then selects lines, comments and folds files by itself, in the window above. Each step waits for the page to be idle first, and the order changes every time. Shorter is faster. It takes about three minutes, so leave the page open.</p>
   <div class="go"><button class="ui main" id="race">Run the race</button><button class="ui" id="copy" hidden>Copy results</button><button class="ui" id="send" hidden>Send them to Claude</button><span id="progress" class="note" role="status"></span></div>
   <div class="tests" id="tests"></div>
   <p class="note" id="source" style="margin-top:22px"></p>
@@ -136,7 +136,9 @@ view.addEventListener('scroll', () => { if (how === 'window' && !busy && app) ap
 // The race's clock. Version 1 could charge one step for drawing the step before it, which hit only
 // the versions that finish in a later task. Runs with different numbers can't be compared.
 // Version 3 keeps version 2's clock, adds the two blood-web pages, and types the comment before the clock starts.
-const RACE = 3;
+// Version 4 keeps the clock too. Each version now runs once in every place, in a new random order for each
+// race, and an idle page is watched in every round, so a slow moment of the phone's own can be told apart.
+const RACE = 4;
 const TESTS = [['pick', 'Select a line'], ['drag', 'Drag the selection one row'], ['open', 'Open a comment box'], ['comment', 'Post a comment'], ['fold', 'Fold a file'], ['unfold', 'Unfold it'], ['scroll', 'Scroll by three rows'], ['first', 'Open the review']];
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
@@ -158,35 +160,52 @@ function draw(results, source) {
   $('source').textContent = source;
 }
 let numbers = null, canSend = false;
+const shuffled = (xs) => { const s = [...xs]; for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } return s; };
+/** As many rounds as versions. Each version gets every place once, and doesn't always follow the same one. */
+function fairOrder(xs) {
+  const n = xs.length, first = [];
+  for (let i = 0; i < n; i++) first.push(i === 0 ? 0 : i % 2 ? (i + 1) / 2 : n - i / 2);
+  return xs.map((_, r) => first.map((x) => xs[(x + r) % n]));
+}
 async function race() {
   busy = true; controls();
   for (const b of document.querySelectorAll('.ui')) b.disabled = true;
-  const mode = how, raw = {}, ROUNDS = 3, list = WHO.filter(([id]) => mode !== 'window' || id !== 'reactOld');
+  const mode = how, raw = {}, list = shuffled(WHO.filter(([id]) => mode !== 'window' || id !== 'reactOld')), order = fairOrder(list), ROUNDS = order.length;
+  const began = performance.now();
   let seed = 99;
   const random = (n) => (seed = (seed * 48271) % 2147483647) % n;
   const tidy = (t) => JSON.parse(JSON.stringify(t), (_, x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x));
   try {
     for (let r = 0; r < ROUNDS; r++) for (let k = 0; k < list.length; k++) {
-      const [id, name] = list[(k + r) % list.length], t = (raw[id] ??= { shown: {}, drawn: {}, waits: {}, leftover: [], own: [] });
+      const [id, name] = order[r][k], t = (raw[id] ??= { shown: {}, framed: {}, drawn: {}, at: {}, idle: [], leftover: [], own: [] });
       $('progress').textContent = `Round ${r + 1} of ${ROUNDS}: ${name}`;
       // Every step starts from an idle page. Two times are kept: until the page has changed and is
       // laid out, and until the browser has also drawn the next frame.
       const time = async (key, act) => {
         await rest();
-        const from = performance.now(), waits = await until(act(), onChange(view));
+        const from = performance.now();
+        await until(act(), onChange(view));
         void box.offsetHeight;
         const shown = performance.now() - from;
-        await frame(); await task();
+        await frame();
+        const framed = performance.now() - from;             // the browser is about to draw
+        await task();
         const drawn = performance.now() - from;
-        (t.shown[key] ??= []).push(shown); (t.drawn[key] ??= []).push(drawn); (t.waits[key] ??= []).push(waits);
+        (t.shown[key] ??= []).push(shown); (t.framed[key] ??= []).push(framed); (t.drawn[key] ??= []).push(drawn); (t.at[key] ??= []).push(Math.round(from - began));
       };
       const quiet = async (act) => { await until(act(), onChange(view)); };
       clear();                                               // closing the last version isn't this one's cost
+      await pause(400);
       await time('first', () => { show(id, mode); return () => true; });
       const steps = app.steps ?? mouse;
       t.elements ??= box.querySelectorAll('*').length; t.components ??= app.count.pieces;
+      // The page is open and nothing happens for 40 frames: the longest one is the phone's own doing.
+      await rest();
+      let last = await frame(), worst = 0;
+      for (let i = 0; i < 40; i++) { const now = await frame(); worst = Math.max(worst, now - last); last = now; }
+      t.idle.push(worst);
       seed = 99 + r;
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 4; i++) {
         if (mode === 'window') { view.scrollTop = random(view.scrollHeight - 900); app.scroll(Math.max(0, view.scrollTop - 44)); }
         const lines = box.querySelectorAll('.line');
         let a; do a = random(lines.length - 6); while (lines[a].parentNode !== lines[a + 5].parentNode);
@@ -216,7 +235,7 @@ async function race() {
       if (mode === 'window') { let top = 20000; for (let i = 0; i < 15; i++) { top += 66; await time('scroll', () => { app.scroll(top); return () => true; }); } }
     }
     const results = Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, { shown: sum(t.shown), drawn: sum(t.drawn) }]));
-    numbers = tidy({ page: 'code review', race: RACE, browser: navigator.userAgent, mode, rows: (mode === 'part' ? part : full).lines.length, results, raw });
+    numbers = tidy({ page: 'code review', race: RACE, browser: navigator.userAgent, mode, rows: (mode === 'part' ? part : full).lines.length, order: order.map((o) => o.map(([id]) => id)), results, raw });
     const idle = median(list.flatMap(([id]) => raw[id].drawn.nothing));
     draw(results, `Race ${RACE}, measured just now on this device, ${HOW.find(([k]) => k === mode)[1].toLowerCase()}. Bars show the middle time until the page has changed and is laid out. When nothing is clicked, the next frame takes ${format(idle)}, so that is the least "until the next frame" can be.`);
     $('progress').textContent = 'Done.';

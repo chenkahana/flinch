@@ -57,7 +57,13 @@ For the growth table, `node bench/sizes.mjs FOLDER` makes the smaller and larger
 
 ## Add a phone run
 
-Open `demos/review/page` on the phone, press **Run the race**, then **Copy results**. Save what it copied as `demos/review/results/iphone-race3.json` and run `npm run docs`. The empty table in [the results](results.md#on-a-phone) fills itself. The race on the page starts with a quarter of the review.
+Open `demos/review/page` on the phone, press **Run the race**, then **Copy results**. Save what it copied as `demos/review/results/iphone-race4.json` and run `npm run docs`. The empty table in [the results](results.md#race-4-the-same-race-in-a-fair-order) fills itself. The race on the page starts with a quarter of the review, and takes about three minutes.
+
+If some steps look oddly slow, `cd demos/review` first:
+
+    node bench/slow-draws.mjs FILE              # the run's steps in the order they happened, and which were slow
+    node test/after-shown.mjs                   # what each version leaves to run after a change
+    node --expose-gc bench/long.mjs blood       # 20,000 drags in a row: speed and memory
 
 ## Charts and documents
 
