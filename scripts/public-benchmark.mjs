@@ -43,23 +43,75 @@ const sum = weights.reduce((a,b) => a+b);
 const scores = entries.map(([key]) => Math.exp(rows.reduce((s,[id],i) => s + weights[i]*Math.log(value(key,id)/best[i]),0)/sum));
 function compare(vals, digits) {
   const winner = Math.min(...vals.slice(0, 3));
-  return vals.map((value, i) => {
-    const number = value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    return i < 3 && value === winner ? `🟩 ${number}` : number;
-  });
+  return vals.map((value, i) => ({
+    number: value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+    best: i < 3 && value === winner,
+  }));
 }
+const sections = () => [
+  ['Operation (ms)', rows.map(([id, label]) => [label, compare(cells(id), 1)])],
+  ['Summary', [
+    ['Weighted CPU score', compare(scores, 3)],
+    ...sizes.map(([id, label]) => [label, compare(cells(id), 1)]),
+  ]],
+];
 
 export function publicBenchmark() {
   const section = (heading, lines) => [
     [heading, ...entries.map(([, name]) => name)],
     ['---', ...entries.map(() => '---:')],
-    ...lines,
+    ...lines.map(([label, values]) => [label, ...values.map(v => v.number + (v.best ? ' (best)' : ''))]),
   ].map(line => `| ${line.join(' | ')} |`).join('\n');
   return [
-    section('Operation (ms)', rows.map(([id, label]) => [label, ...compare(cells(id), 1)])),
-    section('Summary', [
-      ['Weighted CPU score', ...compare(scores, 3)],
-      ...sizes.map(([id, label]) => [label, ...compare(cells(id), 1)]),
-    ]),
-  ].join('\n\n');
+    '<picture>',
+    '  <source media="(prefers-color-scheme: dark)" srcset="charts/public-benchmark-dark.svg">',
+    '  <img src="charts/public-benchmark-light.svg" width="800" alt="JS Framework Benchmark. Green cells mark the fastest framework in each row; Vanilla JS is a reference. Accessible text table follows.">',
+    '</picture>',
+    '',
+    '<details>',
+    '<summary>Benchmark data (text table)</summary>',
+    '',
+    sections().map(([heading, lines]) => section(heading, lines)).join('\n\n'),
+    '',
+    '</details>',
+  ].join('\n');
+}
+
+const themes = {
+  light: { edge: '#d0d7de', header: '#f6f8fa', page: '#ffffff', alt: '#f6f8fa', text: '#24292f', muted: '#57606a', win: '#d8f2df', winText: '#116329' },
+  dark: { edge: '#30363d', header: '#161b22', page: '#0d1117', alt: '#161b22', text: '#e6edf3', muted: '#adbac7', win: '#194b2c', winText: '#ccf3d5' },
+};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+export function publicBenchmarkSvg(mode) {
+  const c = themes[mode], W = 800, widths = [256, 136, 136, 136, 136], H = 570, rowH = 36;
+  if (!c) throw new Error('Unknown benchmark theme');
+  const X = widths.map((_, i) => widths.slice(0, i).reduce((a,b) => a+b, 0));
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="title" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">\n<title id="title">JS Framework Benchmark, fastest framework cells shaded green</title>`];
+  let y = 1;
+  for (const [heading, lines] of sections()) {
+    const tableH = (lines.length + 1) * rowH;
+    out.push(`<rect x="0.5" y="${y-0.5}" width="${W-1}" height="${tableH}" rx="5" fill="${c.page}" stroke="${c.edge}"/>`);
+    const labels = [heading, ...entries.map(([, n]) => n)];
+    for (let i = 0; i < labels.length; i++) {
+      out.push(`<rect x="${X[i]+1}" y="${y}" width="${widths[i]-2}" height="${rowH-1}" fill="${c.header}"/>`);
+      out.push(`<text x="${i ? X[i]+widths[i]/2 : 16}" y="${y+23}" text-anchor="${i ? 'middle' : 'start'}" fill="${i === 4 ? c.muted : c.text}" font-weight="600">${esc(labels[i])}</text>`);
+    }
+    y += rowH;
+    for (const [row, [label, vals]] of lines.entries()) {
+      const rowBg = row % 2 ? c.alt : c.page;
+      out.push(`<rect x="1" y="${y}" width="${W-2}" height="${rowH-1}" fill="${rowBg}"/>`);
+      out.push(`<text x="16" y="${y+23}" fill="${c.text}">${esc(label)}</text>`);
+      vals.forEach((v, j) => {
+        const i = j+1;
+        if (v.best) out.push(`<rect data-winner="true" x="${X[i]}" y="${y}" width="${widths[i]}" height="${rowH}" fill="${c.win}"/>`);
+        out.push(`<text x="${X[i]+widths[i]-16}" y="${y+23}" text-anchor="end" fill="${v.best ? c.winText : j === 3 ? c.muted : c.text}" font-variant-numeric="tabular-nums">${esc(v.number)}</text>`);
+      });
+      out.push(`<path d="M1 ${y}H${W-1}" stroke="${c.edge}"/>`);
+      y += rowH;
+    }
+    for (const x of X.slice(1)) out.push(`<path d="M${x} ${y-tableH}V${y}" stroke="${c.edge}"/>`);
+    y += 20;
+  }
+  out.push('</svg>','');
+  return out.join('\n');
 }
