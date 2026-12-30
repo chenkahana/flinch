@@ -7,7 +7,8 @@ The tables on this page are written by `npm run docs` from the raw files in `dem
 - **The cloud computer has no browser.** Its times are each version's own work on a stand-in page. Layout and drawing are left out, and in a browser they hide much of a lead.
 - **The phone is one iPhone**, in the browser view of the Claude app. Its clock counts whole milliseconds.
 - **Both GitHub versions are our rebuilds** from [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/), not GitHub's code. Our times can't be compared with GitHub's own, because the machine, the page and the clock differ.
-- **blood-web, HEM and Vessel haven't been measured.**
+- **The newest race, against blood-web, has only been run on the cloud computer.** HEM and Vessel haven't been measured.
+- **The README's lab numbers are from round 3**, the newest run. Round 2's are below too, and differ a little.
 
 ## Round 1: 100,000 live prices
 
@@ -148,7 +149,7 @@ A quarter of the review, 3,854 rows, all on the page. Each cell has two medians.
 
 ### On the cloud computer, the whole review on the page
 
-Node 22, five runs of each version. No layout, no drawing, no slowdown.
+Node 22, five runs of each version. No layout, no drawing, no slowdown. Each run clicks 12 times, so "slowest" is the slowest of 12.
 
 <!-- table:review-cloud -->
 |  | GitHub's old design (rebuilt) | GitHub's rewrite (rebuilt) | Flinch |
@@ -158,7 +159,7 @@ Node 22, five runs of each version. No layout, no drawing, no slowdown.
 | Memory, MB | 236 | 131 | 76 |
 | Components re-run to select a line | 12,716 | 7 | 2 |
 | Select a line, ms | 13 | 0.67 | 0.031 |
-| Select a line, slowest 5%, ms | 99 | 1.5 | 0.091 |
+| Select a line, slowest of 12, ms | 99 | 1.5 | 0.091 |
 | Drag the selection one row, ms | 11 | 0.59 | 0.019 |
 | Open a comment box, ms | 0.7 | 0.77 | 0.039 |
 | Post a comment, ms | 11 | 0.59 | 0.064 |
@@ -167,7 +168,7 @@ Node 22, five runs of each version. No layout, no drawing, no slowdown.
 | Open the review, ms | 334 | 223 | 118 |
 <!-- end -->
 
-### On the cloud computer, visible rows only
+### On the cloud computer, only the visible rows of the review
 
 <!-- table:review-visible -->
 |  | GitHub's rewrite with TanStack Virtual (rebuilt) | Flinch |
@@ -198,6 +199,134 @@ Without blank lines and comments.
 | Flinch's core, shared by every page | 438 |
 <!-- end -->
 
+## Round 3: against Anomaly's blood-web
+
+The same review page, built twice on [blood-web](https://github.com/anomalyco/blood-web), at commit `84b98590` of 29 December 2026, and raced against the others.
+
+- **blood-web** is its main way, `View`: the page is drawn again after every event, and `View.memo` skips each row whose revision number is unchanged.
+- **blood-web, updated by hand** is its `slots`: nothing is drawn again or compared, and the developer writes every change to the page.
+
+Both run on blood-web's own browser code, unchanged, and are compiled with the same compiler and settings as Flinch. After random clicks, all five versions show the same page.
+
+**Don't compare these opening times with round 2's.** How a module starts was changed: each Blood module now starts once and is used again, as an app would do it. Before that, a second start made blood-web's opening far slower, for a reason we didn't find.
+
+### On a phone
+
+<!-- table:race3-phone -->
+**Not run yet.** The table goes here once a phone has run race 3. [How to add it](running.md#add-a-phone-run).
+<!-- end -->
+
+### On the cloud computer, the whole review on the page
+
+Node 22, five runs of each version, no layout and no drawing. Each run clicks 12 times.
+
+<!-- table:race3-cloud -->
+|  | GitHub's old design (rebuilt) | GitHub's rewrite (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- | --- |
+| Select a line, ms | 13 | 0.85 | 1.4 | 0.031 | 0.04 |
+| Select a line, slowest of 12, ms | 50 | 2.3 | 2.2 | 0.21 | 0.09 |
+| Drag the selection one row, ms | 11 | 0.63 | 0.93 | 0.019 | 0.018 |
+| Open a comment box, ms | 0.76 | 0.83 | 0.94 | 0.069 | 0.04 |
+| Post a comment, ms | 12 | 0.74 | 0.93 | 0.034 | 0.061 |
+| Fold a file, ms | 14 | 7.3 | 3.7 | 1.5 | 0.18 |
+| Unfold it, ms | 17 | 10 | 7.9 | 5.6 | 1.7 |
+| Open the review the first time, ms | 503 | 292 | 394 | 253 | 182 |
+| Open it again, ms | 363 | 234 | 286 | 192 | 121 |
+| Memory, MB | 236 | 131 | 174 | 82 | 76 |
+<!-- end -->
+
+<!-- chart:blood-web-open -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-open-dark.svg">
+  <img src="../charts/blood-web-open-light.svg" width="560" alt="Bar chart of opening the whole review for the first time: GitHub's old design 503 ms, GitHub's rewrite 292 ms, blood-web 394 ms, blood-web updated by hand 253 ms, Flinch 182 ms.">
+</picture>
+<!-- end -->
+
+<!-- chart:blood-web-by-hand -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-by-hand-dark.svg">
+  <img src="../charts/blood-web-by-hand-light.svg" width="560" alt="Bar chart in microseconds, blood-web updated by hand against Flinch. Select a line: 31 µs against 40 µs. Drag the selection one row: 19 µs against 18 µs. Open a comment box: 69 µs against 40 µs. Post a comment: 34 µs against 61 µs.">
+</picture>
+<!-- end -->
+
+- Flinch and the hand-written version pay only for what changed. blood-web's main way pays for every row on every click.
+- **The hand-written version ties Flinch on clicks and is faster at posting a comment.** Flinch is faster at opening a comment box, folding, unfolding and opening the page.
+- GitHub's rewrite is faster than blood-web's main way at selecting, dragging and commenting on this page, and slower at folding.
+
+### As the page grows
+
+Selecting a line, in ms. The rows are a quarter and a half of the review's files, the whole review, and the review four times over. Three runs each, and five for the whole review.
+
+<!-- table:race3-growth -->
+| Rows on the page | GitHub's rewrite (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- |
+| 2,862 | 0.47 | 0.2 | 0.028 | 0.035 |
+| 6,711 | 0.61 | 0.53 | 0.032 | 0.018 |
+| 14,894 | 0.85 | 1.4 | 0.031 | 0.04 |
+| 59,576 | 0.67 | 5.7 | 0.028 | 0.022 |
+<!-- end -->
+
+<!-- chart:blood-web-growth -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-growth-dark.svg">
+  <img src="../charts/blood-web-growth-light.svg" width="560" alt="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022.">
+</picture>
+<!-- end -->
+
+### Only the visible rows of the review, round 3
+
+<!-- table:race3-visible -->
+|  | GitHub's rewrite with TanStack Virtual (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- |
+| Select a line, ms | 0.11 | 0.044 | 0.017 | 0.011 |
+| Drag the selection one row, ms | 0.12 | 0.035 | 0.018 | 0.014 |
+| Open a comment box, ms | 1.1 | 0.16 | 0.14 | 0.16 |
+| Post a comment, ms | 0.94 | 0.18 | 0.14 | 0.18 |
+| Scroll by three rows, ms | 0.12 | 0.053 | 0.045 | 0.02 |
+| Jump somewhere else, ms | 1.1 | 0.65 | 0.55 | 0.16 |
+| Open the review the first time, ms | 32 | 54 | 41 | 21 |
+| Memory, MB | 3.9 | 13 | 11 | 8.4 |
+<!-- end -->
+
+All the Blood versions are far below what a person can notice here. blood-web is about even with Flinch on comments. Flinch is well ahead on jumping, and uses less memory than blood-web but more than React.
+
+### In Bun, which runs Safari's engine
+
+The whole review, three runs each. The order is mostly the same. Memory is left out, because Bun probably counts the Blood modules twice.
+
+<!-- table:race3-safari-engine -->
+|  | GitHub's old design (rebuilt) | GitHub's rewrite (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- | --- |
+| Select a line, ms | 9.1 | 0.56 | 1.4 | 0.022 | 0.022 |
+| Drag the selection one row, ms | 7.3 | 0.51 | 0.96 | 0.02 | 0.019 |
+| Open a comment box, ms | 0.58 | 0.51 | 0.98 | 0.14 | 0.083 |
+| Post a comment, ms | 7.3 | 0.67 | 0.93 | 0.068 | 0.09 |
+| Fold a file, ms | 2.8 | 1.9 | 3 | 1.1 | 0.3 |
+| Unfold it, ms | 11 | 6.2 | 13 | 5.2 | 4.5 |
+| Open the review the first time, ms | 340 | 210 | 265 | 138 | 121 |
+<!-- end -->
+
+### Download size and code
+
+Every Blood module is built for size here. The speeds above use the normal build.
+
+<!-- table:race3-size -->
+|  | GitHub's rewrite (rebuilt) | blood-web | blood-web, updated by hand | Flinch |
+| --- | --- | --- | --- | --- |
+| Download, compressed | 70 KB (84 KB with only the visible rows) | 90 KB | 54 KB | 41 KB |
+| Lines of code | 113, plus 63 for only the visible rows | 279 | 394 | 264 |
+<!-- end -->
+
+Lines leave out blanks and comments, and count the HTML, the data types and what the browser calls. The Blood counts cover both modes.
+
+### Notes on fairness
+
+- Each version gets the events that it listens to: the mouse for React and Flinch, the pointer for blood-web. Typing the comment happens before the clock starts.
+- Folding a file with an open comment box is left out of the check that all pages match. GitHub's old design loses the box, and the others keep it.
+- blood-web has no scroll event, so its page reports scrolling as an `input` event.
+- In this version of blood-web, `View.memo` can't be placed inside another `View.memo`, so its page remembers rows but not whole files. A test in `demos/review/rival/review_view` shows it.
+- The price list of round 1 wasn't built in blood-web.
+
 ## The run that doesn't count
 
 [`iphone-2026-12-29-race1-UNFAIR-CLOCK.json`](../demos/review/results/iphone-2026-12-29-race1-UNFAIR-CLOCK.json) is the first phone run of round 2. Don't use any number from it.
@@ -205,9 +334,9 @@ Without blank lines and comments.
 - **Clicks:** the race waited for React in a later task, and something of about 60 ms could land in that gap. Flinch finishes inside the event, so it never paid for it.
 - **Opening:** each version was also charged for closing the one before it.
 
-`demos/review/test/clock.mjs` runs a race page in a simulated browser and counts the steps that get charged for a drawing. In race 1 that was all 360 of React's clicks and none of Flinch's 180. In race 2 it's nobody, on a machine that isn't busy. With four other tests running beside it, we once saw 1 React step charged.
+`demos/review/test/clock.mjs` runs a race page in a simulated browser and counts the steps that get charged for a drawing. In race 1 that was all 360 of React's clicks and none of Flinch's 180. In races 2 and 3 it's nobody, on a machine that isn't busy. With four other tests running beside it, we once saw 1 React step charged.
 
-What the 60 ms was isn't known. The guess was that Safari was drawing the step before. Race 2 tested that on the phone with an empty wait right after an unfold, and it took 0 or 1 ms in all 54 tries, so the guess wasn't confirmed.
+What the 60 ms was isn't known. The guess was that Safari was drawing the step before. Race 2 tested that on the phone with an empty wait right after an unfold, and it took 0 or 1 ms in all 54 tries, so the guess wasn't confirmed. Race 3 also times an empty wait right after a change of its own, which is the next guess. If that takes about 60 ms for every version on a phone, that was it.
 
 The cloud numbers were measured again with the fairer clock. The first set is in `demos/review/results/clock-1`.
 
@@ -216,6 +345,8 @@ The cloud numbers were measured again with the fairer clock. The first set is in
 | Folder | What's in it |
 |---|---|
 | `demos/market/results` | `node-thin`, `bun-thin`, `node-happy`, `node-all-10k`, `node-all-100k`: every cloud run, one per line. `iphone-2026-12-29.json`: the phone. `summary.json`: medians with the lowest and highest run |
-| `demos/review/results` | `node-all`, `node-virtual`, `bun-all`, `bun-virtual`: every cloud run. `iphone-2026-12-29-race2.json`: the phone run that counts |
+| `demos/review/results/race-2-cloud` | `node-all`, `node-virtual`, `bun-all`, `bun-virtual`: every cloud run of round 2 |
+| `demos/review/results/race-3-cloud` | The same for round 3, `size-*` for the growth table, `download.json`, and `mouse-move.txt`, a run of `bench/hover.mjs` |
+| `demos/review/results` | `iphone-2026-12-29-race2.json`: the phone run that counts |
 
-In the raw files, `blood` is Flinch, `react-old` and `react-new` are GitHub's two designs, `react-memo` is everyday React, and `react-store` is React tuned by hand.
+In the raw files, `blood` is Flinch, `blood-web-view` and `blood-web-slots` are the two blood-web pages, `react-old` and `react-new` are GitHub's two designs, `react-memo` is everyday React, and `react-store` is React tuned by hand.

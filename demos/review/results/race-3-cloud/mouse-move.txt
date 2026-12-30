@@ -1,0 +1,4 @@
+react-new one mouse move, ms: median 0.0186 slowest 5% 0.0421
+blood one mouse move, ms: median 0.0048 slowest 5% 0.0137
+blood-web-view one mouse move, ms: median 0.0792 slowest 5% 0.1316
+blood-web-slots one mouse move, ms: median 0.0061 slowest 5% 0.0099

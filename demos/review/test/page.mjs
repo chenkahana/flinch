@@ -17,9 +17,9 @@ const idle = async () => { for (let i = 0; i < 400; i++) { await wait(100); if (
 const state = () => `${$('ms').textContent} ${$('what').textContent} | ${document.querySelectorAll('.view .line').length} lines | ${$('about').textContent}`;
 await idle(); console.log('start:', state());
 if (mode !== 'part') { [...$('how').children].find((b) => b.dataset.k === mode).click(); await idle(); console.log(mode, state()); }
-for (const k of mode === 'window' ? ['reactNew', 'blood'] : ['reactNew', 'blood', 'reactOld']) { [...$('who').children].find((b) => b.dataset.k === k).click(); await idle(); console.log(k, state()); }
+for (const k of mode === 'window' ? ['reactNew', 'bloodWebView', 'bloodWebSlots', 'blood'] : ['reactNew', 'bloodWebView', 'bloodWebSlots', 'blood', 'reactOld']) { [...$('who').children].find((b) => b.dataset.k === k).click(); await idle(); console.log(k, state()); }
 $('race').click();
-for (let i = 0; i < 1000 && !/Done|stopped/.test($('progress').textContent); i++) await wait(200);
+for (let i = 0; i < 4000 && !/Done|stopped/.test($('progress').textContent); i++) await wait(200);
 console.log($('progress').textContent, '|', $('source').textContent);
 console.log([...document.querySelectorAll('.tests > div')].map((d) => d.querySelector('h3').textContent + ': ' + [...d.querySelectorAll('.res')].map((b) => b.textContent).join('; ')).join('\n'));
 console.log('errors:', errors);

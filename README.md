@@ -2,13 +2,14 @@
 
 **When you touch something hot, your hand moves and the rest of you doesn't.** Flinch is an experiment in building web pages that way: when one thing changes, only the parts of the page that depend on it move.
 
-It is written in [Blood](https://github.com/anomalyco/blood), a new programming language. This repo holds the working prototype, two demo pages, every measurement we took, and a plain explanation of all of it. You don't need to be a programmer to read this page.
+It is written in [Blood](https://github.com/anomalyco/blood), a new programming language. This repo holds the working prototype, two demo pages, the rivals we raced them against, every measurement we took, and a plain explanation of all of it. You don't need to be a programmer to read this page.
 
-**Where it stands, in four lines:**
+**Where it stands, in five lines:**
 
 - The idea works. There is a small working core and two demo pages.
 - It opens a huge page faster than the best React version we built: 240 ms, against 332 for GitHub's rewrite and 378 for its old design, on an iPhone.
 - It doesn't make clicks faster than well-tuned React. That was a tie.
+- Next to blood-web, the framework by the makers of Blood itself, it does far less work for a click than their usual way does, and ties with their hand-written way. In most other respects blood-web can do much more.
 - It's a prototype on a very young language. Nobody should build a product on it yet.
 
 ## Contents
@@ -18,11 +19,12 @@ It is written in [Blood](https://github.com/anomalyco/blood), a new programming 
 3. [One change, step by step](#one-change-step-by-step)
 4. [The test: a page that really struggled](#the-test-a-page-that-really-struggled)
 5. [What we measured](#what-we-measured)
-6. [What won and what didn't](#what-won-and-what-didnt)
-7. [What's missing](#whats-missing)
-8. [Who else is doing this](#who-else-is-doing-this)
-9. [Words used here](#words-used-here)
-10. [For programmers](#for-programmers)
+6. [The race against Anomaly](#the-race-against-anomaly)
+7. [What won and what didn't](#what-won-and-what-didnt)
+8. [What's missing](#whats-missing)
+9. [Who else is doing this](#who-else-is-doing-this)
+10. [Words used here](#words-used-here)
+11. [For programmers](#for-programmers)
 
 ## The problem
 
@@ -145,12 +147,12 @@ In the lab, a cloud computer without a browser, we could look at the framework's
 </picture>
 <!-- end -->
 
-Its own work for that click took 0.031 ms in Flinch, 0.67 in the rewrite and 13 in the old design. That's a big gap on paper, but all three are shorter than one picture on the screen, so the phone hardly shows it. The old design did have slow moments: its slowest 5% of clicks took 99 ms or more.
+Its own work for that click took 0.04 ms in Flinch, 0.85 in the rewrite and 13 in the old design. That's a big gap on paper, but all three are shorter than one picture on the screen, so the phone hardly shows it. The old design did have slow moments: in a typical run, the slowest of its 12 clicks took 50 ms.
 
 <!-- chart:own-work-lab -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/own-work-lab-dark.svg">
-  <img src="charts/own-work-lab-light.svg" width="560" alt="Bar chart of the framework's own work to select a line, without a browser: GitHub's old design 12.6 ms, GitHub's rewrite 0.67 ms, Flinch 0.031 ms. One picture on a 60-per-second screen lasts 16.7 ms.">
+  <img src="charts/own-work-lab-light.svg" width="560" alt="Bar chart of the framework's own work to select a line, without a browser: GitHub's old design 13 ms, GitHub's rewrite 0.85 ms, Flinch 0.04 ms. One picture on a 60-per-second screen lasts 16.7 ms.">
 </picture>
 <!-- end -->
 
@@ -189,6 +191,71 @@ We also wrote the price list in plain JavaScript, the ordinary language of web p
 
 Our first phone run of the review page showed Flinch far ahead on clicks. The stopwatch was unfair: it sometimes charged React for time that Flinch never paid for, and it charged each version for closing the one before it. We fixed it and ran again, and every phone number for the review page on this page comes from that second run. The bad run is still in the repo, clearly marked, so anyone can check the mistake.
 
+## The race against Anomaly
+
+[Anomaly](https://github.com/anomalyco) is the company that makes Blood. In December 2026 it also started [blood-web](https://github.com/anomalyco/blood-web), its own framework for building web pages in Blood. That makes it our closest rival, so we built the same review page on it and raced again.
+
+The two frameworks find a change in different ways. Think of a night guard who has to find the one door that was opened:
+
+- **blood-web** walks past every door on each round. It's quick, because every door has a number on it that shows whether something changed, and only a door with a new number gets opened. The programmer has to keep those numbers right.
+- **Flinch** has a bell on every door. The guard goes straight to the one that rang, and nobody has to maintain anything.
+
+blood-web has a second way too: the programmer writes every single update to the page by hand. That's more work, but it's the fastest that blood-web can go. We raced both.
+
+**These times come from the lab, without a browser's drawing. Nobody has run this race on a real phone yet.** On the phone, the first race showed that drawing hides gaps like these.
+
+### Clicks: Flinch goes straight there
+
+<!-- chart:blood-web-click -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-click-dark.svg">
+  <img src="charts/blood-web-click-light.svg" width="560" alt="Bar chart of the framework's own work to select a line: GitHub's rewrite 0.85 ms, blood-web 1.4 ms, blood-web updated by hand 0.031 ms, Flinch 0.04 ms.">
+</picture>
+<!-- end -->
+
+Selecting a line in the whole review took blood-web 1.4 ms and Flinch 0.04. Written by hand, blood-web took 0.031, which is as good as Flinch.
+
+The walk past every door gets longer as the page grows. On a page four times as long, blood-web needed 5.7 ms, while Flinch and the hand-written version didn't change.
+
+<!-- chart:blood-web-growth -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-growth-dark.svg">
+  <img src="charts/blood-web-growth-light.svg" width="560" alt="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022.">
+</picture>
+<!-- end -->
+
+Even 5.7 ms is hard to notice. So this is a difference in how the two work, more than one you'd feel.
+
+### Written by hand, it's even
+
+<!-- chart:blood-web-by-hand -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-by-hand-dark.svg">
+  <img src="charts/blood-web-by-hand-light.svg" width="560" alt="Bar chart in microseconds, blood-web updated by hand against Flinch. Select a line: 31 µs against 40 µs. Drag the selection one row: 19 µs against 18 µs. Open a comment box: 69 µs against 40 µs. Post a comment: 34 µs against 61 µs.">
+</picture>
+<!-- end -->
+
+Against the hand-written version, clicks are close to a tie. Flinch opens a comment box faster, and **blood-web posts a comment faster**, in a bit more than half the time. What Flinch offers here isn't speed. It gets there while the programmer writes none of those updates.
+
+### Opening the page: Flinch wins again
+
+<!-- chart:blood-web-open -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-open-dark.svg">
+  <img src="charts/blood-web-open-light.svg" width="560" alt="Bar chart of opening the whole review for the first time: GitHub's old design 503 ms, GitHub's rewrite 292 ms, blood-web 394 ms, blood-web updated by hand 253 ms, Flinch 182 ms.">
+</picture>
+<!-- end -->
+
+Flinch opened the whole review 28% sooner than the hand-written version and 54% sooner than the usual one.
+
+### What blood-web does better
+
+- **It does far more.** It can prepare pages on a server before they reach you, move between pages, fetch data and animate. It also has tools that update a page while you're still writing it. Flinch has none of that.
+- **By hand, it ties on clicks** and posts comments faster.
+- **It comes from the people who make the language**, so it will probably grow with it.
+
+Both are very young. blood-web says about itself that it's "experimental and very early", and we raced the version of 29 December 2026. A newer one may do better.
+
 ## What won and what didn't
 
 | Question | Answer |
@@ -196,9 +263,10 @@ Our first phone run of the review page showed Flinch far ahead on clicks. The st
 | Does it open a huge page faster? | **Yes**, on the one phone we tried |
 | Are clicks faster than well-tuned React? | **No**, it's a tie |
 | Are updates faster than everyday React? | **Yes**, by a lot, but on the price list both feel instant |
+| Does it beat blood-web? | **On opening the page, yes**, in the lab. On clicks it beats blood-web's usual way and ties the hand-written one. On posting a comment it loses to the hand-written one |
 | Does it need less memory? | **Yes** with the whole review on the page. **No** when only the visible rows are, because it keeps its own copy of the data |
 | Does it need hand-tuning? | **No.** It matched the rewrite without any of React's speed tricks |
-| Is there less code to write? | **No**, not yet: 206 lines, against 107 for the rewrite |
+| Is there less code to write? | **Not than React**: 206 lines, against 107 for the rewrite. blood-web needs more: 279 lines, or 394 by hand, against 264 for Flinch counted the same way |
 | Is it the smallest? | **No.** The plain JavaScript version is 3 KB to download, against 23 KB for Flinch and 70 KB for React |
 
 <!-- chart:code-length -->
@@ -216,10 +284,12 @@ So the honest pitch isn't "faster clicks than React". It's "about as fast as car
 
 **Blood is very young.** Its makers call it "early pre-alpha" and say that it will change a lot, with no promise that today's code will work with later versions.
 
+**The race against blood-web hasn't been run on a phone.** Until it has, those numbers only show the frameworks' own work.
+
 **It's a small prototype.** These things exist today:
 
 - the core that notes who reads what, with its tests
-- the two demo pages, and the React versions they race against
+- the two demo pages, and the React and blood-web versions they race against
 - three kinds of mistake that the compiler already refuses: changing data while drawing, reaching around the tracking, and using the clock without declaring it
 
 These are only ideas, and none of them is built:
@@ -232,13 +302,11 @@ These are only ideas, and none of them is built:
 
 ## Who else is doing this
 
-We aren't the first, and **we haven't measured ourselves against any of these yet**:
+We aren't the first. We've raced against blood-web, and **we haven't measured the other two yet**:
 
-- **[blood-web](https://github.com/anomalyco/blood-web)**, by Anomaly, the makers of Blood. It's the closest rival and far more complete. After a change it draws the view again and compares, more like React.
+- **[blood-web](https://github.com/anomalyco/blood-web)**, by Anomaly, the makers of Blood. It's the closest rival and far more complete. See [the race](#the-race-against-anomaly).
 - **[HEM](https://github.com/codeffe/hem)**, a small experiment with an idea close to ours. It keeps its lists of readers in JavaScript.
 - **[Vessel](https://github.com/handotdev/vessel)**, which uses Blood for the web server and React for the pages.
-
-A race against blood-web is next.
 
 ## Words used here
 
@@ -256,4 +324,4 @@ A race against blood-web is next.
 - [All the results](docs/results.md): every table, how it was measured and how far to trust it.
 - [Running it](docs/running.md): building, testing and racing it yourself, and what's in each folder.
 
-The review used as test data is React's own code, under the MIT licence. Its notice and the others are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No licence has been chosen for the code in this repo.
+The review used as test data is React's own code, and the blood-web pages run on Anomaly's code, both under the MIT licence. Their notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No licence has been chosen for the code in this repo.

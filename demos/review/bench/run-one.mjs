@@ -1,7 +1,7 @@
 // Measures one version in a fresh process. node bench/run-one.mjs NAME all|virtual [FILE]
 import { readFile } from 'node:fs/promises';
 import { thinWindow, countElements } from './thin-dom.mjs';
-import { steps, until } from '../src/drive.js';
+import { steps as mouse, until } from '../src/drive.js';
 const [name, mode, file = 'data/diff.json'] = process.argv.slice(2);
 const virtual = mode === 'virtual', tall = 800;
 const window = thinWindow(), { document } = window;
@@ -11,7 +11,8 @@ const tidy = async () => { for (let i = 0; i < 4; i++) await new Promise(later);
 const heap = async () => { await tidy(); gc(); gc(); return process.memoryUsage().heapUsed; };
 const bytes = new Uint8Array(await readFile(file)), data = { bytes };
 const { open } = await import(`../build/${name}.js`);
-const module = name === 'blood' ? await WebAssembly.compile(await readFile(process.env.WASM ?? 'out/review.wasm')) : undefined;
+const wasm = { blood: 'out/review.wasm', 'blood-web-view': 'out/review_view.wasm', 'blood-web-slots': 'out/review_slots.wasm' }[name];
+const module = wasm ? await WebAssembly.compile(await readFile(wasm.replace('.wasm', `${process.env.BUILD ?? ''}.wasm`))) : undefined;
 const start = () => { const box = document.createElement('div'); document.body.appendChild(box); const t = now(); const app = open(box, data, { virtual, tall }, module); return { box, app, ms: now() - t }; };
 const before = await heap();
 let page = start();
@@ -26,7 +27,7 @@ out.first = median(firsts);
 
 let seed = 99;
 const random = (n) => (seed = (seed * 48271) % 2147483647) % n;
-const { app, box } = page;
+const { app, box } = page, steps = app.steps ?? mouse;
 const t = {}, ran = {};
 /** Times one action, from the event to the moment the page shows the result. */
 async function time(key, act) {
@@ -55,7 +56,8 @@ for (let i = 0; i < rounds; i++) {
   await time('open', () => steps.open(b));
   await time('cancel', () => steps.cancel(b));
   await until(steps.open(b), later); await tidy();
-  await time('comment', () => steps.save(b, 'Can this go too?'));
+  await until(steps.type(b, 'Can this go too?'), later); await tidy();
+  await time('comment', () => steps.save(b));
   if (!virtual) {
     const head = lines[a].parentNode.firstChild;
     await time('fold', () => steps.fold(head));

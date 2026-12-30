@@ -1,5 +1,5 @@
 // Every number that the charts, the tables and the README use, worked out from the raw results.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 const root = new URL('../demos/', import.meta.url);
 const text = (f) => readFileSync(new URL(f, root), 'utf8');
 const lines = (f) => text(f).trim().split('\n').map(JSON.parse);
@@ -20,8 +20,8 @@ function runs(file, pick) {
 const market = (r) => ({ one: r.oneShown.median, thousand: r.thousand.median, hundred: r.steady.median, ...(r.scrollOne && { scroll: r.scrollOne.median }), first: r.first.median, memory: r.heapMB });
 const review = (r) => ({
   ...Object.fromEntries(Object.entries(r.times).flatMap(([k, t]) => [[k, t.median], [`${k}Slow`, t.p95]])),
-  ...Object.fromEntries(Object.entries(r.ran).map(([k, n]) => [`${k}Ran`, n])),
-  first: r.first, memory: r.heapMB, components: r.pieces, elements: r.elements.plain,
+  ...Object.fromEntries(Object.entries(r.ran).filter(([, n]) => n !== undefined && n !== null).map(([k, n]) => [`${k}Ran`, n])),
+  first: r.first, fresh: r.firstCold, memory: r.heapMB, ...(r.pieces && { components: r.pieces }), elements: r.elements.plain,
 });
 
 /** Round 1: 100,000 live prices. Times in milliseconds. */
@@ -35,19 +35,35 @@ export const prices = {
   download: JSON.parse(text('market/results/sizes.json')),
 };
 
-const race = JSON.parse(text('review/results/iphone-2026-12-29-race2.json'));
-if (race.race !== 2) throw new Error('only race 2 is fair');
 const middle = (t) => Object.fromEntries(Object.entries(t).map(([k, xs]) => [k, median(xs)]));
+/** A phone run. `shown` is until the page has changed and is laid out, `drawn` until the next frame is drawn too. */
+function phoneRun(file, version) {
+  const race = JSON.parse(text(file));
+  if (race.race !== version) throw new Error(`${file} is not from race ${version}`);
+  return { rows: race.rows, ...Object.fromEntries(Object.entries(race.raw).map(([id, r]) => [id, {
+    shown: middle(r.shown), drawn: middle(r.drawn), tries: r.drawn, elements: r.elements, components: r.components }])) };
+}
+const phone2 = phoneRun('review/results/iphone-2026-12-29-race2.json', 2);
 
 /** Round 2: a huge code review. Times in milliseconds. */
 export const review2 = {
-  cloud: runs('review/results/node-all.jsonl', review),
-  cloudVisible: runs('review/results/node-virtual.jsonl', review),
-  /** `shown` is until the page has changed and is laid out, `drawn` until the next frame is drawn too. */
-  phone: Object.fromEntries(['reactOld', 'reactNew', 'blood'].map((id) => [id, {
-    shown: middle(race.raw[id].shown), drawn: middle(race.raw[id].drawn), tries: race.raw[id].drawn,
-    elements: race.raw[id].elements, components: race.raw[id].components }])),
-  rows: race.rows,
+  cloud: runs('review/results/race-2-cloud/node-all.jsonl', review),
+  cloudVisible: runs('review/results/race-2-cloud/node-virtual.jsonl', review),
+  phone: phone2,
+  rows: phone2.rows,
+};
+
+/** Round 3: the same page against blood-web. Its opening times can't be compared with round 2's. */
+const PHONE3 = 'review/results/iphone-race3.json';
+export const review3 = {
+  cloud: runs('review/results/race-3-cloud/node-all.jsonl', review),
+  cloudVisible: runs('review/results/race-3-cloud/node-virtual.jsonl', review),
+  cloudSafariEngine: runs('review/results/race-3-cloud/bun-all.jsonl', review),
+  /** Selecting a line, by how many rows the page has. */
+  growth: [[2862, 'size-quarter'], [6711, 'size-half'], [14894, 'node-all'], [59576, 'size-four']].map(([rows, f]) => ({ rows, ...runs(`review/results/race-3-cloud/${f}.jsonl`, review) })),
+  download: JSON.parse(text('review/results/race-3-cloud/download.json')),
+  /** Filled in as soon as a phone run is saved under this name. */
+  phone: existsSync(new URL(PHONE3, root)) ? phoneRun(PHONE3, 3) : null,
 };
 
 /** Code lines without blank ones and comments. */
@@ -55,6 +71,8 @@ function code(...files) {
   return files.reduce((n, f) => n + text(f).replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => l.trim() && !/^\s*\/\//.test(l)).length, 0);
 }
 export const length = {
+  view: code('review/rival/review_view/review.blood', 'review/rival/pr/pr.blood'), hand: code('review/rival/review_slots/review.blood', 'review/rival/pr/pr.blood'),
+  bloodAll: code('review/blood/review/review.blood', 'review/blood/review/exports.blood', 'review/src/blood-entry.js'), rewriteAll: code('review/src/react-new.jsx', 'review/src/shared.js'),
   old: code('review/src/react-old.jsx'), rewrite: code('review/src/react-new.jsx'), rewriteVisible: code('review/src/react-new-virtual.jsx'),
   blood: code('review/blood/review/review.blood'), core: code('../core/live/graph.blood', '../core/live/values.blood', '../core/live/view.blood'),
 };

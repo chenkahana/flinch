@@ -1,0 +1,9 @@
+/// The code review page in blood-web's low-level API: no redraw and no comparison, each change is written by hand.
+Package {
+    name: "review_slots"
+    version: "0.1.0"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["bw_call"] }
+    deps: [Dep { name: "web" }, Dep { name: "web.slots" }, Dep { name: "pr" }]
+}

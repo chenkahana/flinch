@@ -1,0 +1,9 @@
+/// The code review page in blood-web's main API: redraw the page, skip rows whose revision is unchanged.
+Package {
+    name: "review_view"
+    version: "0.1.0"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["bw_call"] }
+    deps: [Dep { name: "web" }, Dep { name: "pr" }]
+}

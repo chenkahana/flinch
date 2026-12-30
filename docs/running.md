@@ -7,6 +7,7 @@
 | `core/live` | The framework: the current core, and its tests |
 | `demos/market` | Round 1, the price list. `blood` has the page and the first version of the core, `src` has the rivals |
 | `demos/review` | Round 2, the code review. `blood/review` has the page, `src` has the rivals, `data/diff.json` is the pull request |
+| `demos/review/rival`, `demos/review/blood-web` | The two pages built on blood-web, and Anomaly's browser code that they run on |
 | `demos/*/page` | The demo page that races the versions in your own browser |
 | `demos/*/results` | Every raw result |
 | `demos/*/out` | The compiled Blood modules, so you can run everything without the Blood compiler |
@@ -19,9 +20,9 @@ You need Node 22.
 
     npm ci
     npm run build     # bundles every version and both demo pages
-    npm test          # about a minute and a half
+    npm test          # about three and a half minutes
 
-`npm test` checks that every version shows the same page after random clicks, that both demo pages run without errors, and that the race's clock is fair.
+`npm test` checks that every version shows the same page after random clicks, that both demo pages run without errors, that the cursor lands in the comment box, and that the race's clock is fair.
 
 ## With Blood
 
@@ -30,6 +31,12 @@ You need Blood 0.0.26, from [its installer](https://github.com/anomalyco/blood/b
     npm run blood
 
 This runs the core's tests, checks that the compiler refuses the three bad edits, shows the two known gaps, and compiles both modules again. If your compiler isn't in `~/.blood/bin`, set `BLOOD=/path/to/blood`.
+
+## The blood-web pages
+
+    sh scripts/blood-web.sh
+
+This downloads blood-web at the commit we raced, runs the tests of our page, and compiles both rival modules again. Add `sizes` to measure the download sizes too, after `npm run build`.
 
 ## Race it in your browser
 
@@ -44,7 +51,13 @@ Open http://localhost:8000 and press **Run the race**, then leave the page open 
 Each command writes a new file, so the published results stay as they are. Close other programs first.
 
     cd demos/market && node bench/run-all.mjs /tmp/market.jsonl node thin 100000 30 5
-    cd demos/review && node bench/run-all.mjs /tmp/review.jsonl node all 5 react-old react-new blood
+    cd demos/review && node bench/run-all.mjs /tmp/review.jsonl node all 5 react-old react-new blood blood-web-view blood-web-slots
+
+For the growth table, `node bench/sizes.mjs FOLDER` makes the smaller and larger reviews, and `node bench/run-one.mjs NAME all FILE` measures one of them.
+
+## Add a phone run
+
+Open `demos/review/page` on the phone, press **Run the race**, then **Copy results**. Save what it copied as `demos/review/results/iphone-race3.json` and run `npm run docs`. The empty table in [the results](results.md#on-a-phone) fills itself. The race on the page starts with a quarter of the review.
 
 ## Charts and documents
 

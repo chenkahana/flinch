@@ -1,0 +1,382 @@
+/// A code review page on blood-web's `web.slots`: templates, keyed lists, and hand-written updates.
+namespace review_slots
+
+
+
+@derive(Copy)
+pub enum Msg { Press(u32), Over(u32), Release, Open(u32), Type(u32), Cancel(u32), Save(u32), Fold(u32), Scroll }
+
+pub struct State {
+    diff: pr.Diff
+    folded: Vec<bool>
+    from: u64
+    to: u64
+    anchor: Option<u64>
+    writing: Vec<bool>
+    drafts: Vec<(u64, str)>
+    note: Vec<u32>
+    notes: Vec<str>
+    tpl: Templates
+    count: web.slots.SlotInst
+    release: u32
+    // One list for each file, or a single one when only the visible rows are kept.
+    lists: Vec<web.slots.SlotList<Item>>
+    virtual: bool
+    top: u32
+    tall: u32
+    layout: pr.Layout
+    first: u64
+    space: web.slots.SlotInst
+}
+
+pub fn init(props: [u8]) -> State {
+    let p = web.decode_raw<Props>(props) ?? Props {}
+    let diff = pr.read(p.json)
+    let lines = diff.lines.len()
+    let none = web.slots.SlotInst.from_raw(0, 0)
+    State {
+        folded: Vec.filled<bool>(diff.files.len(), false)
+        from: 0, to: 0, anchor: .None
+        writing: Vec.filled<bool>(lines, false)
+        drafts: []
+        note: Vec.filled<u32>(lines, 0)
+        notes: []
+        tpl: Templates.new()
+        count: none, release: 0, lists: []
+        virtual: p.virtual, top: 0, tall: p.tall
+        layout: pr.Layout.new()
+        first: 0, space: none
+        diff: move diff
+    }
+}
+
+@derive(Eq, Default, web.Wire)
+pub struct Props { pub json: str = "", pub virtual: bool = false, pub tall: u32 = 800 }
+
+// ---- Templates ----------------------------------------------------------------------------
+
+struct SideSlots { pick: web.slots.ElSlot, number: web.slots.TextSlot, plus: web.slots.ElSlot, mark: web.slots.TextSlot, code: web.slots.ElSlot }
+
+struct Templates {
+    page: web.slots.SlotTpl, title: web.slots.TextSlot, files: web.slots.TextSlot, comments: web.slots.TextSlot, body: web.slots.ChildSlot
+    file: web.slots.SlotTpl
+    space: web.slots.SlotTpl, window: web.slots.ChildSlot
+    head: web.slots.SlotTpl, fold: web.slots.ElSlot, path: web.slots.TextSlot, size: web.slots.TextSlot
+    hunk: web.slots.SlotTpl, heading: web.slots.ElSlot
+    line: web.slots.SlotTpl, left: SideSlots, right: SideSlots
+    thread: web.slots.SlotTpl, said: web.slots.TextSlot
+    editor: web.slots.SlotTpl, cancel: web.slots.ElSlot, save: web.slots.ElSlot
+}
+
+fn Templates.new() -> Templates {
+    let b = web.slots.TplBuilder.new(1)
+    b.open("div"); b.class("diff")
+    b.open("div"); b.class("bar")
+    b.open("b"); let title = b.text_slot(); b.close()
+    b.open("span"); let files = b.text_slot(); b.close()
+    b.open("span"); b.class("notes"); let comments = b.text_slot(); b.close()
+    b.close()
+    b.open("div"); b.class("files"); let body = b.child_slot(); b.close()
+    let page = b.finish()
+
+    let b = web.slots.TplBuilder.new(2)
+    b.open("section"); b.class("file"); let _ = b.child_slot()
+    let file = b.finish()
+
+    let b = web.slots.TplBuilder.new(3)
+    b.open("div"); b.class("space")
+    b.open("div"); b.class("window"); let window = b.child_slot()
+    let space = b.finish()
+
+    let b = web.slots.TplBuilder.new(4)
+    b.open("div"); b.class("filehead")
+    b.open("button"); let fold = b.el_slot(); let path = b.text_slot(); b.close()
+    b.open("span"); b.class("size"); let size = b.text_slot()
+    let head = b.finish()
+
+    let b = web.slots.TplBuilder.new(5)
+    b.open("div"); b.class("hunk"); b.open("span"); let heading = b.el_slot()
+    let hunk = b.finish()
+
+    let b = web.slots.TplBuilder.new(6)
+    b.open("div"); b.class("line"); let _ = b.child_slot()
+    let left = side(mut b)
+    let right = side(mut b)
+    let line = b.finish()
+
+    let b = web.slots.TplBuilder.new(7)
+    b.open("div"); b.class("thread"); b.open("p"); let said = b.text_slot()
+    let thread = b.finish()
+
+    let b = web.slots.TplBuilder.new(8)
+    b.open("div"); b.class("editor"); let _ = b.child_slot()
+    b.open("button"); let cancel = b.el_slot(); b.text("Cancel"); b.close()
+    b.open("button"); b.class("save"); let save = b.el_slot(); b.text("Comment")
+    let editor = b.finish()
+
+    Templates {
+        page: move page, title, files, comments, body
+        file: move file
+        space: move space, window
+        head: move head, fold, path, size
+        hunk: move hunk, heading
+        line: move line, left: move left, right: move right
+        thread: move thread, said
+        editor: move editor, cancel, save
+    }
+}
+
+fn side(mut b: web.slots.TplBuilder) -> SideSlots {
+    b.open("div"); b.class("num"); b.open("button"); let pick = b.el_slot(); let number = b.text_slot(); b.close(); b.close()
+    b.open("div"); b.class("code")
+    b.open("button"); b.class("plus"); let plus = b.el_slot(); b.text("+"); b.close()
+    b.open("span"); b.class("mark"); let mark = b.text_slot(); b.close()
+    b.open("span"); let code = b.el_slot(); b.close()
+    b.close()
+    SideSlots { pick, number, plus, mark, code }
+}
+
+// ---- Putting rows on the page -------------------------------------------------------------
+
+/// What has to be remembered about a row on the page: its event handlers, comment and editor.
+struct Item { at: u32, folded: bool, press: u32, over: u32, open: u32, thread: Option<u32>, editor: Option<Editor> }
+
+@derive(Copy)
+struct Editor { did: u32, cancel: u32, save: u32, typing: u32 }
+
+const NONE: u32 = web.slots.SLOT_NONE
+
+fn mount(mut s: State, mut a: web.slots.SlotArena<Msg>) {
+    let t = std.mem.replace(mut s.tpl, Templates.new())
+    let page = t.page.spawn(0, [t.title, t.files, t.comments], [s.diff.title.clone(), "${s.diff.files.len()} files", "0 comments"], [], mut a)
+    s.count = page
+    s.release = a.alloc_slot(web.EV_POINTER_UP, .Release)
+    let body = page.child(t.body)
+    if s.virtual {
+        s.space = t.space.spawn(body, [], [], [], mut a)
+        let _ = s.space.on_input(web.slots.ElSlot.root(), Msg.Scroll, mut a)
+        s.lists.push(web.slots.SlotList.new<Item>(s.space.child(t.window)))
+        s.tpl = move t
+        s.lay_out()
+        s.show(0, mut a)
+    } else {
+        for f in 0..s.diff.files.len() {
+            let file = t.file.spawn(body, [], [], [], mut a)
+            s.lists.push(web.slots.SlotList.new<Item>(file.root()))
+        }
+        s.tpl = move t
+        for f in 0..s.diff.files.len() { s.show(f, mut a) }
+    }
+}
+
+fn State.lay_out(mut s: State) {
+    if s.virtual { s.layout.fill(s.diff, s.folded, s.writing, s.note) }
+}
+
+/// Makes list `f` show the rows it should.
+fn State.show(mut s: State, f: u64, mut a: web.slots.SlotArena<Msg>) {
+    let rows: Vec<u32> = []
+    if s.virtual {
+        let (first, last) = s.layout.window(s.top, s.tall)
+        for k in first..last { rows.push(s.layout.flat[k]) }
+        s.first = first
+        let root = web.slots.ElSlot.root()
+        s.space.set_style(root, "height", "${s.layout.height()}px", mut a.ops)
+        a.ops.set_style(s.lists[0].parent_did, "transform", "translateY(${s.layout.above(first)}px)")
+    } else {
+        rows.push(pr.HEAD + f.to_u32())
+        if !s.folded[f] { for i in s.diff.files[f].start..s.diff.files[f].end { rows.push(i.to_u32()) } }
+    }
+    let list = std.mem.replace(mut s.lists[f], web.slots.SlotList.new<Item>(0))
+    list.sync_spawn<Item, u32, Msg>(rows, s.tpl.line, { at => at.to_u64() },
+        { at, into, _t, a => create(s, at, into, mut a) },
+        { at, inst, item, a => if at >= pr.HEAD { patch_head(s, inst, mut item, mut a) } },
+        { move item, a => release(item, mut a) }, mut a)
+    s.lists[f] = move list
+}
+
+fn create(s: State, at: u32, into: u32, mut a: web.slots.SlotArena<Msg>) -> (web.slots.SlotInst, Item) {
+    let t = s.tpl
+    let item = Item { at, folded: false, press: NONE, over: NONE, open: NONE, thread: .None, editor: .None }
+    if at >= pr.HEAD {
+        let file = s.diff.files[(at - pr.HEAD).to_u64()]
+        let fold = a.bind_init(t.fold, web.EV_CLICK, .Fold(at - pr.HEAD))
+        item.press = fold.handler
+        let inst = t.head.spawn(into, [t.path, t.size], [file.path.clone(), "+${file.adds} -${file.dels}"], [fold], mut a)
+        patch_head(s, inst, mut item, mut a)
+        return (inst, item)
+    }
+    let l = s.diff.lines[at.to_u64()]
+    if l.k == 0 {
+        let inst = t.hunk.spawn(into, [], [], [], mut a)
+        inst.set_prop_str(t.heading, "innerHTML", l.l, mut a.ops)
+        return (inst, item)
+    }
+    // Both sides of a line do the same thing, so they share a handler. All rows share `release`.
+    let over = a.bind_init(web.slots.ElSlot.root(), web.EV_POINTER_MOVE, .Over(at))
+    let press = a.bind_init(t.left.pick, web.EV_POINTER_DOWN, .Press(at))
+    let open = a.bind_init(t.left.plus, web.EV_CLICK, .Open(at))
+    item.over = over.handler
+    item.press = press.handler
+    item.open = open.handler
+    let inst = t.line.spawn(into, [t.left.number, t.left.mark, t.right.number, t.right.mark],
+        [pr.number(l.a), if l.k == 2 && l.a > 0 { "-" } else { "" }, pr.number(l.b), if l.k == 2 && l.b > 0 { "+" } else { "" }],
+        [over, web.slots.BindInit { slot: web.slots.ElSlot.root(), kind: web.EV_POINTER_UP, handler: s.release }, press, open,
+            web.slots.BindInit { slot: t.right.pick, kind: web.EV_POINTER_DOWN, handler: press.handler },
+            web.slots.BindInit { slot: t.right.plus, kind: web.EV_CLICK, handler: open.handler }], mut a)
+    let class = pr.line_class(l, s.picked(at.to_u64()))
+    if class != "line" { inst.set_class(web.slots.ElSlot.root(), class, mut a.ops) }
+    inst.set_prop_str(t.left.code, "innerHTML", l.l, mut a.ops)
+    inst.set_prop_str(t.right.code, "innerHTML", l.r, mut a.ops)
+    if s.note[at.to_u64()] > 0 { show_thread(s, inst.root(), mut item, mut a) }
+    if s.writing[at.to_u64()] { show_editor(s, inst.root(), mut item, mut a) }
+    (inst, item)
+}
+
+fn patch_head(s: State, inst: web.slots.SlotInst, mut item: Item, mut a: web.slots.SlotArena<Msg>) {
+    let folded = s.folded[(item.at - pr.HEAD).to_u64()]
+    if item.folded == folded { return }
+    item.folded = folded
+    inst.set_class(web.slots.ElSlot.root(), if folded { "filehead folded" } else { "filehead" }, mut a.ops)
+}
+
+fn show_thread(s: State, line: u32, mut item: Item, mut a: web.slots.SlotArena<Msg>) {
+    let words = s.notes[s.note[item.at.to_u64()].to_u64() - 1]
+    if item.thread is .Some(did) {
+        s.tpl.thread.inst(did).set_text(s.tpl.said, words, mut a.ops)
+    } else {
+        item.thread = .Some(s.tpl.thread.spawn(line, [s.tpl.said], [words.clone()], [], mut a).root())
+    }
+}
+
+fn show_editor(s: State, line: u32, mut item: Item, mut a: web.slots.SlotArena<Msg>) {
+    let cancel = a.bind_init(s.tpl.cancel, web.EV_CLICK, .Cancel(item.at))
+    let save = a.bind_init(s.tpl.save, web.EV_CLICK, .Save(item.at))
+    let inst = s.tpl.editor.spawn(line, [], [], [cancel, save], mut a)
+    // Slots can't name an element for the cursor, so the text box is made with the raw instruction.
+    let box = a.alloc_dids(1)
+    a.ops.create_el(box, "textarea", item.at.to_u64() + 1)
+    let typing = a.bind(box, web.EV_INPUT, .Type(item.at))
+    a.ops.insert_before(inst.root(), box, inst.el(s.tpl.cancel))
+    item.editor = .Some(Editor { did: inst.root(), cancel: cancel.handler, save: save.handler, typing })
+}
+
+fn close_editor(mut item: Item, mut a: web.slots.SlotArena<Msg>) {
+    if item.editor is .Some(e) {
+        a.ops.remove(e.did)
+        for h in [e.cancel, e.save, e.typing] { a.release_slot(h) }
+    }
+    item.editor = .None
+}
+
+fn release(item: Item, mut a: web.slots.SlotArena<Msg>) {
+    for h in [item.press, item.over, item.open] { if h != NONE { a.release_slot(h) } }
+    if item.editor is .Some(e) { for h in [e.cancel, e.save, e.typing] { a.release_slot(h) } }
+}
+
+// ---- What a reader can do -----------------------------------------------------------------
+
+fn State.picked(s: State, i: u64) -> bool { i >= s.from && i < s.to }
+
+/// The list and place of line `i`, if it is on the page.
+fn State.find(s: State, i: u64) -> Option<(u64, u64)> {
+    if s.virtual {
+        for k in 0..s.lists[0].entries.len() { if s.lists[0].entries[k].key == i { return .Some((0, k)) } }
+        return .None
+    }
+    for f in 0..s.diff.files.len() {
+        if i < s.diff.files[f].end { return if s.folded[f] { .None } else { .Some((f, i - s.diff.files[f].start + 1)) } }
+    }
+    .None
+}
+
+/// Moves the selection, and writes the class of only the lines that enter or leave it.
+fn State.select(mut s: State, from: u64, to: u64, mut a: web.slots.SlotArena<Msg>) {
+    let (was_from, was_to) = (s.from, s.to)
+    s.from = from
+    s.to = to
+    for i in was_from..was_to { if !s.picked(i) { s.paint(i, mut a) } }
+    for i in from..to { if i < was_from || i >= was_to { s.paint(i, mut a) } }
+}
+
+fn State.paint(s: State, i: u64, mut a: web.slots.SlotArena<Msg>) {
+    let l = s.diff.lines[i]
+    if l.k == 0 { return }
+    if s.find(i) is .Some((f, k)) { a.ops.set_attr(s.lists[f].entries[k].base_did, "class", pr.line_class(l, s.picked(i))) }
+}
+
+fn on_event(mut s: State, move msg: Msg, _kind: u8, payload: [u8], mut a: web.slots.SlotArena<Msg>) {
+    match msg {
+        .Press(i) => {
+            s.anchor = .Some(i.to_u64())
+            s.select(i.to_u64(), i.to_u64() + 1, mut a)
+        }
+        .Over(i) => if s.anchor is .Some(b) { s.select(std.num.min(b, i.to_u64()), std.num.max(b, i.to_u64()) + 1, mut a) }
+        .Release => s.anchor = .None
+        .Open(i) => {
+            if s.writing[i.to_u64()] { return }
+            s.writing[i.to_u64()] = true
+            s.edit(i, mut a) { s, line, item, a => show_editor(s, line, mut item, mut a) }
+            a.ops.cmd_focus(i.to_u64() + 1)
+        }
+        .Type(i) => {
+            let _ = s.drop_draft(i.to_u64())
+            let ev = web.decode_raw<web.InputEv>(payload) ?? web.InputEv {}
+            s.drafts.push((i.to_u64(), ev.value))
+        }
+        .Cancel(i) => {
+            let _ = s.drop_draft(i.to_u64())
+            s.writing[i.to_u64()] = false
+            s.edit(i, mut a) { _s, _line, item, a => close_editor(mut item, mut a) }
+        }
+        .Save(i) => {
+            s.notes.push(s.drop_draft(i.to_u64()))
+            s.note[i.to_u64()] = s.notes.len().to_u32()
+            s.writing[i.to_u64()] = false
+            s.count.set_text(s.tpl.comments, "${s.notes.len()} comments", mut a.ops)
+            s.edit(i, mut a) { s, line, item, a =>
+                close_editor(mut item, mut a)
+                show_thread(s, line, mut item, mut a)
+            }
+        }
+        .Fold(f) => {
+            s.folded[f.to_u64()] = !s.folded[f.to_u64()]
+            s.lay_out()
+            s.show(if s.virtual { 0 } else { f.to_u64() }, mut a)
+        }
+        .Scroll => {
+            let ev = web.decode_raw<web.InputEv>(payload) ?? web.InputEv {}
+            s.top = std.num.parse_u32(ev.value) ?? 0
+            s.show(0, mut a)
+        }
+    }
+}
+
+/// Changes one line on the page, then the rows around it if the line's height matters.
+fn State.edit(mut s: State, i: u32, mut a: web.slots.SlotArena<Msg>, change: (State, u32, mut Item, mut web.slots.SlotArena<Msg>) -> ()) {
+    if s.find(i.to_u64()) is .Some((f, k)) {
+        let list = std.mem.replace(mut s.lists[f], web.slots.SlotList.new<Item>(0))
+        let line = list.entries[k].base_did
+        change(s, line, mut list.entries[k].item, mut a)
+        s.lists[f] = move list
+    }
+    if s.virtual {
+        s.lay_out()
+        s.show(0, mut a)
+    }
+}
+
+fn State.drop_draft(mut s: State, line: u64) -> str {
+    for k in 0..s.drafts.len() {
+        if s.drafts[k].0 == line {
+            let .Ok(d) = try { s.drafts.remove(k)? } else { return "" }
+            return d.1
+        }
+    }
+    ""
+}
+
+@export("bw_call")
+pub fn bw_call(op: u32, h: u64, arg: u32, input: [u8], mut out: [u8]) -> u64 {
+    web.slots.serve<State, Msg>(init, mount, on_event, op, h, arg, input, mut out)
+}
