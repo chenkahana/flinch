@@ -37,9 +37,9 @@ const walk = (n, path) => { for (const i of path) { n = n.firstChild; for (let k
  * Starts an app in an element. `module` is the compiled app, `page` what the compiler wrote beside it.
  * Returns `send(name, text)`, which runs `on name(text: str) { ... }`, and `close()`.
  */
-export function start(module, page, container) {
+export function start(instance, page, container) {
   const document = container.ownerDocument;
-  const e = new WebAssembly.Instance(module, {}).exports;
+  const e = instance.exports;
   e.__wasm_call_ctors?.();
   const templates = page.templates.map((t) => readTemplate(document, t));
   const nodes = [], names = [], decoder = new TextDecoder(), encoder = new TextEncoder();

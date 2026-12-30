@@ -58,7 +58,7 @@ async function load() {
   const { readFile } = await import('node:fs/promises');
   return WebAssembly.compile(await readFile(url));
 }
-export async function mount(element) { module ??= await load(); return start(module, page, element); }
+export async function mount(element) { module ??= await load(); return start(await WebAssembly.instantiate(module, {}), page, element); }
 `);
   const shell = path.join(dir, 'index.html');
   if (existsSync(shell)) cpSync(shell, path.join(dist, 'index.html'));
