@@ -5,23 +5,28 @@ name: benchmark
 on:
   workflow_dispatch:
     inputs:
-      before: { description: Compare with the Flinch of this commit or branch, default: main }
+      before: { description: Compare with the Flinch of this commit or branch, default: origin/main }
       only: { description: 'Rivals, separated by commas. Empty for all', default: '' }
       rounds: { description: Rounds on each machine, default: '3' }
-  push:
-    branches: ['bench/**']
+  # On a pull request that has the label `benchmark`, once for each push.
+  pull_request:
+    types: [labeled, synchronize]
 
 permissions:
   contents: read
 
 jobs:
   run:
+    if: github.event_name != 'pull_request' || (github.event.action == 'labeled' && github.event.label.name == 'benchmark') || (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'benchmark'))
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         machine: [1, 2, 3, 4, 5, 6]
+    concurrency:
+      group: benchmark-${{ github.ref }}-${{ matrix.machine }}
+      cancel-in-progress: true
     env:
       BLOOD_VERSION: 0.0.26
     steps:

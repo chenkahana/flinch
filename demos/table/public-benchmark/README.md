@@ -40,4 +40,4 @@ node demos/table/public-benchmark/run.mjs --before main --only solid,svelte --ro
 
 It prints the medians and writes every sample to `.benchmark/results.json`, or to the file you name with `--out`. The file also splits each time into style, layout, paint and garbage collection, read from the same traces, to show where a slow operation spends its time.
 
-On GitHub, the [benchmark workflow](../../../.github/workflows/benchmark.yml) does the same on six machines. Compare frameworks within one machine, since the machines differ.
+On GitHub, the [benchmark workflow](../../../.github/workflows/benchmark.yml) does the same on six machines: start it by hand, or put the label `benchmark` on a pull request to compare it with `main`. Compare frameworks within one machine, since the machines differ.
