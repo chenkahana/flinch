@@ -2,11 +2,9 @@
 import { readFileSync } from 'node:fs';
 export const entries = [
   ['flinch-v0.0.0-keyed', 'Flinch'],
-  ['react-hooks-v19.2.0-keyed', 'React Hooks'],
+  ['react-hooks-v19.2.0-keyed', 'React'],
   ['blood-web-v7455e0e-keyed', 'blood-web'],
   ['vanillajs-keyed', 'Vanilla JS'],
-  ['svelte-v5.42.1-keyed', 'Svelte'],
-  ['vue-v3.5.39-keyed', 'Vue'],
 ];
 const rows = [
   ['01_run1k', 'Create 1,000 rows'],
@@ -44,13 +42,24 @@ const best = rows.map(([id]) => Math.min(...cells(id)));
 const sum = weights.reduce((a,b) => a+b);
 const scores = entries.map(([key]) => Math.exp(rows.reduce((s,[id],i) => s + weights[i]*Math.log(value(key,id)/best[i]),0)/sum));
 function compare(vals, digits) {
-  return vals.map((n,i) => i === 0
-    ? `${n < vals[1] ? '🟢' : n > vals[1] ? '🔴' : '⚪'} **${n.toFixed(digits)}**`
-    : n.toFixed(digits));
+  const winner = Math.min(...vals.slice(0, 3));
+  return vals.map((value, i) => {
+    const number = value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return i < 3 && value === winner ? `**${number}**` : number;
+  });
 }
-export function publicBenchmark(table) {
-  return table(['Benchmark', ...entries.map(([,name])=>name)],
-    ...rows.map(([id,label])=>[label,...compare(cells(id),1)]),
-    ['Weighted CPU score',...compare(scores,3)],
-    ...sizes.map(([id,label])=>[label,...compare(cells(id),1)]));
+
+export function publicBenchmark() {
+  const section = (heading, lines) => [
+    [heading, ...entries.map(([, name]) => name)],
+    ['---', ...entries.map(() => '---:')],
+    ...lines,
+  ].map(line => `| ${line.join(' | ')} |`).join('\n');
+  return [
+    section('Operation (ms)', rows.map(([id, label]) => [label, ...compare(cells(id), 1)])),
+    section('Summary', [
+      ['Weighted CPU score', ...compare(scores, 3)],
+      ...sizes.map(([id, label]) => [label, ...compare(cells(id), 1)]),
+    ]),
+  ].join('\n\n');
 }

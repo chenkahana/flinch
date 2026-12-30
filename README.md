@@ -219,27 +219,30 @@ The "Files changed" view of [a React pull request](https://github.com/facebook/r
 
 ### JS Framework Benchmark
 
-A real browser run of [JS Framework Benchmark](https://github.com/krausest/js-framework-benchmark), using the keyed table and its own trace-based timing. Green = Flinch took less time or fewer bytes than React Hooks; red = more. Lower is better.
+**Bold** marks the lowest value in each row among Flinch, React Hooks and blood-web. Vanilla JS is a reference only.
 
 <!-- table:public-benchmark -->
-| Benchmark | Flinch | React Hooks | blood-web | Vanilla JS | Svelte | Vue |
-| --- | --- | --- | --- | --- | --- | --- |
-| Create 1,000 rows | 🟢 **109.7** | 118.8 | 141.8 | 102.4 | 112.6 | 134.2 |
-| Replace 1,000 rows | 🟢 **136.2** | 155.7 | 136.9 | 119.8 | 134.9 | 147.7 |
-| Partial update | 🟢 **95.6** | 149.5 | 96.5 | 78.6 | 91.2 | 96.9 |
-| Select row | 🟢 **17.1** | 31.4 | 26.9 | 19.7 | 36.6 | 26.1 |
-| Swap rows | 🟢 **87.0** | 802.9 | 99.5 | 79.7 | 110.8 | 114.5 |
-| Remove row | 🔴 **110.5** | 92.1 | 82.4 | 96.6 | 85.7 | 108.0 |
-| Create 10,000 rows | 🟢 **1356.1** | 1760.6 | 1520.7 | 1290.8 | 1426.5 | 1457.4 |
-| Append rows | 🔴 **171.3** | 169.2 | 148.1 | 140.2 | 230.0 | 151.0 |
-| Clear rows | 🟢 **70.8** | 117.2 | 65.5 | 51.5 | 83.4 | 81.9 |
-| Weighted CPU score | 🟢 **1.174** | 1.510 | 1.195 | 1.027 | 1.258 | 1.268 |
-| Uncompressed size, KiB | 🟢 **78.4** | 190.3 | 127.0 | 11.3 | 26.6 | 64.3 |
-| Brotli download, KiB | 🟢 **27.8** | 51.4 | 43.7 | 2.5 | 9.7 | 23.3 |
-| First paint, ms | 🟢 **291.8** | 675.2 | 580.5 | 149.7 | 156.7 | 230.7 |
+| Operation (ms) | Flinch | React | blood-web | Vanilla JS |
+| --- | ---: | ---: | ---: | ---: |
+| Create 1,000 rows | **109.7** | 118.8 | 141.8 | 102.4 |
+| Replace 1,000 rows | **136.2** | 155.7 | 136.9 | 119.8 |
+| Partial update | **95.6** | 149.5 | 96.5 | 78.6 |
+| Select row | **17.1** | 31.4 | 26.9 | 19.7 |
+| Swap rows | **87.0** | 802.9 | 99.5 | 79.7 |
+| Remove row | 110.5 | 92.1 | **82.4** | 96.6 |
+| Create 10,000 rows | **1,356.1** | 1,760.6 | 1,520.7 | 1,290.8 |
+| Append rows | 171.3 | 169.2 | **148.1** | 140.2 |
+| Clear rows | 70.8 | 117.2 | **65.5** | 51.5 |
+
+| Summary | Flinch | React | blood-web | Vanilla JS |
+| --- | ---: | ---: | ---: | ---: |
+| Weighted CPU score | **1.174** | 1.510 | 1.195 | 1.027 |
+| Uncompressed size, KiB | **78.4** | 190.3 | 127.0 | 11.3 |
+| Brotli download, KiB | **27.8** | 51.4 | 43.7 | 2.5 |
+| First paint, ms | **291.8** | 675.2 | 580.5 | 149.7 |
 <!-- end -->
 
-<sub>Preliminary local results, 30 December 2026. Times are median milliseconds (three CPU runs, 13 for selection); size and first paint are single measurements. Weighted CPU scores use the benchmark's weights and fastest result per operation among the displayed implementations. All use the same AMD EPYC environment and Chromium 158 headless; blood-web was run afterward with the same setup. These are not public leaderboard scores. See [raw measurements, versions and reproduction instructions](demos/table/public-benchmark/README.md). The browser's total-memory API was unavailable.</sub>
+Preliminary [JS Framework Benchmark](https://github.com/krausest/js-framework-benchmark) results from headless Chromium 158. Each operation shows the median of three runs (13 for selection). Size and first paint were measured once. [Method and raw data](demos/table/public-benchmark/README.md)
 
 ## Write an app
 

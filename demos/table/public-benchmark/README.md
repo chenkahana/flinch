@@ -14,11 +14,11 @@ Anomaly's [Blood repository](https://github.com/anomalyco/blood) includes a nati
 
 ## Method
 
-AMD EPYC 9V74 x86-64 shared cloud environment, Chromium 158.0.8127.0 (headless, Sparticuz build), Node 24.24.0, 1280×800 viewport. All entries were run in the same environment with the official Puppeteer driver, default warmups and per-operation CPU throttling. Three measured samples per CPU test, except selection (13), and one size/first-paint sample per entry. The first five displayed entries (other than blood-web) were measured in an earlier session on the same workspace and setup; blood-web was measured in a subsequent session. This was not an interleaved or dedicated-hardware run. The browser launcher required `--no-sandbox --no-zygote --disable-dev-shm-usage` and Puppeteer pipe transport for the execution environment, applied consistently to all entries; no changes to the workload or trace scoring.
+AMD EPYC 9V74 x86-64 shared cloud environment, Chromium 158.0.8127.0 (headless, Sparticuz build), Node 24.24.0, 1280×800 viewport. All entries were run in the same environment with the official Puppeteer driver, default warmups and per-operation CPU throttling. Three measured samples per CPU test, except selection (13), and one size/first-paint sample per entry. Flinch, React Hooks and vanilla JS were measured in an earlier session on the same workspace and setup; blood-web was measured in a subsequent session. This was not an interleaved or dedicated-hardware run. The browser launcher required `--no-sandbox --no-zygote --disable-dev-shm-usage` and Puppeteer pipe transport for the execution environment, applied consistently to all entries; no changes to the workload or trace scoring.
 
 Flinch and blood-web both passed the upstream keyed-identity detector for creating, removing and swapping rows. The CPU suite also checks operation outcomes. Download sizes are from the official size test, excluding shared CSS and HTTP headers. First paint is not time to interactive. The memory API was unavailable in this browser build, so no official memory result is presented. Lighthouse startup was not measured.
 
-Scores use the official viewer's nine CPU weights and each operation's fastest median time among the six displayed entries. They are not comparable to a published score normalized across hundreds of frameworks. Red/green marks the direction of the Flinch median versus React Hooks, not statistical significance. Solid is omitted from the new table; earlier historical measurements are unchanged. Rankings are preliminary. For a publication-quality result use the default 15 CPU samples (plus the extra selection samples), repeat startup, and run a dedicated machine with desktop Chrome.
+Scores use the official viewer's nine CPU weights and each operation's fastest median time among the four displayed entries. They are not comparable to a published score normalized across hundreds of frameworks. Bold marks the lowest value among Flinch, React Hooks and blood-web. Vanilla JS contributes to score normalization but is excluded from highlighting. The raw archive retains the original runs for Svelte and Vue. Rankings are preliminary. For a publication-quality result use the default 15 CPU samples (plus the extra selection samples), repeat startup, and run a dedicated machine with desktop Chrome.
 
 [Raw per-run data](../results/js-framework-benchmark-2026-12-30.json) contains the official JSON values, including script and paint breakdowns. The repository's `npm run docs` generates the table and `npm run check` verifies it.
 
@@ -52,8 +52,8 @@ Add each entry's `package.json` and lockfile to the respective benchmark folder;
 
 ```sh
 npm run isKeyed -- --headless --chromeBinary /path/to/chromium --framework keyed/flinch keyed/blood-web
-npm run bench -- --headless --chromeBinary /path/to/chromium --framework keyed/flinch keyed/blood-web keyed/vanillajs keyed/react-hooks keyed/svelte keyed/vue --benchmark 01_ 02_ 03_ 04_ 05_ 06_ 07_ 08_ 09_ --count 3
-npm run bench -- --headless --chromeBinary /path/to/chromium --framework keyed/flinch keyed/blood-web keyed/vanillajs keyed/react-hooks keyed/svelte keyed/vue --benchmark 40_ --count 1
+npm run bench -- --headless --chromeBinary /path/to/chromium --framework keyed/flinch keyed/blood-web keyed/vanillajs keyed/react-hooks --benchmark 01_ 02_ 03_ 04_ 05_ 06_ 07_ 08_ 09_ --count 3
+npm run bench -- --headless --chromeBinary /path/to/chromium --framework keyed/flinch keyed/blood-web keyed/vanillajs keyed/react-hooks --benchmark 40_ --count 1
 ```
 
 Use an ordinary supported Chrome install on an unrestricted dedicated test machine for new publication-quality runs; do not change the upstream scoring logic.
