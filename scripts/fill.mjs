@@ -21,11 +21,11 @@ const kb = (k) => `${Math.round(prices.download[k].gzip / 1000)} KB`;
 const FIVE = ['react-old', 'react-new', 'blood-web-view', 'blood-web-slots', 'blood'], R = FIVE.map((k) => review3.cloud[k]), RB = FIVE.map((k) => review3.cloudSafariEngine[k]);
 const RV = ['react-new-virtual', 'blood-web-view', 'blood-web-slots', 'blood'].map((k) => review3.cloudVisible[k]);
 const kb3 = (k) => `${Math.round(review3.download[k] / 1000)} KB`;
-function race3Phone() {
-  const p = review3.phone, ids = ['reactOld', 'reactNew', 'bloodWebView', 'bloodWebSlots', 'blood'];
-  if (!p) return '**Not run yet.** The table goes here once a phone has run race 3. [How to add it](running.md#add-a-phone-run).';
+function fivePhone(p) {
+  const ids = ['reactOld', 'reactNew', 'bloodWebView', 'bloodWebSlots', 'blood'];
   return table(['Page changed / next frame drawn, ms', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
-    ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...ids.map((id) => (p[id] ? `${p[id].shown[k]} / ${p[id].drawn[k]}` : ''))]));
+    ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...ids.map((id) => `${p[id].shown[k]} / ${p[id].drawn[k]}`)]),
+    ['Page elements', ...ids.map((id) => plain(p[id].elements))]);
 }
 
 const tables = {
@@ -44,7 +44,8 @@ const tables = {
   'review-phone': table(three,
     ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...P.map((x) => `${x.shown[k]} / ${x.drawn[k]}`)]),
     ['Page elements', ...P.map((x) => plain(x.elements))]),
-  'race3-phone': race3Phone(),
+  'race3-phone': fivePhone(review3.phone),
+  'race4-phone': review3.phoneFairOrder ? fivePhone(review3.phoneFairOrder) : '**Not run yet.** The table goes here once a phone has run race 4. [How to add it](running.md#add-a-phone-run).',
   'race3-cloud': table(['', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
     ...STEPS.flatMap(([k, n]) => [[`${n}, ms`, ...R.map((x) => sig(x[k]))], ...(k === 'pick' ? [[`${n}, slowest of 12, ms`, ...R.map((x) => sig(x.pickSlow))]] : [])]),
     ['Open the review the first time, ms', ...R.map((x) => plain(x.fresh))], ['Open it again, ms', ...R.map((x) => plain(x.first))], ['Memory, MB', ...R.map((x) => plain(x.memory))]),
@@ -73,11 +74,17 @@ for (const [file, up] of Object.entries(docs)) {
 }
 
 // Sentences in the README that carry a number, with the number worked out again here.
-const [old, neu, us] = P, [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
+const p2 = P, F = review3.phone, old = F.reactOld, neu = F.reactNew, web = F.bloodWebView, hand = F.bloodWebSlots, us = F.blood;
+const gap = (a, b) => STEPS.map(([k]) => a.drawn[k] - b.drawn[k]), low = (xs) => Math.round(Math.min(...xs)), high = (xs) => Math.round(Math.max(...xs));
+const [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
 const facts = [
   `${us.drawn.first} ms, against ${neu.drawn.first} for GitHub's rewrite and ${old.drawn.first} for its old design`,
+  `the best of the other four needed ${hand.drawn.first}`,
+  `the run before it, on the same phone, gave the same picture: ${p2[2].drawn.first} ms in ${NAME}, ${p2[1].drawn.first} in the rewrite and ${p2[0].drawn.first} in the old design`,
+  `${NAME} was ${low(gap(neu, us))} to ${high(gap(neu, us))} ms ahead of the rewrite in this run, and ${low(gap(p2[1], p2[2]))} to ${high(gap(p2[1], p2[2]))} in the one before`,
+  `${less(us.drawn.first, hand.drawn.first)}% sooner than the hand-written version and ${less(us.drawn.first, web.drawn.first)}% sooner than blood-web's usual way`,
+  `within ${high([...gap(web, us), ...gap(hand, us)].map(Math.abs))} ms of each other on every action`,
   `**${less(us.drawn.first, neu.drawn.first)}% sooner** than the rewrite and **${less(us.drawn.first, old.drawn.first)}% sooner** than the old design`,
-  `slowest try, ${Math.max(...us.tries.first)} ms, still beat the rewrite's fastest, ${Math.min(...neu.tries.first)}`,
   `Selecting a line took ${us.drawn.pick} ms in ${NAME} and ${neu.drawn.pick} in the rewrite`,
   `about ${plain(Math.round(us.elements / 1000) * 1000)} elements`,
   `${plain(oldC.pickRan)} pieces ran again in the old design, ${newC.pickRan} in the rewrite and ${usC.pickRan} in ${NAME}`,
@@ -91,7 +98,6 @@ const facts = [
   `the slowest of its 12 clicks took ${sig(oldC.pickSlow)} ms`,
   `took blood-web ${sig(webC.pick)} ms and ${NAME} ${sig(usC.pick)}. Written by hand, blood-web took ${sig(handC.pick)}`,
   `blood-web needed ${sig(review3.growth.at(-1)['blood-web-view'].pick)} ms`,
-  `${less(usC.fresh, handC.fresh)}% sooner than the hand-written version and ${less(usC.fresh, webC.fresh)}% sooner than the usual one`,
   `${length.view} lines, or ${length.hand} by hand, against ${length.bloodAll} for ${NAME}`,
   `our old version has about ${plain(Math.round(oldC.components / 1000) * 1000)} pieces`,
   `the old design puts ${Math.round(100 * (old.elements / us.elements - 1))}% more elements on the page`,

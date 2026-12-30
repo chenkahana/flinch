@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 435" width="480" height="435" role="img" aria-label="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, blood-web 288 ms, blood-web, updated by hand 274 ms, Flinch 217 ms." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="434" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<line x1="20" x2="20" y1="99.6" y2="351.6" stroke="#c2c2c2"/>
+<line x1="111.5" x2="111.5" y1="99.6" y2="351.6" stroke="#e7e7e7"/>
+<line x1="203" x2="203" y1="99.6" y2="351.6" stroke="#e7e7e7"/>
+<line x1="294.5" x2="294.5" y1="99.6" y2="351.6" stroke="#e7e7e7"/>
+<line x1="386" x2="386" y1="99.6" y2="351.6" stroke="#e7e7e7"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">Opening on an iPhone, all five</text>
+<text x="20" y="65.35" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Time until it is on the screen. Shorter is better.</text>
+<text x="20" y="112.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's old design</text>
+<path d="M20 119.6h321.74a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-321.74z" fill="#00b894"/>
+<text x="353.74" y="135.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">356 ms</text>
+<text x="20" y="162.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's rewrite</text>
+<path d="M20 169.6h288.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-288.8z" fill="#257de0"/>
+<text x="320.8" y="185.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">320 ms</text>
+<text x="20" y="212.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">blood-web</text>
+<path d="M20 219.6h259.52a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-259.52z" fill="#f2a600"/>
+<text x="291.52" y="235.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">288 ms</text>
+<text x="20" y="262.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
+<path d="M20 269.6h246.71a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-246.71z" fill="#6a4ce2"/>
+<text x="278.71" y="285.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">274 ms</text>
+<text x="20" y="312.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 319.6h194.56a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-194.56z" fill="#ec4647"/>
+<text x="226.56" y="335.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">217 ms</text>
+<text x="20" y="369.6" font-size="13" fill="#666666" font-weight="400" text-anchor="start">0</text>
+<text x="111.5" y="369.6" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">100</text>
+<text x="203" y="369.6" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">200</text>
+<text x="294.5" y="369.6" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">300</text>
+<text x="386" y="369.6" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">400 ms</text>
+<text x="20" y="395.6" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Middle of 3 tries each, 3,854 rows, one run on one phone. Both</text>
+<text x="20" y="413.15" font-size="13" fill="#666666" font-weight="400" text-anchor="start">GitHub versions are our rebuilds from its article.</text>
+</svg>

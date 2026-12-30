@@ -80,7 +80,7 @@ function legend({ c, out, text }, y, items) {
 const OLD = `GitHub's old design`, NEW = `GitHub's rewrite`;
 const REBUILT = 'Both GitHub versions are our rebuilds from its article.';
 const three = (get) => [[OLD, get('old'), 'old'], [NEW, get('rewrite'), 'rewrite'], [NAME, get('flinch'), 'flinch']];
-const phone = { old: review2.phone.reactOld, rewrite: review2.phone.reactNew, flinch: review2.phone.blood };
+const phone = { old: review3.phone.reactOld, rewrite: review3.phone.reactNew, web: review3.phone.bloodWebView, hand: review3.phone.bloodWebSlots, flinch: review3.phone.blood };
 const cloud = { old: review3.cloud['react-old'], rewrite: review3.cloud['react-new'], web: review3.cloud['blood-web-view'], hand: review3.cloud['blood-web-slots'], flinch: review3.cloud.blood };
 const ms = (v) => `${v < 1 ? +v.toPrecision(2) : v < 10 ? +v.toFixed(1) : Math.round(v)} ms`;
 const whole = (v) => Math.round(v).toLocaleString('en');
@@ -88,7 +88,7 @@ const half = (v) => `${v} ms`;
 
 sheet('open-review-phone', {
   title: 'Opening a big code review on an iPhone', sub: 'Time until it is on the screen. Shorter is better.',
-  note: `Middle of 3 tries each, ${review2.rows.toLocaleString('en')} rows. ${REBUILT}`,
+  note: `Middle of 3 tries each, ${review3.phone.rows.toLocaleString('en')} rows. ${REBUILT}`,
   alt: `Bar chart. Time until the review is on an iPhone's screen: GitHub's old design ${phone.old.drawn.first} ms, GitHub's rewrite ${phone.rewrite.drawn.first} ms, ${NAME} ${phone.flinch.drawn.first} ms.`,
 }, (s) => bars(s, [{ rows: three((k) => phone[k].drawn.first) }], { max: 400, ticks: [0, 100, 200, 300, 400], unit: 'ms', show: half }));
 
@@ -99,7 +99,7 @@ sheet('clicks-phone', {
   alt: `Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and ${NAME}. ${CLICKS.map(([k, n]) => `${n}: ${phone.old.drawn[k]}, ${phone.rewrite.drawn[k]}, ${phone.flinch.drawn[k]}`).join('. ')}.`,
 }, (s) => {
   const y = legend(s, s.y + 4, [[OLD, 'old'], [NEW, 'rewrite'], [NAME, 'flinch']]);
-  return bars({ ...s, y }, CLICKS.map(([k, title]) => ({ title, rows: three((v) => phone[v].drawn[k]).map(([, v, kind]) => ['', v, kind]) })), { max: 150, ticks: [0, 50, 100, 150], unit: 'ms', show: half, thick: 17 });
+  return bars({ ...s, y }, CLICKS.map(([k, title]) => ({ title, rows: three((v) => phone[v].drawn[k]).map(([, v, kind]) => ['', v, kind]) })), { max: 125, ticks: [0, 50, 100], unit: 'ms', show: half, thick: 17 });
 });
 
 sheet('one-click-phone', {
@@ -209,6 +209,24 @@ sheet('blood-web-by-hand', {
 }, (s) => {
   const y = legend(s, s.y + 4, [[HAND, 'hand'], [NAME, 'flinch']]);
   return bars({ ...s, y }, FOUR.map(([k, title]) => ({ title, rows: [['', cloud.hand[k], 'hand'], ['', cloud.flinch[k], 'flinch']] })), { max: 0.08, ticks: [], show: us, thick: 17 });
+});
+
+
+const ALL = [[OLD, 'old'], [NEW, 'rewrite'], [WEB, 'web'], [HAND, 'hand'], [NAME, 'flinch']];
+sheet('blood-web-open-phone', {
+  title: 'Opening on an iPhone, all five', sub: 'Time until it is on the screen. Shorter is better.',
+  note: `Middle of 3 tries each, ${review3.phone.rows.toLocaleString('en')} rows, one run on one phone. ${REBUILT}`,
+  alt: `Bar chart. Time until the review is on an iPhone's screen: ${ALL.map(([n, k]) => `${n} ${phone[k].drawn.first} ms`).join(', ')}.`,
+}, (s) => bars(s, [{ rows: ALL.map(([n, k]) => [n, phone[k].drawn.first, k]) }], { max: 400, ticks: [0, 100, 200, 300, 400], unit: 'ms', show: half }));
+
+const SIX = [['pick', 'Select a line'], ['open', 'Open a comment box'], ['comment', 'Post a comment'], ['unfold', 'Unfold a file']];
+sheet('blood-web-clicks-phone', {
+  title: `On the phone, ${NAME} and blood-web tie on clicks`, sub: 'Time from a tap to the next drawn picture, on an iPhone. Shorter is better.',
+  note: `Middle of 18 tries each, one run on one phone. ${NAME} always ran third, fourth or fifth in each round, so the order wasn't even.`,
+  alt: `Bar chart of four actions on an iPhone, until the next picture is drawn, in milliseconds, for blood-web, blood-web updated by hand and ${NAME}. ${SIX.map(([k, n]) => `${n}: ${phone.web.drawn[k]}, ${phone.hand.drawn[k]}, ${phone.flinch.drawn[k]}`).join('. ')}.`,
+}, (s) => {
+  const y = legend(s, s.y + 4, [[WEB, 'web'], [HAND, 'hand'], [NAME, 'flinch']]);
+  return bars({ ...s, y }, SIX.map(([k, title]) => ({ title, rows: ['web', 'hand', 'flinch'].map((v) => ['', phone[v].drawn[k], v]) })), { max: 125, ticks: [0, 50, 100], unit: 'ms', show: half, thick: 17 });
 });
 
 // ---- Two pictures that explain the idea. They show no measurements. ----
