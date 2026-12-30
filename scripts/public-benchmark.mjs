@@ -45,7 +45,7 @@ function compare(vals, digits) {
   const winner = Math.min(...vals.slice(0, 3));
   return vals.map((value, i) => {
     const number = value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    return i < 3 && value === winner ? `**${number}**` : number;
+    return i < 3 && value === winner ? `🟩 ${number}` : number;
   });
 }
 
