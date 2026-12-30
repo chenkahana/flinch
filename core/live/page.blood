@@ -11,13 +11,14 @@
 namespace live
 
 /// Instructions for the browser: one of these, then its numbers.
-priv const SET: u32 = 1      // slot, length of the text
-priv const UNSET: u32 = 2    // slot
-priv const MAKE: u32 = 3     // first slot, template
-priv const PUT: u32 = 4      // first slot, region or NONE, the node after it or NONE
-priv const DROP: u32 = 5     // first slot, slots: off the page
-priv const CLOSE: u32 = 6    // first slot, slots: gone with the node around it
-priv const CLEAR: u32 = 7    // region: takes everything in it off the page
+priv const WRITE: u32 = 1    // slot, length of the text
+priv const ATTR: u32 = 2     // slot, name, length of the text
+priv const UNSET: u32 = 3    // slot, name
+priv const MAKE: u32 = 4     // first slot, template
+priv const PUT: u32 = 5      // how many, region or NONE, the node after them or NONE, the first slot of each
+priv const DROP: u32 = 6     // first slot, slots: off the page
+priv const CLOSE: u32 = 7    // first slot, slots: gone with the node around it
+priv const CLEAR: u32 = 8    // region: takes everything in it off the page
 
 /// How many loops may sit in one another without an element between them.
 pub const LOOPS: u64 = 3
@@ -53,7 +54,9 @@ priv struct Part { code: u32, turn: u32, area: u32, start: u32, len: u32 }
 priv const COMPONENT: Part = .{ code: 0, turn: NONE, area: NONE, start: 0, len: 0 }
 
 /// A region while it's being filled: what it held, and what it holds now.
-priv struct Frame { area: u32, node: u32, at: u64, old: Vec<u32>, taken: Vec<bool>, now: Vec<u32>, from: Vec<u64>, places: Map<u64, u64>, mapped: bool, rows: u64, running: u32, tail: u32 }
+/// `at` is the old node that should come next, and `taken` says which old ones are still here once
+/// one didn't. `table` finds an old one by its key.
+priv struct Frame { area: u32, node: u32, at: u64, old: Vec<u32>, taken: Vec<bool>, table: Vec<u32>, now: Vec<u32>, from: Vec<u64>, rows: u64, running: u32, tail: u32 }
 
 /// Who reads one field of the state: `any` all of it, `shape` how many items it has, `order` which
 /// items it has, and `items` one item each. `picks` is the first of PICKS sources for who asks
@@ -94,14 +97,23 @@ pub struct Page<K> {
     priv owner: Vec<u32>
     priv shown: Vec<u64>
     priv free_slots: Vec<Vec<u32>>
+    /// Slots of nodes that went in this batch, as their first slot and how many. The next batch can have them.
+    priv closed: Vec<u32>
     priv regions: Vec<Region>
     priv free_regions: Vec<u32>
     priv frames: Vec<Frame>
     priv watched: Vec<Watched>
     priv here: u32
     priv first: u64
+    /// What the browser makes and writes. Then `moves`: what goes on the page and off it, the
+    /// innermost first, so that a new piece is complete before it's on the page. `levels` is where
+    /// the moves of each depth start.
     priv ops: Vec<u32>
+    priv moves: Vec<u32>
+    priv levels: Vec<u64>
     priv text: std.bytes.Bytes
+    /// The end of `moves` if a CLOSE stands there.
+    priv last_close: u64
     priv ran: u64
     priv rows: u64
     priv edits: u64
@@ -114,16 +126,16 @@ pub fn Page.new<K>(fields: u64) -> Page<K> {
     let watched: Vec<Watched> = []
     for _ in 0..fields { watched.push(Watched { any: graph.sources(1), shape: graph.sources(1), order: graph.sources(1), items: [], picks: NONE, picked: 0 }) }
     Page<K> {
-        graph: move graph, nodes: [], free_nodes: [], node_of: [], parts: [], owner: [], shown: [], free_slots: [],
+        graph: move graph, nodes: [], free_nodes: [], node_of: [], parts: [], owner: [], shown: [], free_slots: [], closed: [],
         regions: [], free_regions: [], frames: [], watched: move watched, here: NONE, first: 0,
-        ops: [], text: std.bytes.Bytes.new(), ran: 0, rows: 0, edits: 0, components: 0,
+        ops: [], moves: [], levels: [], text: std.bytes.Bytes.new(), last_close: 0, ran: 0, rows: 0, edits: 0, components: 0,
     }
 }
 
 pub fn Page.open<K: Component + std.Storable>(mut v: Page<K>, move root: K) {
     let shape = Component.shape(root)
     let id = v.make(.Some(root), shape, 1, 0, [0, 0, 0])
-    v.op3(PUT, v.nodes[id.to_u64()].first, NONE, NONE)
+    v.move4(1, NONE, NONE, v.nodes[id.to_u64()].first)
 }
 
 // ---- Reading the state --------------------------------------------------------------------
@@ -282,12 +294,13 @@ priv fn Page.unmake<K: std.Storable>(mut v: Page<K>, id: u32, how: u32) {
     let first = v.nodes[n].first
     let slots = v.nodes[n].slots
     let area = v.nodes[n].regions
-    v.op2(how, first, slots)
+    v.gone(how, first, slots)
     if v.is_component(id) { v.remove_piece(v.nodes[n].piece); v.components -= 1 }
     v.nodes[n].kind = .None
     v.nodes[n].piece = NONE
     for s in first..first + slots { v.owner[s.to_u64()] = NONE }
-    v.free_slots[slots.to_u64()].push(first)
+    v.closed.push(first)
+    v.closed.push(slots)
     v.free_nodes.push(id)
     while area != NONE {
         let r = area.to_u64()
@@ -334,7 +347,7 @@ priv fn Page.fill<K>(mut v: Page<K>, area: u32) {
     v.frame(area, move old)
 }
 priv fn Page.frame<K>(mut v: Page<K>, area: u32, move old: Vec<u32>) {
-    v.frames.push(Frame { area, node: v.here, at: 0, old: move old, taken: [], now: [], from: [], places: Map.new(), mapped: false, rows: 0, running: NONE, tail: NONE })
+    v.frames.push(Frame { area, node: v.here, at: 0, old: move old, taken: [], table: [], now: [], from: [], rows: 0, running: NONE, tail: NONE })
 }
 
 /// A region that runs by itself, one level below, whenever something it read changes. `again` when
@@ -382,23 +395,49 @@ pub fn Page.row_end<K>(mut v: Page<K>) {
 priv fn Page.find<K>(mut v: Page<K>, key: u64, template: u32) -> u64 {
     let f = v.frames.len() - 1
     let at = v.frames[f].at
-    if !v.frames[f].mapped {
-        if at < v.frames[f].old.len() {
-            let n = v.frames[f].old[at].to_u64()
-            if v.nodes[n].key == key && v.nodes[n].template == template { v.frames[f].at = at + 1; return at }
-        } else { return std.u64.MAX }
-        // Out of step with last time: from here on, look keys up.
-        v.frames[f].mapped = true
-        for i in 0..v.frames[f].old.len() {
-            v.frames[f].taken.push(i < at)
-            if i >= at { let k = v.nodes[v.frames[f].old[i].to_u64()].key; v.frames[f].places.insert(k, i) }
+    let n = v.frames[f].old.len()
+    if v.frames[f].taken.len() == 0 {
+        if at == n { return std.u64.MAX }
+        if v.shows(f, at, key, template) { v.frames[f].at = at + 1; return at }
+        // Out of step with last time.
+        for i in 0..n { v.frames[f].taken.push(i < at) }
+    }
+    // The next one, or the one after it if one was taken out.
+    let place = if v.shows(f, at, key, template) { at } else if v.shows(f, at + 1, key, template) { at + 1 } else { v.look_up(f, key, template) }
+    if place == std.u64.MAX { return place }
+    v.frames[f].taken[place] = true
+    v.frames[f].at = if place == at + 1 { at + 2 } else { at + 1 }
+    place
+}
+
+/// Whether the old node at this place is still to be had, and is what the key showed.
+priv fn Page.shows<K>(v: Page<K>, f: u64, place: u64, key: u64, template: u32) -> bool {
+    if place >= v.frames[f].old.len() || (v.frames[f].taken.len() > 0 && v.frames[f].taken[place]) { return false }
+    let n = v.frames[f].old[place].to_u64()
+    v.nodes[n].key == key && v.nodes[n].template == template
+}
+
+/// Keys are hashes already, so a key's place in the table is its last bits, or the next free one.
+priv fn Page.look_up<K>(mut v: Page<K>, f: u64, key: u64, template: u32) -> u64 {
+    if v.frames[f].table.len() == 0 {
+        let n = v.frames[f].old.len()
+        let size: u64 = 4
+        while size < n * 2 { size *= 2 }
+        v.frames[f].table = Vec.filled<u32>(size, NONE)
+        for i in 0..n {
+            let h = v.nodes[v.frames[f].old[i].to_u64()].key & (size - 1)
+            while v.frames[f].table[h] != NONE { h = (h + 1) & (size - 1) }
+            v.frames[f].table[h] = i.to_u32()
         }
     }
-    let place = v.frames[f].places.lookup(key) ?? std.u64.MAX
-    if place == std.u64.MAX || v.frames[f].taken[place] { return std.u64.MAX }
-    if v.nodes[v.frames[f].old[place].to_u64()].template != template { return std.u64.MAX }
-    v.frames[f].taken[place] = true
-    place
+    let last = v.frames[f].table.len() - 1
+    let h = key & last
+    while v.frames[f].table[h] != NONE {
+        let place = v.frames[f].table[h].to_u64()
+        if v.shows(f, place, key, template) { return place }
+        h = (h + 1) & last
+    }
+    std.u64.MAX
 }
 
 priv fn Page.keep<K>(mut v: Page<K>, id: u32, from: u64) {
@@ -479,7 +518,7 @@ priv fn Page.end_row<K: std.Storable>(mut v: Page<K>, piece: u32) {
     }
 }
 
-priv fn Frame.same(f: Frame) -> bool { !f.mapped && f.at == f.old.len() && f.now.len() == f.old.len() }
+priv fn Frame.same(f: Frame) -> bool { f.taken.len() == 0 && f.at == f.old.len() && f.now.len() == f.old.len() }
 
 /// Takes off the nodes that are gone and puts the others in order, before the node `after`. `all`
 /// when the frame holds the whole region.
@@ -490,9 +529,9 @@ priv fn Page.settle<K: std.Storable>(mut v: Page<K>, f: Frame, after: u32, all: 
     for p in f.from { if p != std.u64.MAX { kept += 1 } }
     if kept < f.old.len() {
         let clear = all && kept == 0
-        if clear { v.ops.push(CLEAR); v.ops.push(slot) }
+        if clear { v.moves.push(CLEAR); v.moves.push(slot) }
         for i in 0..f.old.len() {
-            let gone = if f.mapped { !f.taken[i] } else { i >= f.at }
+            let gone = if f.taken.len() > 0 { !f.taken[i] } else { i >= f.at }
             if gone { v.unmake(f.old[i], if clear { CLOSE } else { DROP }) }
         }
     }
@@ -501,9 +540,18 @@ priv fn Page.settle<K: std.Storable>(mut v: Page<K>, f: Frame, after: u32, all: 
     let i = f.now.len()
     while i > 0 {
         i -= 1
-        let first = v.nodes[f.now[i].to_u64()].first
-        if f.from[i] == std.u64.MAX || !stay[i] { v.op3(PUT, first, slot, before) }
-        before = first
+        if f.from[i] == std.u64.MAX {
+            // New ones side by side go in together, from the first to the last. The other way around
+            // the browser would look at all the ones after each of them.
+            let last = i
+            while i > 0 && f.from[i - 1] == std.u64.MAX { i -= 1 }
+            v.moves.push(PUT)
+            v.moves.push((last + 1 - i).to_u32())
+            v.moves.push(slot)
+            v.moves.push(before)
+            for n in i..last + 1 { v.moves.push(v.nodes[f.now[n].to_u64()].first) }
+        } else if !stay[i] { v.move4(1, slot, before, v.nodes[f.now[i].to_u64()].first) }
+        before = v.nodes[f.now[i].to_u64()].first
     }
 }
 
@@ -513,7 +561,9 @@ priv fn Page.settle<K: std.Storable>(mut v: Page<K>, f: Frame, after: u32, all: 
 pub fn Page.text<K, T: std.Show>(mut v: Page<K>, slot: u64, x: T) {
     let s = ""
     std.Show.show(x, mut s)
-    v.put(slot, s, if s.len() == 0 { 0 } else { std.hash.wyhash(s, 1) | 1 })
+    if !v.differs(slot, if s.len() == 0 { 0 } else { std.hash.wyhash(s, 1) | 1 }) { return }
+    v.op2(WRITE, (v.first + slot).to_u32(), utf16_len(s))
+    v.text.push_str(s)
 }
 
 /// What can stand in `name={...}`: text and numbers as they are, `true` for an attribute that's
@@ -531,26 +581,34 @@ impl Attr for i64 { fn put(x: Self, mut s: str) -> bool { std.Show.show(x, mut s
 impl Attr for f64 { fn put(x: Self, mut s: str) -> bool { std.Show.show(x, mut s); true } }
 impl Attr for Option<str> { fn put(x: Self, mut s: str) -> bool { if x is .Some(t) { s.push(t); true } else { false } } }
 
-/// Sets an attribute, or takes it off.
-pub fn Page.attr<K, T: Attr>(mut v: Page<K>, slot: u64, x: T) {
+/// Sets an attribute, or takes it off. `name` is its place in the host's list.
+pub fn Page.attr<K, T: Attr>(mut v: Page<K>, slot: u64, name: u32, x: T) {
     let s = ""
-    if Attr.put(x, mut s) { v.put(slot, s, std.hash.wyhash(s, 1) | 1); return }
-    let at = v.first + slot
-    if v.shown[at] == 0 { return }
-    v.shown[at] = 0
-    v.edits += 1
-    v.ops.push(UNSET)
-    v.ops.push(at.to_u32())
+    if Attr.put(x, mut s) { v.attr_put(slot, name, s) } else { v.attr_off(slot, name) }
 }
 
-/// `mark` stands for the text. The page is touched only if it differs from what's shown.
-priv fn Page.put<K>(mut v: Page<K>, slot: u64, s: str, mark: u64) {
+/// No class and an empty one are the same, so an empty one isn't written.
+pub fn Page.class<K, T: Attr>(mut v: Page<K>, slot: u64, name: u32, x: T) {
+    let s = ""
+    if Attr.put(x, mut s) && s.len() > 0 { v.attr_put(slot, name, s) } else { v.attr_off(slot, name) }
+}
+
+priv fn Page.attr_put<K>(mut v: Page<K>, slot: u64, name: u32, s: str) {
+    if !v.differs(slot, std.hash.wyhash(s, 1) | 1) { return }
+    v.op3(ATTR, (v.first + slot).to_u32(), name, utf16_len(s))
+    v.text.push_str(s)
+}
+priv fn Page.attr_off<K>(mut v: Page<K>, slot: u64, name: u32) {
+    if v.differs(slot, 0) { v.op2(UNSET, (v.first + slot).to_u32(), name) }
+}
+
+/// `mark` stands for a text. The page is touched only if it differs from what's shown.
+priv fn Page.differs<K>(mut v: Page<K>, slot: u64, mark: u64) -> bool {
     let at = v.first + slot
-    if v.shown[at] == mark { return }
+    if v.shown[at] == mark { return false }
     v.shown[at] = mark
     v.edits += 1
-    v.op2(SET, at.to_u32(), utf16_len(s))
-    v.text.push_str(s)
+    true
 }
 
 // ---- Running ------------------------------------------------------------------------------
@@ -559,7 +617,9 @@ priv fn Page.put<K>(mut v: Page<K>, slot: u64, s: str, mark: u64) {
 /// components' code, `part` the code of lists and rows.
 pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: Page<K>, state: S, draw: |S, K, mut Page<K>| -> (), part: |S, K, u32, u32, mut Page<K>| -> ()) {
     let d: u64 = 0
+    v.levels.clear()
     while d < v.graph.queue.len() {
+        v.levels.push(v.moves.len())
         let i: u64 = 0
         while i < v.graph.queue[d].len() {
             let piece = v.graph.queue[d][i]
@@ -597,6 +657,18 @@ pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: 
         d += 1
     }
     v.here = NONE
+    let end = v.moves.len()
+    while v.levels.len() > 0 {
+        let start = if v.levels.len() == 1 { 0 } else { v.levels[v.levels.len() - 1] }
+        for i in start..end { v.ops.push(v.moves[i]) }
+        end = start
+        v.levels.truncate(v.levels.len() - 1)
+    }
+    v.moves.clear()
+    // From the last to the first, so that what is made next gets slots side by side again.
+    let i = v.closed.len()
+    while i > 0 { i -= 2; v.free_slots[v.closed[i + 1].to_u64()].push(v.closed[i]) }
+    v.closed.clear()
 }
 
 /// What an event tells its code.
@@ -631,6 +703,16 @@ pub fn own<T: std.Clone>(x: T) -> T { x.clone() }
 // ---- For the host -------------------------------------------------------------------------
 
 priv fn Page.op2<K>(mut v: Page<K>, op: u32, a: u32, b: u32) { v.ops.push(op); v.ops.push(a); v.ops.push(b) }
+priv fn Page.move4<K>(mut v: Page<K>, n: u32, into: u32, next: u32, first: u32) { v.moves.push(PUT); v.moves.push(n); v.moves.push(into); v.moves.push(next); v.moves.push(first) }
+/// Nodes with slots side by side go together.
+priv fn Page.gone<K>(mut v: Page<K>, how: u32, first: u32, slots: u32) {
+    let n = v.moves.len()
+    if how == CLOSE && n > 2 && v.last_close == n && v.moves[n - 2] + v.moves[n - 1] == first { v.moves[n - 1] = v.moves[n - 1] + slots; return }
+    v.moves.push(how)
+    v.moves.push(first)
+    v.moves.push(slots)
+    if how == CLOSE { v.last_close = n + 3 }
+}
 priv fn Page.op3<K>(mut v: Page<K>, op: u32, a: u32, b: u32, c: u32) { v.ops.push(op); v.ops.push(a); v.ops.push(b); v.ops.push(c) }
 
 /// Sizes for the host: instruction numbers, text bytes, components run, edits, components on the page, rows run.

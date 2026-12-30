@@ -39,7 +39,7 @@ export function compile(files) {
 }
 
 class Compiler {
-  constructor(files) { this.files = files; this.fields = []; this.fns = new Map(); this.changers = new Set(); this.components = new Map(); this.templates = []; this.events = new Set(); this.sites = 0; this.messages = []; this.css = ''; this.errors = []; this.parts = []; this.picks = new Set(); this.types = []; this.structs = new Set(); }
+  constructor(files) { this.files = files; this.fields = []; this.fns = new Map(); this.changers = new Set(); this.components = new Map(); this.templates = []; this.events = new Set(); this.sites = 0; this.messages = []; this.css = ''; this.errors = []; this.parts = []; this.picks = new Set(); this.types = []; this.structs = new Set(); this.names = []; }
   fail(file, at, message, fix) { throw new FlinchError(file, at, message, fix); }
   attempt(f) { try { return f(); } catch (e) { if (!(e instanceof FlinchError)) throw e; this.errors.push(e); } }
 
@@ -66,7 +66,7 @@ class Compiler {
     });
     if (this.errors.length) throw Object.assign(new Error('flinch'), { errors: this.errors });
     const glue = new Out().glue(this.shell(state), state?.file ?? main, state?.start ?? 0);
-    return { blood: [...out.map((o, i) => ({ name: this.files[i].name.replace(/\W+/g, '_') + '.blood', ...o.finish() })), { name: 'flinch_shell.blood', ...glue.finish() }], templates: this.templates, css: this.css, events: [...this.events], messages: this.messages };
+    return { blood: [...out.map((o, i) => ({ name: this.files[i].name.replace(/\W+/g, '_') + '.blood', ...o.finish() })), { name: 'flinch_shell.blood', ...glue.finish() }], templates: this.templates, names: this.names, css: this.css, events: [...this.events], messages: this.messages };
   }
 
   // ---- Plain Blood ------------------------------------------------------------------------
@@ -400,6 +400,9 @@ class Compiler {
     return slot;
   }
 
+  /** An attribute's place in the list that the host gets. */
+  nameOf(name) { const i = this.names.indexOf(name); return i < 0 ? this.names.push(name) - 1 : i; }
+
   /** [tag, attributes, children, [slot, attribute]..., [site, event]...]: numbers among the children are slots. */
   element(x, el, scope, t, svg) {
     const { file } = x, fixed = {}, slots = [], sites = [], children = [], late = [];
@@ -410,7 +413,7 @@ class Compiler {
       else if (a.name.startsWith('on')) sites.push([this.handler(x, a, scope), a.name.slice(2)]);
       else late.push(a);
     }
-    const set = (a) => { const slot = t.slots++, write = this.look(x, a, scope); slots.push([slot, a.name]); x.out.glue(`${V}.attr(${slot}, `, file, a.start); write(); x.out.glue(')\n', file, a.end); };
+    const set = (a) => { const slot = t.slots++, write = this.look(x, a, scope); slots.push([slot, a.name]); x.out.glue(`${V}.${a.name === 'class' ? 'class' : 'attr'}(${slot}, ${this.nameOf(a.name)}, `, file, a.start); write(); x.out.glue(')\n', file, a.end); };
     const after = el.tag === 'select' ? late.filter((a) => a.name === 'value') : [];
     for (const a of late) if (!after.includes(a)) set(a);
     for (const c of flat(el.children)) {

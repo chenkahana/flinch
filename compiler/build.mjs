@@ -46,7 +46,7 @@ export function build(dir, { release = false, test = false, checkOnly = false } 
   const wasm = path.join(dist, 'app.wasm');
   const made = run(['build', 'app.root', '--emit', 'cdylib', '--target', 'wasm32-unknown-unknown', '-o', wasm, ...(release ? ['--opt', 'z', '--lto', 'full'] : [])]);
   if (made.status !== 0) return { ok: false, errors: explain('', made.stdout + made.stderr, out.blood, say) };
-  const page = { templates: out.templates, css: out.css, events: out.events, messages: out.messages.map((m) => m.name) };
+  const page = { templates: out.templates, names: out.names, css: out.css, events: out.events, messages: out.messages.map((m) => m.name) };
   writeFileSync(path.join(dist, 'flinch.js'), readFileSync(path.join(HERE, 'host.js')));
   writeFileSync(path.join(dist, 'app.js'), `// Written by the Flinch compiler. \`mount(element)\` starts the app and returns { send, close }.
 import { start } from './flinch.js';
