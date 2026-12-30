@@ -1,6 +1,6 @@
 # How it works
 
-For programmers. The [README](../README.md) compares it with React and blood-web, and [Flinch in plain words](in-plain-words.md) explains the idea.
+For programmers. The [README](../README.md) compares it with React and blood-web, and [Flinch in plain words](in-plain-words.md) explains the idea without jargon.
 
 A component is a plain function that reads the data it shows. The core records every read, so a change re-runs only the components that read it. There is no copy of the page to compare.
 
@@ -77,6 +77,13 @@ This is the one speed decision that Flinch leaves to you. React needs more of th
 | blood-web's `slots` | Every update to the page, which rows are on it, and releasing each row's event handlers |
 
 blood-web's `View` runs the page's function twice for each event: once to find the handler and once to draw. `View.memo` skips the inside of a row whose revision is unchanged, but the walk still visits every row. That's why its clicks cost more as the page grows, and Flinch's don't. The two rival pages are in [`demos/review/rival`](../demos/review/rival).
+
+## What it costs
+
+- **Changing data has to live in the core's types.** An ordinary field or list isn't followed.
+- **The graph takes memory**, and it's built while the page opens.
+- **The type decides who runs.** If 1,000 rows read one plain `Value`, all 1,000 run when it changes.
+- **The unit of update is a component.** It re-runs as a whole, and the slots that come out the same are dropped.
 
 ## What the compiler refuses
 

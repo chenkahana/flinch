@@ -1,0 +1,4 @@
+# Code that others wrote, or that a script wrote, does not count toward the languages of this repo.
+demos/review/blood-web/** linguist-vendored
+demos/review/old-race/** linguist-vendored
+charts/*.svg linguist-generated

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 418" width="480" height="418" role="img" aria-label="A graph in three columns: state, components and page. Prices 2 to 6 each link to one row component, and each row to one element. Price 4 is written, from 1250 to 1350, and only its link, row 4 and its element are highlighted. The other rows are untouched." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="417" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<text x="20" y="36" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">One write, one component, one edit</text>
+<text x="20" y="65.35" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">The links were recorded while the page was drawn. A</text>
+<text x="20" y="85.6" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">write to price 4 follows only its own.</text>
+<text x="76" y="133.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle">state</text>
+<text x="238" y="133.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle">components</text>
+<text x="406" y="133.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle">page</text>
+<style>.run{stroke-dasharray:7 7;animation:run .9s linear infinite}@keyframes run{to{stroke-dashoffset:-14}}@media(prefers-reduced-motion:reduce){.run{animation:none}}</style>
+<path d="M136 164.85H180" stroke="#474747" stroke-width="1.5" fill="none"/>
+<path d="M296 164.85H348" stroke="#474747" stroke-width="1.5" fill="none"/>
+<rect x="20" y="145.85" width="112" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="184" y="145.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="352" y="145.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<text x="76" y="169.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">price[2]</text>
+<text x="238" y="169.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Row(2)</text>
+<text x="406" y="169.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1250</text>
+<path d="M136 216.85H180" stroke="#474747" stroke-width="1.5" fill="none"/>
+<path d="M296 216.85H348" stroke="#474747" stroke-width="1.5" fill="none"/>
+<rect x="20" y="197.85" width="112" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="184" y="197.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="352" y="197.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<text x="76" y="221.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">price[3]</text>
+<text x="238" y="221.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Row(3)</text>
+<text x="406" y="221.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1250</text>
+<path d="M136 268.85H172" stroke="#eb6263" stroke-width="3" fill="none" class="run"/>
+<path d="M171 262.85l9 6l-9 6z" fill="#eb6263"/>
+<path d="M296 268.85H340" stroke="#eb6263" stroke-width="3" fill="none" class="run"/>
+<path d="M339 262.85l9 6l-9 6z" fill="#eb6263"/>
+<rect x="20" y="249.85" width="112" height="38" rx="8" fill="#eb6263" stroke="#eb6263" stroke-width="2"/>
+<rect x="184" y="249.85" width="108" height="38" rx="8" fill="none" stroke="#eb6263" stroke-width="2"/>
+<rect x="352" y="249.85" width="108" height="38" rx="8" fill="none" stroke="#eb6263" stroke-width="2"/>
+<text x="76" y="273.85" font-size="14" fill="#ffffff" font-weight="700" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">price[4]</text>
+<text x="238" y="273.85" font-size="14" fill="#efefef" font-weight="700" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Row(4)</text>
+<text x="406" y="273.85" font-size="14" fill="#efefef" font-weight="700" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1350</text>
+<path d="M136 320.85H180" stroke="#474747" stroke-width="1.5" fill="none"/>
+<path d="M296 320.85H348" stroke="#474747" stroke-width="1.5" fill="none"/>
+<rect x="20" y="301.85" width="112" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="184" y="301.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="352" y="301.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<text x="76" y="325.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">price[5]</text>
+<text x="238" y="325.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Row(5)</text>
+<text x="406" y="325.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1250</text>
+<path d="M136 372.85H180" stroke="#474747" stroke-width="1.5" fill="none"/>
+<path d="M296 372.85H348" stroke="#474747" stroke-width="1.5" fill="none"/>
+<rect x="20" y="353.85" width="112" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="184" y="353.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<rect x="352" y="353.85" width="108" height="38" rx="8" fill="none" stroke="#474747" stroke-width="1"/>
+<text x="76" y="377.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">price[6]</text>
+<text x="238" y="377.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Row(6)</text>
+<text x="406" y="377.85" font-size="14" fill="#9c9c9c" font-weight="400" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1250</text>
+</svg>

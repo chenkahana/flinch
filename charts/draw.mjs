@@ -264,6 +264,29 @@ sheet('how-it-works', {
   y = arrow(box(y, 2, 'Who read that price?', ['Row 4, which shows it', 'The total at the top, which adds it up']));
   return box(y, 3, 'Only those two run again', ['99,999 other rows are left alone'], 'flinch');
 });
+sheet('graph', {
+  title: 'One write, one component, one edit', sub: `The links were recorded while the page was drawn. A write to price 4 follows only its own.`,
+  alt: `A graph in three columns: state, components and page. Prices 2 to 6 each link to one row component, and each row to one element. Price 4 is written, from 1250 to 1350, and only its link, row 4 and its element are highlighted. The other rows are untouched.`,
+}, ({ c, out, text, y }) => {
+  const cols = [PAD, 184, 352], w = [112, 108, 108], h = 38, gap = 14, top = y + 34;
+  ['state', 'components', 'page'].forEach((s, i) => text(cols[i] + w[i] / 2, top - 12, s, { size: 14, fill: c.soft, anchor: 'middle' }));
+  const mono = (x, yy, s, on) => out.push(`<text x="${x}" y="${yy}" font-size="14" fill="${on ? c.ink : c.soft}" font-weight="${on ? 700 : 400}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">${esc(s)}</text>`);
+  out.push('<style>.run{stroke-dasharray:7 7;animation:run .9s linear infinite}@keyframes run{to{stroke-dashoffset:-14}}@media(prefers-reduced-motion:reduce){.run{animation:none}}</style>');
+  for (let k = 0; k < 5; k++) {
+    const on = k === 2, yy = top + k * (h + gap), mid = yy + h / 2, line = on ? c.flinch : c.axis;
+    for (const [a, b] of [[cols[0] + w[0], cols[1]], [cols[1] + w[1], cols[2]]]) {
+      out.push(`<path d="M${a + 4} ${mid}H${b - (on ? 12 : 4)}" stroke="${line}" stroke-width="${on ? 3 : 1.5}" fill="none"${on ? ' class="run"' : ''}/>`);
+      if (on) out.push(`<path d="M${b - 13} ${mid - 6}l9 6l-9 6z" fill="${line}"/>`);
+    }
+    cols.forEach((x, i) => out.push(`<rect x="${x}" y="${yy}" width="${w[i]}" height="${h}" rx="8" fill="${on && i === 0 ? c.flinch : 'none'}" stroke="${line}" stroke-width="${on ? 2 : 1}"/>`));
+    if (on) out.push(`<text x="${cols[0] + w[0] / 2}" y="${mid + 5}" font-size="14" fill="${c.onMark}" font-weight="700" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">price[${k + 2}]</text>`);
+    else mono(cols[0] + w[0] / 2, mid + 5, `price[${k + 2}]`);
+    mono(cols[1] + w[1] / 2, mid + 5, `Row(${k + 2})`, on);
+    mono(cols[2] + w[2] / 2, mid + 5, on ? '1350' : '1250', on);
+  }
+  return top + 5 * (h + gap) - gap + 8;
+});
+
 sheet('three-ways', {
   title: 'One of 1,000 prices changes', sub: 'How each one finds the row to update. Each square stands for 25 rows, and the red one holds the row that changed.',
   note: `A drawing of the logic, not a measurement. React can also touch one row only, if each row has its own state or subscribes to a store.`,
