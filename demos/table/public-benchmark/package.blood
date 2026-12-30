@@ -1,0 +1,8 @@
+Package {
+    name: "table_bench"
+    src: "."
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["bw_call"] }
+    deps: [Dep { name: "web" }]
+}
