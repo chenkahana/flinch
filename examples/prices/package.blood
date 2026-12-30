@@ -1,0 +1,2 @@
+/// The smallest useful Flinch page: a list of prices. The README explains it.
+Package { name: "prices", version: "0.1.0", deps: [Dep { name: "live" }], caps: [], test_caps: [] }

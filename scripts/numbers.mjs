@@ -1,5 +1,5 @@
 // Every number that the charts, the tables and the README use, worked out from the raw results.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 const root = new URL('../demos/', import.meta.url);
 const text = (f) => readFileSync(new URL(f, root), 'utf8');
 const lines = (f) => text(f).trim().split('\n').map(JSON.parse);
@@ -54,7 +54,6 @@ export const review2 = {
 };
 
 /** Round 3: the same page against blood-web. Its opening times can't be compared with round 2's. */
-const PHONE4 = 'review/results/iphone-race4.json';
 export const review3 = {
   cloud: runs('review/results/race-3-cloud/node-all.jsonl', review),
   cloudVisible: runs('review/results/race-3-cloud/node-virtual.jsonl', review),
@@ -63,8 +62,8 @@ export const review3 = {
   growth: [[2862, 'size-quarter'], [6711, 'size-half'], [14894, 'node-all'], [59576, 'size-four']].map(([rows, f]) => ({ rows, ...runs(`review/results/race-3-cloud/${f}.jsonl`, review) })),
   download: JSON.parse(text('review/results/race-3-cloud/download.json')),
   phone: phoneRun('review/results/iphone-2026-12-30-race3.json', 3),
-  /** Race 4 is race 3 in a fair, random order. Filled in as soon as a phone run is saved under this name. */
-  phoneFairOrder: existsSync(new URL(PHONE4, root)) ? phoneRun(PHONE4, 4) : null,
+  /** Every row on the page, in a fair, random order. */
+  phoneAll: phoneRun('review/results/iphone-2026-12-30-race4.json', 4),
 };
 
 /** Code lines without blank ones and comments. */

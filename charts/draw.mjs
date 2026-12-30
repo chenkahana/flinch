@@ -264,4 +264,21 @@ sheet('how-it-works', {
   y = arrow(box(y, 2, 'Who read that price?', ['Row 4, which shows it', 'The total at the top, which adds it up']));
   return box(y, 3, 'Only those two run again', ['99,999 other rows are left alone'], 'flinch');
 });
+sheet('three-ways', {
+  title: 'One of 1,000 prices changes', sub: 'How each one finds the row to update. Each square stands for 25 rows, and the red one holds the row that changed.',
+  note: `A drawing of the logic, not a measurement. React can also touch one row only, if each row has its own state or subscribes to a store.`,
+  alt: `Five strips of squares, one for each way. React: every row runs again. React with memo: every row is compared, one runs. blood-web with View.memo: every row's revision is checked, one is described again. blood-web with slots: your code updates one row, and no other row is looked at. ${NAME}: one row runs, found through the list of who read the price, and no other row is looked at.`,
+}, ({ c, out, text, y }) => {
+  y = legend({ c, out, text }, y + 2, [['updated', 'flinch'], ['looked at, then skipped', 'other'], ['never looked at', 'grid']]) - 4;
+  for (const [name, what, all] of [
+    ['React', 'runs every row', 'flinch'], ['React with memo', `compares every row's props, runs 1`, 'other'],
+    ['blood-web, View.memo', 'checks every revision, runs 1', 'other'], ['blood-web, slots', 'your code goes to that row', 'grid'], [NAME, 'the price knows its reader', 'grid']]) {
+    y += 30;
+    text(PAD, y, name, { weight: 700 }); text(W - PAD, y, what, { size: 14, fill: c.soft, anchor: 'end' });
+    y += 9;
+    for (let k = 0; k < 40; k++) out.push(`<rect x="${PAD + (k % 20) * 22.1}" y="${y + Math.floor(k / 20) * 22}" width="19" height="19" rx="4" fill="${k === 4 ? c.flinch : c[all]}"/>`);
+    y += 44;
+  }
+  return y - 4;
+});
 if (process.argv[1]?.endsWith('draw.mjs')) console.log(`drew ${Object.keys(pictures).length} pictures, light and dark`);

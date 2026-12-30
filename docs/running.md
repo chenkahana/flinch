@@ -5,6 +5,7 @@
 | Folder | What's in it |
 |---|---|
 | `core/live` | The framework: the current core, and its tests |
+| `examples/prices` | The example from the README, with its test |
 | `demos/market` | Round 1, the price list. `blood` has the page and the first version of the core, `src` has the rivals |
 | `demos/review` | Round 2, the code review. `blood/review` has the page, `src` has the rivals, `data/diff.json` is the pull request |
 | `demos/review/rival`, `demos/review/blood-web` | The two pages built on blood-web, and Anomaly's browser code that they run on |
@@ -57,13 +58,15 @@ For the growth table, `node bench/sizes.mjs FOLDER` makes the smaller and larger
 
 ## Add a phone run
 
-Open `demos/review/page` on the phone, press **Run the race**, then **Copy results**. Save what it copied as `demos/review/results/iphone-race4.json` and run `npm run docs`. The empty table in [the results](results.md#race-4-the-same-race-in-a-fair-order) fills itself. The race on the page starts with a quarter of the review, and takes about three minutes.
+Open `demos/review/page` on the phone, press **Run the race**, then **Copy results**. Save what it copied in `demos/review/results`, name that file in `scripts/numbers.mjs` in place of the last run, and run `npm run docs`. The tables fill themselves. The race on the page starts with a quarter of the review, and takes about three minutes.
 
 If some steps look oddly slow, `cd demos/review` first:
 
     node bench/slow-draws.mjs FILE              # the run's steps in the order they happened, and which were slow
     node test/after-shown.mjs                   # what each version leaves to run after a change
     node --expose-gc bench/long.mjs blood       # 20,000 drags in a row: speed and memory
+    node bench/pairs.mjs FILE                   # the versions on the same line in the same round
+    node test/race-order.mjs                    # what each version changes, in the race's own order
 
 ## Charts and documents
 
