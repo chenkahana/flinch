@@ -1,6 +1,8 @@
 // The browser side of every Flinch app. It makes the elements, applies the instructions that the app
 // sends, and passes events back. An app never changes this file.
-const SET = 1, UNSET = 2, MAKE = 3, PUT = 4, DROP = 5, CLOSE = 6, CLEAR = 7, NONE = 0xffffffff;
+const WRITE = 1, ATTR = 2, UNSET = 3, MAKE = 4, PUT = 5, DROP = 6, CLOSE = 7, CLEAR = 8, NONE = 0xffffffff;
+// Written in a region's mark when nothing else is in its element.
+const ALL = 'all';
 const SVG = 'http://www.w3.org/2000/svg';
 // These say what an element shows now, so they are set on the element and not in its HTML.
 const LIVE = new Set(['value', 'checked', 'disabled', 'selected', 'open', 'muted']);
@@ -17,13 +19,13 @@ function setAttr(el, name, value) {
 /** Makes the element that copies are taken from, and notes the way to each slot and each event. */
 function readTemplate(document, json) {
   const t = { slots: [], sites: new Map(), focus: null };
-  const make = (n, path) => {
+  const make = (n, path, only) => {
     if (typeof n === 'string') return document.createTextNode(n);
-    if (typeof n === 'number') { t.slots[Math.abs(n)] = { path }; return n > 0 ? document.createTextNode('') : document.createComment(''); }
+    if (typeof n === 'number') { t.slots[Math.abs(n)] = { path }; return n > 0 ? document.createTextNode('') : document.createComment(only ? ALL : ''); }
     const [tag, fixed, children, slots = [], sites = []] = n;
     const el = tag.startsWith('svg:') ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
     for (const k in fixed) { if (k === 'autofocus') t.focus = path; else el.setAttribute(k, fixed[k]); }
-    children.forEach((c, i) => el.appendChild(make(c, [...path, i])));
+    children.forEach((c, i) => el.appendChild(make(c, [...path, i], children.length === 1)));
     for (const [slot, name] of slots) t.slots[slot] = { path, name };
     if (sites.length) t.sites.set(path.join(), Object.fromEntries(sites.map(([site, type]) => [type, site])));
     return el;
@@ -34,69 +36,74 @@ function readTemplate(document, json) {
 const walk = (n, path) => { for (const i of path) { n = n.firstChild; for (let k = i; k; k--) n = n.nextSibling; } return n; };
 
 /**
- * Starts an app in an element. `instance` is the running WebAssembly, `page` what the compiler wrote beside it.
+ * Starts an app in an element. `module` is the compiled WebAssembly, `page` what the compiler wrote beside it.
  * Returns `send(name, text)`, which runs `on name(text: str) { ... }`, and `close()`.
  */
-export function start(instance, page, container) {
+export async function start(module, page, container) {
   const document = container.ownerDocument;
-  const e = instance.exports;
+  // Where the app's instructions are: their place and how many, then the same for their texts.
+  let ready = null;
+  const e = (await WebAssembly.instantiate(module, { env: { flinch_follow(ops, n, text, bytes, ran, rows, edits, components) { ready = [ops, n, text, bytes]; count.ran += ran; count.rows += rows; count.edits += edits; count.components = components; } } })).exports;
   e.__wasm_call_ctors?.();
   const templates = page.templates.map((t) => readTemplate(document, t));
-  const nodes = [], names = [], decoder = new TextDecoder(), encoder = new TextEncoder();
-  let style = null;
-  if (page.css) { style = document.createElement('style'); style.textContent = page.css; (document.head ?? container).appendChild(style); }
-
+  // `nodes` has the node of each slot, and `kinds` the template of each copy, at its first slot.
+  const nodes = [], kinds = [], names = page.names, decoder = new TextDecoder(), encoder = new TextEncoder();
   const paint = (ops, text) => {
-    let at = 0, focus = null;
+    let at = 0, focus = null, last = [];
     for (let i = 0; i < ops.length;) {
       const op = ops[i], a = ops[i + 1];
-      if (op === SET) {
-        const s = text.slice(at, (at += ops[i + 2]));
-        if (names[a] === undefined) nodes[a].nodeValue = s; else setAttr(nodes[a], names[a], s);
-        i += 3;
-      } else if (op === UNSET) { setAttr(nodes[a], names[a], null); i += 2; }
-      else if (op === MAKE) {
-        const t = templates[ops[i + 2]], root = t.root.cloneNode(true);
-        root.flinch = { first: a, t };
-        nodes[a] = root;
-        for (let s = 1; s < t.slots.length; s++) { nodes[a + s] = walk(root, t.slots[s].path); names[a + s] = t.slots[s].name; }
+      if (op === WRITE) { nodes[a].nodeValue = text.slice(at, (at += ops[i + 2])); i += 3; }
+      else if (op === ATTR || op === UNSET) {
+        const el = nodes[a], name = names[ops[i + 2]], value = op === ATTR ? text.slice(at, (at += ops[i + 3])) : null;
+        // A select can only show a value once its options are there.
+        if (name === 'value' && el.localName === 'select') last.push(() => setAttr(el, name, value)); else setAttr(el, name, value);
+        i += op === ATTR ? 4 : 3;
+      } else if (op === MAKE) {
+        const t = kinds[a] = templates[ops[i + 2]], root = nodes[a] = t.root.cloneNode(true);
+        root.flinch = a + 1;
+        for (let s = 1; s < t.slots.length; s++) nodes[a + s] = walk(root, t.slots[s].path);
         if (t.focus) focus = walk(root, t.focus);
         i += 3;
       } else if (op === PUT) {
-        const region = ops[i + 2], next = ops[i + 3];
-        if (region === NONE) container.appendChild(nodes[a]);
-        else nodes[region].parentNode.insertBefore(nodes[a], next === NONE ? nodes[region] : nodes[next]);
-        i += 4;
+        const next = ops[i + 3], end = i + 4 + a, before = ops[i + 2] === NONE ? null : nodes[next === NONE ? ops[i + 2] : next], parent = before ? before.parentNode : container;
+        for (i += 4; i < end; i++) parent.insertBefore(nodes[ops[i]], before);
       } else if (op === DROP || op === CLOSE) {
         if (op === DROP) nodes[a].remove();
-        nodes.fill(undefined, a, a + ops[i + 2]); names.fill(undefined, a, a + ops[i + 2]);
+        nodes.fill(undefined, a, a + ops[i + 2]);
         i += 3;
       } else if (op === CLEAR) { clear(nodes[a]); i += 2; }
-      else throw new Error(`Flinch: unknown instruction ${op}. The app and flinch.js come from different versions; build again.`);
+      else throw new Error(`Flinch: unknown instruction ${op}. app.js and app.wasm come from different builds; build again.`);
     }
+    for (const f of last) f();
     focus?.focus({ preventScroll: true });
   };
   // A region's nodes stand right before its mark, and nothing else there is a copy of a template.
-  const clear = (mark) => { for (let n = mark.previousSibling; n?.flinch; n = mark.previousSibling) n.remove(); };
-
-  const sizes = e.blood_alloc(24, 16) >>> 0;
-  let ops = 0, opsCap = 0, text = 0, textCap = 0;
-  const count = { ran: 0, rows: 0, edits: 0, components: 0 };
-  const settle = () => {
-    e.flinch_pending(app, sizes, 6);
-    const [nOps, nText, ran, edits, components, rows] = new Uint32Array(e.memory.buffer, sizes, 6);
-    count.ran += ran; count.rows += rows; count.edits += edits; count.components = components;
-    if (nOps > opsCap) { if (ops) e.blood_free(ops, opsCap * 4); opsCap = nOps * 2; ops = e.blood_alloc(opsCap * 4, 16) >>> 0; }
-    if (nText > textCap) { if (text) e.blood_free(text, textCap); textCap = nText * 2; text = e.blood_alloc(textCap, 16) >>> 0; }
-    e.flinch_take(app, ops, nOps, text, nText);
-    if (nOps) paint(new Uint32Array(e.memory.buffer, ops, nOps), nText ? decoder.decode(new Uint8Array(e.memory.buffer, text, nText)) : '');
+  const clear = (mark) => {
+    // When the region is all there is in its element, the browser can empty it in one step.
+    if (mark.data === ALL) { const parent = mark.parentNode; parent.textContent = ''; parent.appendChild(mark); return; }
+    for (let n = mark.previousSibling; n?.flinch; n = mark.previousSibling) n.remove();
   };
+
+  const count = { ran: 0, rows: 0, edits: 0, components: 0 };
+  // The browser can send events while the page is painted, such as `blur` when a field goes. They wait.
+  let painting = false;
+  const waiting = [];
+  const settle = () => {
+    const [ops, n, text, bytes] = ready.map((x) => x >>> 0);
+    if (n) { painting = true; try { paint(new Uint32Array(e.memory.buffer, ops, n), bytes ? decoder.decode(new Uint8Array(e.memory.buffer, text, bytes)) : ''); } finally { painting = false; } }
+    while (waiting.length) waiting.shift()();
+  };
+  const run = (call) => { if (painting) waiting.push(() => run(call)); else { call(); settle(); } };
   /** Hands texts over to the app for one call. */
   const lend = (texts, call) => {
     const lent = texts.map((t) => { const b = encoder.encode(t); if (!b.length) return [0, 0]; const at = e.blood_alloc(b.length, 16) >>> 0; new Uint8Array(e.memory.buffer, at, b.length).set(b); return [at, b.length]; });
     try { call(...lent.flat()); } finally { for (const [at, n] of lent) if (n) e.blood_free(at, n); }
   };
 
+  // The first page may stand here already, as plain HTML from the build.
+  container.textContent = '';
+  let style = null;
+  if (page.css) { style = document.createElement('style'); style.textContent = page.css; (document.head ?? container).appendChild(style); }
   const app = e.flinch_new();
   settle();
 
@@ -108,7 +115,7 @@ export function start(instance, page, container) {
       const path = []; let r = n;
       while (r && !r.flinch) { let i = 0; for (let s = r.previousSibling; s; s = s.previousSibling) if (!s.flinch) i++; path.unshift(i); r = r.parentNode; }
       if (!r) return;
-      site = r.flinch.t.sites.get(path.join())?.[type] ?? 0; first = r.flinch.first; on = n;
+      first = r.flinch - 1; site = kinds[first].sites.get(path.join())?.[type] ?? 0; on = n;
       if (STILL.has(type)) break;
     }
     // What the browser changed by itself has to be put back if the state says otherwise.
@@ -116,15 +123,15 @@ export function start(instance, page, container) {
     const ticks = target.type === 'checkbox' || target.type === 'radio';
     if (type === (ticks || target.tagName === 'SELECT' ? 'change' : 'input')) {
       let r = target; while (r && !r.flinch) r = r.parentNode;
-      if (r) for (let s = 1; s < r.flinch.t.slots.length; s++) if (nodes[r.flinch.first + s] === target && names[r.flinch.first + s] === (ticks ? 'checked' : 'value')) touched = r.flinch.first + s + 1;
+      if (r) kinds[r.flinch - 1].slots.forEach(({ name }, s) => { if (name === (ticks ? 'checked' : 'value') && nodes[r.flinch - 1 + s] === target) touched = r.flinch + s; });
     }
     if (type === 'submit') event.preventDefault();
     if (!site && !touched) return;
     if (site && (type === 'drop' || type === 'dragover' || type === 'contextmenu')) event.preventDefault();
     const from = 'value' in on && on.tagName !== 'BUTTON' && on.tagName !== 'LI' ? on : target;
     const flags = (from.checked ? 1 : 0) | (event.shiftKey ? 2 : 0) | (event.ctrlKey ? 4 : 0) | (event.altKey ? 8 : 0) | (event.metaKey ? 16 : 0);
-    lend([String(from.value ?? ''), event.key ?? ''], (v, nv, k, nk) => e.flinch_event(app, first, site, touched, v, nv, k, nk, flags));
-    settle();
+    const value = String(from.value ?? ''), key = event.key ?? '';
+    run(() => lend([value, key], (v, nv, k, nk) => e.flinch_event(app, first, site, touched, v, nv, k, nk, flags)));
   };
   const types = new Set([...page.events, 'input', 'change', 'submit']);
   for (const t of types) container.addEventListener(t, heard, STILL.has(t));
@@ -135,14 +142,12 @@ export function start(instance, page, container) {
     send(name, words = '') {
       const which = page.messages.indexOf(name);
       if (which < 0) throw new Error(`Flinch: this app has no \`on ${name}\`. It has: ${page.messages.join(', ') || 'none'}.`);
-      lend([String(words)], (at, n) => e.flinch_tell(app, which, at, n));
-      settle();
+      run(() => lend([String(words)], (at, n) => e.flinch_tell(app, which, at, n)));
     },
     close() {
       for (const t of types) container.removeEventListener(t, heard, STILL.has(t));
       container.textContent = ''; style?.remove();
-      e.flinch_free(app); e.blood_free(sizes, 24);
-      if (ops) e.blood_free(ops, opsCap * 4); if (text) e.blood_free(text, textCap);
+      e.flinch_free(app);
     },
   };
 }
