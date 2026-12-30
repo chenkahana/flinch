@@ -1,0 +1,10 @@
+/// The public js-framework-benchmark's page: a table of rows that a reader creates, changes and clears.
+Package {
+    name: "table"
+    version: "0.1.0"
+    entry: "table.root"
+    deps: [Dep { name: "live" }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["table_*"] }
+}

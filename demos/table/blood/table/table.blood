@@ -1,0 +1,101 @@
+/// The page that the public js-framework-benchmark asks every framework to build.
+namespace table
+
+@derive(Copy, Eq, Hash, Show)
+pub enum Piece { Page, Row(live.Key) }
+
+pub struct Table { rows: live.Items<str>, random: u32 }
+
+// ---- What the page shows ------------------------------------------------------------------
+
+pub fn draw(t: Table, piece: Piece, mut v: live.View<Piece>) {
+    match piece {
+        .Page => {
+            let n = t.rows.len(mut v)
+            v.list(1, n, { i => .Row(t.rows.key(i)) })
+        }
+        .Row(key) => {
+            v.class(0, if t.rows.is_chosen(key, mut v) { 1 } else { 0 })
+            v.text(1, "${key.id}")
+            t.rows.with(key, mut v, |label: str, mut v: live.View<Piece>| { v.text(2, label) })
+        }
+    }
+}
+
+impl live.Kind for Piece {
+    fn template(k: Piece) -> live.Template {
+        match k { .Page => .{ id: 0, fields: 2 }, .Row(_) => .{ id: 1, fields: 3 } }
+    }
+}
+
+// ---- What a reader can do -----------------------------------------------------------------
+
+/// The numbers are the ones in the host's templates.
+@derive(Copy, Eq)
+pub enum Act { Run, RunLots, Add, Update, Clear, Swap, Select, Remove }
+
+pub const ACTS: [Act; 8] = [.Run, .RunLots, .Add, .Update, .Clear, .Swap, .Select, .Remove]
+
+pub fn on(mut t: Table, act: Act, piece: Piece, mut g: live.Graph) {
+    match (act, piece) {
+        (.Run, _) => { t.rows.clear(mut g); t.add(1000, mut g) }
+        (.RunLots, _) => { t.rows.clear(mut g); t.add(10000, mut g) }
+        (.Add, _) => t.add(1000, mut g)
+        (.Update, _) => {
+            let i: u64 = 0
+            while i < t.rows.count(g) {
+                t.rows.change(i, |mut label: str| { label.push(" !!!") }, mut g)
+                i += 10
+            }
+        }
+        (.Clear, _) => t.rows.clear(mut g)
+        (.Swap, _) => if t.rows.count(g) > 998 { t.rows.swap(1, 998, mut g) }
+        (.Select, .Row(key)) => t.rows.choose(.Some(key), mut g)
+        (.Remove, .Row(key)) => t.rows.remove(key, mut g)
+        _ => {}
+    }
+}
+
+const ADJECTIVES: [str; 25] = ["pretty", "large", "big", "small", "tall", "short", "long", "handsome", "plain", "quaint", "clean", "elegant", "easy", "angry", "crazy", "helpful", "mushy", "odd", "unsightly", "adorable", "important", "inexpensive", "cheap", "expensive", "fancy"]
+const COLOURS: [str; 11] = ["red", "yellow", "blue", "green", "pink", "brown", "purple", "brown", "white", "black", "orange"]
+const NOUNS: [str; 13] = ["table", "chair", "house", "bbq", "desk", "car", "pony", "cookie", "sandwich", "burger", "pizza", "mouse", "keyboard"]
+
+fn Table.add(mut t: Table, n: u64, mut g: live.Graph) {
+    for _ in 0..n {
+        let label = "${ADJECTIVES[t.pick(25)]} ${COLOURS[t.pick(11)]} ${NOUNS[t.pick(13)]}"
+        t.rows.push(move label, mut g)
+    }
+}
+
+/// xorshift, because the page has no `Math.random` of its own.
+fn Table.pick(mut t: Table, n: u64) -> u64 {
+    let x = t.random
+    x = x ^ (x << 13)
+    x = x ^ (x >> 17)
+    x = x ^ (x << 5)
+    t.random = x
+    x.to_u64() % n
+}
+
+// ---- Tying it together --------------------------------------------------------------------
+
+pub struct App { view: live.View<Piece>, table: Table }
+
+pub fn App.new(seed: u32) -> App {
+    let view = live.View.new<Piece>()
+    let table = Table { rows: live.Items.new<str>(mut view.graph), random: seed | 1 }
+    view.open(.Page)
+    let app = App { view: move view, table: move table }
+    app.flush()
+    app
+}
+
+pub fn App.flush(mut a: App) {
+    a.view.flush(mut a.table, |mut _t: Table, move _p: Piece, mut _v: live.View<Piece>| {},
+        |t: Table, move p: Piece, mut v: live.View<Piece>| { draw(t, p, mut v) })
+}
+
+pub fn App.act(mut a: App, act: Act, piece: Piece) {
+    on(mut a.table, act, piece, mut a.view.graph)
+    a.flush()
+}
