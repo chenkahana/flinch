@@ -267,6 +267,8 @@ component Line(expense: Expense) {
 }
 ```
 
+State that only one component needs goes in the component: `own { open: bool = false }` on its first line, then `own.open`. It's `useState`, except that a change runs only what read that field.
+
 It's made for an AI to get right early, and for you to read. AIs with nothing but [the one-page guide](GUIDE.md) got four of six small apps right on the first try, and the other two on the second. With React it was four of four on the first. [How that was tested, and what's missing](docs/ai.md).
 
 With Blood 0.0.26 installed:
@@ -288,7 +290,7 @@ python3 -m http.server -d demos/review/page
 
 Open http://localhost:8000 and race all five versions in your own browser. To work on the core, install Blood 0.0.26 and run `npm run blood`.
 
-**Not built yet:** server rendering, routing, data loading, animation, and state that belongs to one component.
+**Not built yet:** server rendering, routing, data loading, and animation.
 
 ## Docs
 

@@ -1,6 +1,6 @@
 # Writing a Flinch app
 
-An app is `src/*.flinch`: one `state`, components with their HTML inside, and plain [Blood](https://github.com/anomalyco/blood) for the rest. All files see each other, so there are no imports. This page is all you need.
+An app is `src/*.flinch`: one `state` that everything shares, components with their HTML inside and state of their own, and plain [Blood](https://github.com/anomalyco/blood) for the rest. All files see each other, so there are no imports. This page is all you need.
 
 ```flinch
 struct Expense { id: u32, what: str, cents: i64, paid: bool }
@@ -52,12 +52,18 @@ component App() {
 }
 
 component Line(expense: Expense) {
+    own { sure: bool = false }
     <li class={if expense.paid { "paid" } else { "" }}>
         <input type="checkbox" checked={expense.paid} onchange={
             for e in mut state.expenses { if e.id == expense.id { e.paid = event.checked } }
         } />
         {expense.what}: {money(expense.cents)}
-        <button onclick={state.expenses.retain { e => e.id != expense.id }}>Delete</button>
+        {if own.sure {
+            <button onclick={state.expenses.retain { e => e.id != expense.id }}>Really delete</button>
+            <button onclick={own.sure = false}>Keep</button>
+        } else {
+            <button onclick={own.sure = true}>Delete</button>
+        }}
     </li>
 }
 
@@ -68,19 +74,24 @@ style {
 
 ## The rules
 
-1. **All state is in `state { name: Type = first value }`.** A first value can call a function, such as `= first_rows()`. Read it anywhere as `state.name`. A component has no state of its own: for what is being edited, keep `editing: Option<u32> = .None` in `state`.
-2. **Components only show. Events change.** After an event, the page follows by itself. There is nothing to subscribe, memoize or refresh.
-3. **A component** is `component Name(value: Type) { let ... <one element>...</one element> }`. `App` is the whole page. Use one as `<Name value={...} />`, always with `/>` and all its values. It can use itself, for a tree; keep the tree's items in one flat list, each with its parent's id.
-4. **`{...}` holds Blood code**, in text and in attributes: `{state.count}`, `class={"row ${kind}"}`. A plain `class="row"` is fixed text.
-5. **`if`, `for` and `match` go in `{...}`**, and their bodies hold elements, more `if`/`for`/`match`, `let` lines, or a value to show as text: `{match state.tab { .Home => <Home />, .Item(id) => <Item id={id} /> }}`.
-6. **Everything repeated over a list needs `key={...}`** on its outer element: something unique that stays the same, such as an id. Over a range (`for i in 0..5`) it may be left out. Loop over the list in the state itself, with an `if` inside to leave some out: then a change to one item runs only that item's row. A sorted or filtered copy works too, but each of its rows is compared.
-7. **An event is written directly, not as a function**: `onclick={state.open = !state.open}`. It runs only when the event happens, and can be several lines, with `if` and `let`. It can use everything around it, such as a loop's `e` or the component's values. **Those are copies: to change an item, change it in `state`**, as `Line` does above.
-8. **Only the closest element with code for the event runs it.** A button in a clickable row doesn't also click the row, so there's no stopPropagation. `onsubmit` never reloads the page.
-9. **`event` has** `value`, `checked`, `key` (`"Enter"`, `"Escape"`), `shift`, `ctrl`, `alt` and `meta`. Events are all lower case: `onclick`, `ondblclick`, `oninput` (typing), `onchange` (checkbox, radio, select), `onsubmit`, `onkeydown`, `onblur`, and so on.
-10. **An input shows the state**: `value={state.x} oninput={state.x = event.value}`, or `checked={...} onchange={...}`. For Enter, put the input in a `<form onsubmit={...}>`, or write `onkeydown={if event.key == "Enter" { save(mut state) }}`.
-11. **Any attribute takes a text, a number, or `true` and `false`**, which put it there or take it away: `data-id={row.id}`, `disabled={count == 0}`. `autofocus` puts the cursor in an element when it appears.
-12. **A function that changes state** takes `mut state: State` and is called with `mut`: `add(mut state)`. One that only reads takes `state: State`: `total(state)`.
-13. **News from JavaScript** (a fetch, a timer, storage) arrives as text: write `on prices(text: str) { ... }`, and call `app.send("prices", text)` on what `mount` returns in `index.html`.
+1. **What the app knows is in `state { name: Type = first value }`.** A first value can call a function, such as `= first_rows()`. Read it anywhere as `state.name`.
+2. **What only one component needs is in its `own { name: Type = first value }`**, on the component's first line: whether it's open, what has been typed so far. Every copy of the component on the page has its own. Read `own.name`, and change it in an event.
+   - A first value can use the component's values, as in `own { draft: str = task.name }`. It's worked out once, when the copy appears, and doesn't follow the value later.
+   - It belongs to the copy's `key`: it moves with it, and starts again when the copy has been off the page or gets another `key`.
+   - No other component can use it. Pass it to a child as a value. If a child has to change it, put it in `state`.
+   - A function gets the fields it needs: `rename(mut state, task.id, own.draft)`, or `add_tag(mut own.tags)` to change one.
+3. **Components only show. Events change.** After an event, the page follows by itself. There is nothing to subscribe, memoize or refresh.
+4. **A component** is `component Name(value: Type) { let ... <one element>...</one element> }`. `App` is the whole page. Use one as `<Name value={...} />`, always with `/>` and all its values. It can use itself, for a tree; keep the tree's items in one flat list, each with its parent's id.
+5. **`{...}` holds Blood code**, in text and in attributes: `{state.count}`, `class={"row ${kind}"}`. A plain `class="row"` is fixed text.
+6. **`if`, `for` and `match` go in `{...}`**, and their bodies hold elements, more `if`/`for`/`match`, `let` lines, or a value to show as text: `{match state.tab { .Home => <Home />, .Item(id) => <Item id={id} /> }}`.
+7. **Everything repeated over a list needs `key={...}`** on its outer element: something unique that stays the same, such as an id. Over a range (`for i in 0..5`) it may be left out. Loop over the list in the state itself, with an `if` inside to leave some out: then a change to one item runs only that item's row. A sorted or filtered copy works too, but each of its rows is compared.
+8. **An event is written directly, not as a function**: `onclick={state.open = !state.open}`. It runs only when the event happens, and can be several lines, with `if` and `let`. It can use everything around it, such as a loop's `e` or the component's values. **Those are copies: to change an item, change it in `state`**, as `Line` does above. Only `state` and `own` can be changed.
+9. **Only the closest element with code for the event runs it.** A button in a clickable row doesn't also click the row, so there's no stopPropagation. `onsubmit` never reloads the page.
+10. **`event` has** `value`, `checked`, `key` (`"Enter"`, `"Escape"`), `shift`, `ctrl`, `alt` and `meta`. Events are all lower case: `onclick`, `ondblclick`, `oninput` (typing), `onchange` (checkbox, radio, select), `onsubmit`, `onkeydown`, `onblur`, and so on.
+11. **An input shows the state**: `value={own.x} oninput={own.x = event.value}`, the same with `state.x`, or `checked={...} onchange={...}`. For Enter, put the input in a `<form onsubmit={...}>`, or write `onkeydown={if event.key == "Enter" { save(mut state) }}`.
+12. **Any attribute takes a text, a number, or `true` and `false`**, which put it there or take it away: `data-id={row.id}`, `disabled={count == 0}`. `autofocus` puts the cursor in an element when it appears.
+13. **A function that changes state** takes `mut state: State` and is called with `mut`: `add(mut state)`. One that only reads takes `state: State`: `total(state)`.
+14. **News from JavaScript** (a fetch, a timer, storage) arrives as text: write `on prices(text: str) { ... }`, and call `app.send("prices", text)` on what `mount` returns in `index.html`.
 
 ## The Blood you need
 

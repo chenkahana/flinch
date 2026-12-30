@@ -247,3 +247,79 @@ test "random changes always match a page drawn from scratch" (seed: u64, mut ran
     // Only the root's one read and the worked-out value's one read are left.
     assert p.v.graph.link_count() == 2
 }
+
+// ---- State that belongs to one component
+
+@derive(Copy, Eq)
+enum Part { All, Box(u32) }
+
+impl live.Component for Part {
+    fn shape(_k: Part) -> live.Shape { .{ template: 0, slots: 3 } }
+    fn owns() -> bool { true }
+}
+
+struct Boxes { ids: Vec<u32>, ran: Vec<u32>, owns: live.Owners<u32> }
+
+fn draw_part(mut b: Boxes, p: Part, mut v: live.Page<Part>) {
+    match p {
+        .All => { v.reads(0); v.begin(1); for id in b.ids { v.show(id.to_u64(), .Box(id)) }; v.end() }
+        .Box(id) => {
+            // Two fields: the first is shown, the second isn't.
+            let place = b.owns.place(mut v, 2)
+            if b.owns.values[place] is .None { b.owns.values[place] = .Some(id * 100) }
+            b.ran.push(id)
+            v.reads_own(b.owns.at(place))
+            v.text(1, b.owns.values[place] ?? 0)
+        }
+    }
+}
+fn show_boxes(mut b: Boxes, mut v: live.Page<Part>, ids: [u32]) -> Vec<u32> {
+    b.ids = ids.to_vec()
+    b.ran.clear()
+    let c = live.Changes.new()
+    c.all(0)
+    v.follow(mut c)
+    run_boxes(mut b, mut v)
+}
+fn run_boxes(mut b: Boxes, mut v: live.Page<Part>) -> Vec<u32> {
+    v.flush(mut b, |mut b: Boxes, p: Part, mut v: live.Page<Part>| { draw_part(mut b, p, mut v) }, |_b: Boxes, _p: Part, _code: u32, _turn: u32, mut _v: live.Page<Part>| {})
+    b.owns.sweep(mut v)
+    b.ran.clone()
+}
+/// What each box keeps, by the slots that the page gave it.
+fn kept(b: Boxes) -> Vec<Option<u32>> { b.owns.values.clone() }
+
+test "a component's own state stays with its key, and goes with the component" {
+    let v = live.Page.new<Part>(1)
+    v.open(.All)
+    let b = Boxes { ids: [], ran: [], owns: live.Owners.new<u32>() }
+    let empty = show_boxes(mut b, mut v, []).len() + v.graph.link_count()
+    assert show_boxes(mut b, mut v, [1, 2, 3]) == [1, 2, 3]
+    assert kept(b) == [.Some(100), .Some(200), .Some(300)]
+
+    // A field that's shown runs its own box. One that isn't runs nothing.
+    let changed: Vec<u32> = [0]
+    b.ran.clear()
+    b.owns.values[1] = .Some(7)
+    b.owns.follow(1, mut changed, mut v)
+    assert run_boxes(mut b, mut v) == [2]
+    b.ran.clear()
+    changed.push(1)
+    b.owns.follow(1, mut changed, mut v)
+    assert run_boxes(mut b, mut v).is_empty()
+
+    // Another order runs nothing and moves nothing here. A box that leaves lets go of its value.
+    assert show_boxes(mut b, mut v, [3, 2, 1]).is_empty()
+    assert kept(b) == [.Some(100), .Some(7), .Some(300)]
+    assert show_boxes(mut b, mut v, [3, 1]).is_empty()
+    assert kept(b) == [.Some(100), .None, .Some(300)]
+
+    // The next one gets its place, and not its value. So does one that comes while others go.
+    assert show_boxes(mut b, mut v, [2, 3, 1]) == [2]
+    assert kept(b) == [.Some(100), .Some(200), .Some(300)]
+    assert show_boxes(mut b, mut v, [4, 5, 6]) == [4, 5, 6]
+    assert b.owns.values.len() == 3
+    assert show_boxes(mut b, mut v, []).is_empty()
+    assert kept(b) == [.None, .None, .None]
+    assert v.graph.link_count() == empty
+}
