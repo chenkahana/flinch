@@ -172,4 +172,8 @@ To change the Blood code, install Blood 0.0.26 and run `npm run blood`. [Running
 - [How it works](docs/how-it-works.md): the core, what the compiler refuses, and the rough edges
 - [All the results](docs/results.md): every table and how far to trust it
 
-The test data is React's own code, and the blood-web pages run on Anomaly's code. Both are under the MIT licence, with their notices in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+## Licence
+
+Flinch's own code is under the [MIT licence](LICENSE).
+
+Some parts of this repo were made by others and keep their own licences and notices. The test data is React's code, some demo files bundle React and TanStack Virtual, and the blood-web pages run on Anomaly's code. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them all.

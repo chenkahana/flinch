@@ -2,6 +2,7 @@
   "name": "flinch",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "A UI framework idea in Blood: when something changes, only what read it moves.",
   "type": "module",
   "scripts": {

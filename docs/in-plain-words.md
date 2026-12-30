@@ -339,4 +339,4 @@ We aren't the first. We've raced against blood-web, and **we haven't measured th
 - [All the results](results.md): every table, how it was measured and how far to trust it.
 - [Running it](running.md): building, testing and racing it yourself, and what's in each folder.
 
-The review used as test data is React's own code, and the blood-web pages run on Anomaly's code, both under the MIT licence. Their notices are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+The review used as test data is React's own code, and the blood-web pages run on Anomaly's code, both under the MIT licence. Flinch's own code is MIT too. The notices are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
