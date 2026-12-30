@@ -1,0 +1,44 @@
+name: benchmark
+
+# The public js-framework-benchmark in the Chrome of GitHub's machines. Several machines each run
+# every framework, so the summary compares frameworks only within a machine.
+on:
+  workflow_dispatch:
+    inputs:
+      before: { description: Compare with the Flinch of this commit or branch, default: main }
+      only: { description: 'Rivals, separated by commas. Empty for all', default: '' }
+      rounds: { description: Rounds on each machine, default: '3' }
+  push:
+    branches: ['bench/**']
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
+    env:
+      BLOOD_VERSION: 0.0.26
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Install Blood
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "$BLOOD_VERSION"
+          sudo apt-get update && sudo apt-get install -y clang lld
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: |
+          [ -f .benchrc ] && . ./.benchrc
+          node demos/table/public-benchmark/run.mjs --chrome "$(command -v google-chrome)" --before "${{ inputs.before || 'origin/main' }}" --rounds "${{ inputs.rounds || '3' }}" ${{ inputs.only && format('--only {0}', inputs.only) }} $BENCH_ARGS --out results.json
+      - if: always()
+        run: echo "RESULTS $(gzip -c results.json | base64 -w0)"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'results-${{ matrix.machine }}', path: results.json }

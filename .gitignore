@@ -10,3 +10,4 @@ examples/*/dist/
 compiler/test/*/dist/
 node_modules
 demos/ai/flinch/*/dist/
+.benchmark/
