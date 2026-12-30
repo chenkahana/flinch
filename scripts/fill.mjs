@@ -31,7 +31,7 @@ function fivePhone(p) {
 }
 
 const tables = {
-  'public-benchmark': publicBenchmark(table),
+  'public-benchmark': publicBenchmark(),
   'prices-cloud': priceTable(prices.cloud, ['one', 'hundred', 'thousand', 'scroll', 'first', 'memory']),
   'prices-safari-engine': priceTable(prices.cloudSafariEngine, ['one', 'hundred', 'thousand', 'scroll', 'first']),
   'prices-all-rows': priceTable(prices.cloudAllRows, ['one', 'hundred', 'thousand', 'first', 'memory']),
