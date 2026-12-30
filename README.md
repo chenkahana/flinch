@@ -37,12 +37,16 @@ In React, setting state re-renders the component that owns it and, by default, e
 
 Flinch doesn't search. It keeps a graph of which component read which value, so a write already knows where to go.
 
+<div align="center">
+
 <!-- chart:graph -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/graph-dark.svg">
   <img src="charts/graph-light.svg" width="560" alt="A graph in three columns: state, components and page. Prices 2 to 6 each link to one row component, and each row to one element. Price 4 is written, from 1250 to 1350, and only its link, row 4 and its element are highlighted. The other rows are untouched.">
 </picture>
 <!-- end -->
+
+</div>
 
 A list of prices, complete:
 
@@ -63,13 +67,13 @@ pub fn reprice(mut s: Shop, i: u64, price: i64, mut g: live.Graph) {
 }
 ```
 
-[`examples/prices`](examples/prices/prices.blood) has the source and [the tests](examples/prices/prices_tests.blood) behind every claim about it on this page.
+[`examples/prices`](examples/prices/prices.blood) has the source, with [tests](examples/prices/prices_tests.blood) that count which components run.
 
 ## How it works
 
 ### 1. Reading is subscribing
 
-`price.at(i, mut v)` returns the value and links it to the component that is running. This is the whole read path:
+`price.at(i, mut v)` returns the value and links it to the component that is running. This is the whole read path, with the type bounds left out:
 
 ```rust
 pub fn Column.at(c: Column<T>, i: u64, mut v: View<K>) -> T {
@@ -148,12 +152,16 @@ Clicks on a phone take about the same time in every version, because redrawing t
 
 One price of 1,000 changes. [blood-web](https://github.com/anomalyco/blood-web) is the web framework from the makers of Blood.
 
+<div align="center">
+
 <!-- chart:three-ways -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/three-ways-dark.svg">
   <img src="charts/three-ways-light.svg" width="560" alt="Five strips of squares, one for each way. React: every row runs again. React with memo: every row is compared, one runs. blood-web with View.memo: every row's revision is checked, one is described again. blood-web with slots: your code updates one row, and no other row is looked at. Flinch: one row runs, found through the list of who read the price, and no other row is looked at.">
 </picture>
 <!-- end -->
+
+</div>
 
 | | How it finds the row | What you maintain |
 |---|---|---|
