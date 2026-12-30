@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 export const entries = [
   ['flinch-v0.0.0-keyed', 'Flinch'],
+  ['svelte-v5.42.1-keyed', 'Svelte'],
+  ['vue-v3.5.39-keyed', 'Vue'],
   ['react-hooks-v19.2.0-keyed', 'React'],
   ['blood-web-v7455e0e-keyed', 'blood-web'],
   ['vanillajs-keyed', 'Vanilla JS'],
@@ -42,10 +44,10 @@ const best = rows.map(([id]) => Math.min(...cells(id)));
 const sum = weights.reduce((a,b) => a+b);
 const scores = entries.map(([key]) => Math.exp(rows.reduce((s,[id],i) => s + weights[i]*Math.log(value(key,id)/best[i]),0)/sum));
 function compare(vals, digits) {
-  const winner = Math.min(...vals.slice(0, 3));
+  const winner = Math.min(...vals.slice(0, -1)); // the last one is plain JavaScript, for reference
   return vals.map((value, i) => ({
     number: value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
-    best: i < 3 && value === winner,
+    best: i < vals.length - 1 && value === winner,
   }));
 }
 const sections = () => [
@@ -83,7 +85,7 @@ const themes = {
 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export function publicBenchmarkSvg(mode) {
-  const c = themes[mode], W = 800, widths = [256, 136, 136, 136, 136], H = 570, rowH = 36;
+  const c = themes[mode], W = 800, widths = [218, ...entries.map(() => 97)], H = 570, rowH = 36;
   if (!c) throw new Error('Unknown benchmark theme');
   const X = widths.map((_, i) => widths.slice(0, i).reduce((a,b) => a+b, 0));
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="title" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">\n<title id="title">JS Framework Benchmark, fastest framework cells shaded green</title>`];
@@ -94,7 +96,7 @@ export function publicBenchmarkSvg(mode) {
     const labels = [heading, ...entries.map(([, n]) => n)];
     for (let i = 0; i < labels.length; i++) {
       out.push(`<rect x="${X[i]+1}" y="${y}" width="${widths[i]-2}" height="${rowH-1}" fill="${c.header}"/>`);
-      out.push(`<text x="${i ? X[i]+widths[i]/2 : 16}" y="${y+23}" text-anchor="${i ? 'middle' : 'start'}" fill="${i === 4 ? c.muted : c.text}" font-weight="600">${esc(labels[i])}</text>`);
+      out.push(`<text x="${i ? X[i]+widths[i]/2 : 16}" y="${y+23}" text-anchor="${i ? 'middle' : 'start'}" fill="${i === entries.length ? c.muted : c.text}" font-weight="600">${esc(labels[i])}</text>`);
     }
     y += rowH;
     for (const [row, [label, vals]] of lines.entries()) {
@@ -104,7 +106,7 @@ export function publicBenchmarkSvg(mode) {
       vals.forEach((v, j) => {
         const i = j+1;
         if (v.best) out.push(`<rect data-winner="true" x="${X[i]}" y="${y}" width="${widths[i]}" height="${rowH}" fill="${c.win}"/>`);
-        out.push(`<text x="${X[i]+widths[i]-16}" y="${y+23}" text-anchor="end" fill="${v.best ? c.winText : j === 3 ? c.muted : c.text}" font-variant-numeric="tabular-nums">${esc(v.number)}</text>`);
+        out.push(`<text x="${X[i]+widths[i]-14}" y="${y+23}" text-anchor="end" fill="${v.best ? c.winText : j === entries.length - 1 ? c.muted : c.text}" font-variant-numeric="tabular-nums">${esc(v.number)}</text>`);
       });
       out.push(`<path d="M1 ${y}H${W-1}" stroke="${c.edge}"/>`);
       y += rowH;
