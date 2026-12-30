@@ -79,13 +79,13 @@ export function start(instance, page, container) {
   // A region's nodes stand right before its mark, and nothing else there is a copy of a template.
   const clear = (mark) => { for (let n = mark.previousSibling; n?.flinch; n = mark.previousSibling) n.remove(); };
 
-  const sizes = e.blood_alloc(20, 16) >>> 0;
+  const sizes = e.blood_alloc(24, 16) >>> 0;
   let ops = 0, opsCap = 0, text = 0, textCap = 0;
-  const count = { ran: 0, edits: 0, components: 0 };
+  const count = { ran: 0, rows: 0, edits: 0, components: 0 };
   const settle = () => {
-    e.flinch_pending(app, sizes, 5);
-    const [nOps, nText, ran, edits, components] = new Uint32Array(e.memory.buffer, sizes, 5);
-    count.ran += ran; count.edits += edits; count.components = components;
+    e.flinch_pending(app, sizes, 6);
+    const [nOps, nText, ran, edits, components, rows] = new Uint32Array(e.memory.buffer, sizes, 6);
+    count.ran += ran; count.rows += rows; count.edits += edits; count.components = components;
     if (nOps > opsCap) { if (ops) e.blood_free(ops, opsCap * 4); opsCap = nOps * 2; ops = e.blood_alloc(opsCap * 4, 16) >>> 0; }
     if (nText > textCap) { if (text) e.blood_free(text, textCap); textCap = nText * 2; text = e.blood_alloc(textCap, 16) >>> 0; }
     e.flinch_take(app, ops, nOps, text, nText);
@@ -141,7 +141,7 @@ export function start(instance, page, container) {
     close() {
       for (const t of types) container.removeEventListener(t, heard, STILL.has(t));
       container.textContent = ''; style?.remove();
-      e.flinch_free(app); e.blood_free(sizes, 20);
+      e.flinch_free(app); e.blood_free(sizes, 24);
       if (ops) e.blood_free(ops, opsCap * 4); if (text) e.blood_free(text, textCap);
     },
   };

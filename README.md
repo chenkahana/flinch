@@ -219,7 +219,7 @@ The "Files changed" view of [a React pull request](https://github.com/facebook/r
 
 ## Write an app
 
-The list above fills numbered slots of a template by hand. In a `.flinch` file the markup sits inside the component, and a small translator writes the slots, the reads and the writes:
+The list above fills numbered slots of a template by hand. In a `.flinch` file the markup sits inside the component, and a small translator writes the slots, the reads and the writes. In a loop over a list in the state, such as `for e in state.expenses`, each row notes its own reads, so a change to one item runs that row and not the list:
 
 ```rust
 component Line(expense: Expense) {

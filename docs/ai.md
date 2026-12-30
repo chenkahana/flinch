@@ -56,9 +56,9 @@ The apps are in [`demos/ai`](../demos/ai), as the AIs wrote them, with the instr
 The first way has two mistakes that compile and leave old data on the page. Neither can be written in the new way:
 
 - **Reading without being tracked.** The compiler writes every read of the state itself. There is no untracked read.
-- **Changing data that isn't tracked.** Everything in `state` is tracked, and an event marks each field that it may change.
+- **Changing data that isn't tracked.** Everything in `state` is tracked, and the compiler notes every change, in events and in functions.
 
-A third one turned up on the way: `row.done = true` in an event changes a copy, and nothing happens. That's refused now, with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 36 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
+A third one turned up on the way: `row.done = true` in an event changes a copy, and nothing happens. That's refused now, with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 37 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
 
     src/app.flinch:10:17: there is no onClick
             <button onClick={add(mut state)}>Add</button>
@@ -69,17 +69,40 @@ A third one turned up on the way: `row.done = true` in an event changes a copy, 
 
 Blood has no way to add syntax, so a `.flinch` file goes through a small translator that writes Blood, and then through Blood's own compiler. Blood still checks every type, and its errors are shown at their place in the `.flinch` file.
 
-The usual public table, in milliseconds, the middle of nine rounds (three for 10,000 rows) after a warm-up, in one process on Node 22, without a browser's own drawing. The React page is our own, with `memo` on the rows.
+The usual public table, in milliseconds, the middle of three processes, each the middle of nine rounds (three for 10,000 rows) after a warm-up, on Node 22, without a browser's own drawing. The React page is our own, with `memo` on the rows.
 
 | | Flinch, the first way | Flinch, the new way | React |
 |---|---|---|---|
-| Create 1,000 rows | 1.02 | 1.01 | 6.30 |
-| Create 10,000 rows | 9.97 | 11.03 | 465.81 |
-| Select a row | 0.09 | 0.20 | 0.64 |
-| Swap two rows | 0.23 | 0.26 | 2.43 |
-| Update every 10th row | 0.12 | 0.22 | 1.08 |
+| Create 1,000 rows | 0.80 | 1.23 | 5.51 |
+| Create 10,000 rows | 8.22 | 11.70 | 341.36 |
+| Select a row | 0.08 | 0.09 | 0.53 |
+| Swap two rows | 0.16 | 0.31 | 2.26 |
+| Update every 10th row | 0.11 | 0.19 | 0.90 |
 
-Selecting is slower because the component that shows the list runs again and compares each row's values, where the first way goes straight to the two rows. Only the rows that differ run. To go straight there in a very long list, pass the place, `<Row i={i} />`, and read `state.rows[i]` inside the component.
+Each row costs a little more to make than the first way's, because it notes what it read.
+
+## What runs when a list changes
+
+`for e in state.expenses { <Line key={e.id} expense={e} /> }` is all an app writes. The compiler makes each turn of that loop a piece of its own, which reads one item. It also writes a note wherever code changes the state, in functions too: `state.rows[i].done = true` notes item `i`, and `for x in mut state.rows { if x.id == id { x.n += 1 } }` notes the turns that got to the change.
+
+With 1,000 rows on the page:
+
+| What changes | What runs |
+|---|---|
+| One item | Its row, and the component in it. Not the list, and not the component around it |
+| One item, and an `if` in the loop now leaves it out | Its row, which goes |
+| `chosen`, where each row asks `state.chosen == .Some(e.id)` | The row that was chosen and the one that is. With over 4,000 rows, sometimes a few that have nothing to change |
+| Something beside the list, such as the text in an input | The component that reads it. Not the list |
+| An item is added, removed or moved | Each row is compared, and only those that differ run their component |
+
+Some lists can't tell which row a change belongs to, so they compare each row. They show the right thing, with more work:
+
+- a loop over a copy: `sorted(state)`, `state.rows.filter { ... }`, or a list in a `let`
+- a list inside an item: only that item's part is compared, not the whole page
+- rows that use a value from an outer loop or a pattern, or from a `let` that calls a function or a closure. A `let` such as `let quiet = state.hide` is fine
+- a change that names no single item: `state.rows.push(x)`, `sort_by`, `mut state.rows` given to a function
+
+[`lists.mjs`](../compiler/test/lists.mjs) counts what runs in each of these, then makes thousands of random changes to 11 kinds of list and compares each page with what the state says it should show.
 
 ## What's missing
 
