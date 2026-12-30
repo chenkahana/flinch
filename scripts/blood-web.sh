@@ -23,7 +23,8 @@ if [ "${1:-}" = sizes ]; then
   small="--opt z --lto full"
   "$B" build review_view.bw_call --emit cdylib --target wasm32-unknown-unknown $small -o "$root/.blood-web/review_view-small.wasm"
   "$B" build review_slots.bw_call --emit cdylib --target wasm32-unknown-unknown $small -o "$root/.blood-web/review_slots-small.wasm"
-  cd "$root"
+  cd "$root/demos/review/blood"
   "$B" build review.root --emit cdylib --target wasm32-unknown-unknown $small -o "$root/.blood-web/review-small.wasm"
+  cd "$root"
   node scripts/download.mjs   # needs `npm run build` first
 fi

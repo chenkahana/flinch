@@ -12,6 +12,7 @@ priv const MOUNT: u32 = 6
 priv const REMOVE: u32 = 7
 priv const FORGET: u32 = 8
 priv const PLACE: u32 = 9
+priv const EMPTY: u32 = 10
 
 priv const TARGET_MAX: u64 = 0x0fff_ffff
 
@@ -174,12 +175,20 @@ pub fn View.list<K: Kind + std.Copy + std.Eq + std.Hash + std.Storable>(mut v: V
     let was: Map<K, u64> = Map.new()
     if same < n - tail { for i in same..old_end { was.insert(v.pieces[old[i].to_u64()].kind.clone(), i) } }
     let kept: Vec<u64> = Vec.filled<u64>(n - tail - same, std.u64.MAX)
+    let left = same + tail
     for i in same..n - tail {
-        if was.remove(kind(i)) is .Some(at) { kept[i - same] = at }
+        if was.remove(kind(i)) is .Some(at) { kept[i - same] = at; left += 1 }
     }
-    for i in same..old_end {
-        if same == n - tail || was.contains(v.pieces[old[i].to_u64()].kind) { v.unmount(old[i], REMOVE) }
+    if left == 0 && old.len() > 0 {
+        // Nothing stays, so the browser can empty the field in one step.
+        v.op(EMPTY, v.first + field, 0)
+        for id in old { v.unmount(id, FORGET) }
+    } else {
+        for i in same..old_end {
+            if same == n - tail || was.contains(v.pieces[old[i].to_u64()].kind) { v.unmount(old[i], REMOVE) }
+        }
     }
+    let stay = stays(kept)
     let now: Vec<u32> = Vec.filled<u32>(n, NONE)
     for i in 0..same { now[i] = old[i] }
     for i in 0..tail { now[n - 1 - i] = old[old.len() - 1 - i] }
@@ -187,7 +196,6 @@ pub fn View.list<K: Kind + std.Copy + std.Eq + std.Hash + std.Storable>(mut v: V
     let into = (v.first + field).to_u32()
     let depth = v.pieces[me].depth + 1
     let before = if tail > 0 { v.pieces[now[n - tail].to_u64()].first } else { NONE }
-    let settled = old_end
     let i = n - tail
     while i > same {
         i -= 1
@@ -196,7 +204,7 @@ pub fn View.list<K: Kind + std.Copy + std.Eq + std.Hash + std.Storable>(mut v: V
             now[i] = v.mount(kind(i), depth, into, before)
         } else {
             now[i] = old[at]
-            if at < settled { settled = at } else {
+            if !stay[i - same] {
                 v.op(PLACE, v.pieces[old[at].to_u64()].first.to_u64(), 0)
                 v.ops.push(into)
                 v.ops.push(before)
@@ -205,6 +213,34 @@ pub fn View.list<K: Kind + std.Copy + std.Eq + std.Hash + std.Storable>(mut v: V
         before = v.pieces[now[i].to_u64()].first
     }
     v.lists[list.to_u64()].items = move now
+}
+
+/// Which kept pieces can stay where they are: the longest run that is already in order. The rest
+/// move, so swapping two rows moves two rows. `kept` holds old places, or MAX for a new piece.
+priv fn stays(kept: [u64]) -> Vec<bool> {
+    let stay = Vec.filled<bool>(kept.len(), true)
+    let sorted = true
+    let last: u64 = 0
+    for at in kept { if at != std.u64.MAX { if at < last { sorted = false }; last = at } }
+    if sorted { return stay }
+    // ends[k] is the end of the best run of length k + 1 so far, and before[i] the piece ahead of i in it.
+    let ends: Vec<u64> = []
+    let before: Vec<u64> = Vec.filled<u64>(kept.len(), std.u64.MAX)
+    for i in 0..kept.len() {
+        stay[i] = false
+        if kept[i] == std.u64.MAX { continue }
+        let lo: u64 = 0
+        let hi = ends.len()
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if kept[ends[mid]] < kept[i] { lo = mid + 1 } else { hi = mid }
+        }
+        if lo > 0 { before[i] = ends[lo - 1] }
+        if lo == ends.len() { ends.push(i) } else { ends[lo] = i }
+    }
+    let i = ends[ends.len() - 1]
+    while i != std.u64.MAX { stay[i] = true; i = before[i] }
+    stay
 }
 
 priv fn View.new_list<K>(mut v: View<K>, field: u32, next: u32) -> u32 {

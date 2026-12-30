@@ -6,8 +6,9 @@ cd "$(dirname "$0")/.."
 B=${BLOOD:-$HOME/.blood/bin/blood}
 wasm() { "$B" build "$1" --emit cdylib --target wasm32-unknown-unknown -o "$2"; }
 "$B" test
-wasm review.root demos/review/out/review.wasm
-cd demos/market/blood
+cd demos/review/blood
+wasm review.root ../out/review.wasm
+cd ../../market/blood
 "$B" test
 BLOOD="$B" sh refusals.sh .
 BLOOD="$B" sh gaps.sh .

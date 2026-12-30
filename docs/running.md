@@ -7,7 +7,7 @@
 | `core/live` | The framework: the current core, and its tests |
 | `examples/prices` | The example from the README, with its test |
 | `demos/market` | Round 1, the price list. `blood` has the page and the first version of the core, `src` has the rivals |
-| `demos/review` | Round 2, the code review. `blood/review` has the page, `src` has the rivals, `data/diff.json` is the pull request |
+| `demos/review` | Round 2, the code review. `blood` has the page and its version of the core, `src` has the rivals, `data/diff.json` is the pull request |
 | `demos/review/rival`, `demos/review/blood-web` | The two pages built on blood-web, and Anomaly's browser code that they run on |
 | `demos/*/page` | The demo page that races the versions in your own browser |
 | `demos/*/results` | Every raw result |
