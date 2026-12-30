@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { NAME, pictures } from '../charts/draw.mjs';
 import { prices, review2, review3, length } from './numbers.mjs';
+import { publicBenchmark } from './public-benchmark.mjs';
 
 const root = new URL('../', import.meta.url), check = process.argv.includes('--check'), wrong = [];
 const table = (head, ...rows) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
@@ -30,6 +31,7 @@ function fivePhone(p) {
 }
 
 const tables = {
+  'public-benchmark': publicBenchmark(table),
   'prices-cloud': priceTable(prices.cloud, ['one', 'hundred', 'thousand', 'scroll', 'first', 'memory']),
   'prices-safari-engine': priceTable(prices.cloudSafariEngine, ['one', 'hundred', 'thousand', 'scroll', 'first']),
   'prices-all-rows': priceTable(prices.cloudAllRows, ['one', 'hundred', 'thousand', 'first', 'memory']),

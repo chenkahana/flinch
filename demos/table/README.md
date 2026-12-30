@@ -2,7 +2,7 @@
 
 The first two demos are pages we chose. This one isn't: it is the table that [js-framework-benchmark](https://github.com/krausest/js-framework-benchmark) asks every framework to build, raced against entries from that project.
 
-**In short:** Flinch does less work of its own than Solid, Svelte, Vue and React here. Plain JavaScript does less than Flinch. **No real browser has run this yet**, so it doesn't say which one is fastest on a screen.
+**In short:** Flinch does less work of its own than Solid, Svelte, Vue and React here. Plain JavaScript does less than Flinch. These earlier stand-in-document numbers do not measure browser layout or paint. A later [real-browser comparison](public-benchmark/README.md) uses the compiler-based example in `examples/table`, rather than the frozen demo below.
 
 ## What this test found in Flinch
 
@@ -65,4 +65,4 @@ The public table's two top entries, `re` and `thane`, weren't run. There they fi
 
 `npm test` applies the public test's own checks for a valid keyed entry, in jsdom, plus random actions compared with a model.
 
-For the real test, in Chrome: `node public-entry.mjs`, copy `dist/public/flinch` into `frameworks/keyed` of the benchmark, and follow its README. That hasn't been done yet.
+For the real test, in Chrome: `node public-entry.mjs`, copy `dist/public/flinch` into `frameworks/keyed` of the benchmark, and follow its README. That command builds this frozen demo. The [real-browser run](public-benchmark/README.md) instead builds the current compiler-based example.
