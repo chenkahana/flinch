@@ -54,7 +54,7 @@ export const review2 = {
 };
 
 /** Round 3: the same page against blood-web. Its opening times can't be compared with round 2's. */
-const PHONE3 = 'review/results/iphone-race3.json';
+const PHONE4 = 'review/results/iphone-race4.json';
 export const review3 = {
   cloud: runs('review/results/race-3-cloud/node-all.jsonl', review),
   cloudVisible: runs('review/results/race-3-cloud/node-virtual.jsonl', review),
@@ -62,8 +62,9 @@ export const review3 = {
   /** Selecting a line, by how many rows the page has. */
   growth: [[2862, 'size-quarter'], [6711, 'size-half'], [14894, 'node-all'], [59576, 'size-four']].map(([rows, f]) => ({ rows, ...runs(`review/results/race-3-cloud/${f}.jsonl`, review) })),
   download: JSON.parse(text('review/results/race-3-cloud/download.json')),
-  /** Filled in as soon as a phone run is saved under this name. */
-  phone: existsSync(new URL(PHONE3, root)) ? phoneRun(PHONE3, 3) : null,
+  phone: phoneRun('review/results/iphone-2026-12-30-race3.json', 3),
+  /** Race 4 is race 3 in a fair, random order. Filled in as soon as a phone run is saved under this name. */
+  phoneFairOrder: existsSync(new URL(PHONE4, root)) ? phoneRun(PHONE4, 4) : null,
 };
 
 /** Code lines without blank ones and comments. */

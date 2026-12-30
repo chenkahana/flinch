@@ -37,6 +37,7 @@ $('race').click();
 for (let i = 0; i < 6000 && !/Done|stopped/.test($('progress').textContent); i++) { await wait(100); if (process.env.SAY && i % 100 === 0) console.error($('progress').textContent); }
 if (!/Done/.test($('progress').textContent)) { console.error($('progress').textContent, errors); process.exit(1); }
 $('copy').click();
+if (process.env.OUT) (await import('node:fs')).writeFileSync(process.env.OUT, copied);
 const { raw } = JSON.parse(copied), race = JSON.parse(copied).race ?? 1;
 const charged = (xs) => `${xs.filter((x) => x >= DRAW).length}/${xs.length}`;
 const table = {};
@@ -46,6 +47,6 @@ console.log(`race ${race}: steps charged for a drawing, of all tries (${draws} d
 console.table(table);
 if (raw.blood.leftover?.length) console.log('an empty wait right after unfolding was charged for it:', Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, charged(t.leftover)])));
 if (raw.blood.own?.length) console.log('an empty wait right after a change of its own was charged for it:', Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, charged(t.own)])));
-if (raw.blood.waits) console.log('tries that needed a later task:', JSON.stringify(Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, Object.fromEntries(Object.entries(t.waits).map(([k, w]) => [k, w.filter((x) => x > 0).length]))]))));
+if (raw.blood.waits && Object.keys(raw.blood.waits).length) console.log('tries that needed a later task:', JSON.stringify(Object.fromEntries(Object.entries(raw).map(([id, t]) => [id, Object.fromEntries(Object.entries(t.waits).map(([k, w]) => [k, w.filter((x) => x > 0).length]))]))));
 console.log('errors:', errors, '| charged in total:', unfair);
 process.exit(0);
