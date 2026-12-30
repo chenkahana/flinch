@@ -4,14 +4,6 @@
 
 It is written in [Blood](https://github.com/anomalyco/blood), a new programming language. This repo holds the working prototype, two demo pages, the rivals we raced them against, every measurement we took, and a plain explanation of all of it. You don't need to be a programmer to read this page.
 
-**Where it stands, in five lines:**
-
-- The idea works. There is a small working core and two demo pages.
-- It opened a huge page faster than the four other versions we raced on an iPhone. It took 217 ms, and the best of the other four needed 274. That says nothing about frameworks we haven't raced.
-- It doesn't make clicks faster in a way you could feel. That was a tie.
-- [blood-web](#the-race-against-anomaly), the framework by the makers of Blood itself, can do far more than Flinch.
-- It's a prototype on a very young language. Nobody should build a product on it yet.
-
 ## Contents
 
 1. [The problem](#the-problem)

@@ -48,10 +48,9 @@ const tables = {
   'race3-phone': fivePhone(review3.phone),
   'race4-phone': fivePhone(review3.phoneAll),
   // The README's short version.
-  front: table(['', 'React, old design', 'React, rewrite', 'blood-web, `View`', 'blood-web, `slots`', NAME],
-    ...[['Open 3,854 rows, iPhone', review3.phone, 'first'], ['Open all 14,894 rows, iPhone', review3.phoneAll, 'first'], ['Select a line, 3,854 rows, iPhone', review3.phone, 'pick']]
-      .map(([n, p, k]) => [n, ...PHONES.map((id) => `${id === 'blood' && k === 'first' ? '**' : ''}${plain(p[id].drawn[k])} ms${id === 'blood' && k === 'first' ? '**' : ''}`)]),
-    ['Own work to select a line, lab', ...R.map((x) => `${sig(x.pick)} ms`)], ['Memory, lab', ...R.map((x) => `${plain(x.memory)} MB`)]),
+  front: table(['', 'Open the page', 'Select a line, own work', 'Memory'],
+    ...[['React, old design'], ['React, new design'], ['blood-web'], ['blood-web, `slots`'], [`**${NAME}**`]].map(([n], i) => [n, `${plain(review3.phoneAll[PHONES[i]].drawn.first)} ms`, `${sig(R[i].pick)} ms`, `${plain(R[i].memory)} MB`])),
+
   'race3-cloud': table(['', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
     ...STEPS.flatMap(([k, n]) => [[`${n}, ms`, ...R.map((x) => sig(x[k]))], ...(k === 'pick' ? [[`${n}, slowest of 12, ms`, ...R.map((x) => sig(x.pickSlow))]] : [])]),
     ['Open the review the first time, ms', ...R.map((x) => plain(x.fresh))], ['Open it again, ms', ...R.map((x) => plain(x.first))], ['Memory, MB', ...R.map((x) => plain(x.memory))]),
@@ -85,13 +84,15 @@ const gap = (a, b) => STEPS.map(([k]) => a.drawn[k] - b.drawn[k]), low = (xs) =>
 const [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
 const A = review3.phoneAll;
 const facts = { 'README.md': [
-  `${plain(A.rows)} rows`,
+  `with ${plain(A.rows)} rows, selecting a line runs ${usC.pickRan} components`,
+  `tuned by hand runs ${newC.pickRan}, and a straightforward one runs ${plain(oldC.pickRan)}`,
+  `takes ${plain(usC.memory)} MB against ${plain(newC.memory)} for the tuned React version`,
+], 'docs/results.md': [
   `${length.blood} lines for the page, against ${length.rewrite}`,
 ], 'docs/in-plain-words.md': [
   `still first, by less: ${plain(A.blood.drawn.first)} ms, against ${plain(A.reactNew.drawn.first)} for the rewrite and ${plain(A.reactOld.drawn.first)} for the old design`,
   `Flinch opened first by a little: ${plain(A.blood.drawn.first)} ms, against ${plain(A.bloodWebSlots.drawn.first)} for the hand-written version and ${plain(A.bloodWebView.drawn.first)} for`,
   `${us.drawn.first} ms, against ${neu.drawn.first} for GitHub's rewrite and ${old.drawn.first} for its old design`,
-  `the best of the other four needed ${hand.drawn.first}`,
   `the run before it, on the same phone, gave the same picture: ${p2[2].drawn.first} ms in ${NAME}, ${p2[1].drawn.first} in the rewrite and ${p2[0].drawn.first} in the old design`,
   `${NAME} was ${low(gap(neu, us))} to ${high(gap(neu, us))} ms ahead of the rewrite in this run, and ${low(gap(p2[1], p2[2]))} to ${high(gap(p2[1], p2[2]))} in the one before`,
   `${less(us.drawn.first, hand.drawn.first)}% sooner than the hand-written version and ${less(us.drawn.first, web.drawn.first)}% sooner than blood-web's usual way`,

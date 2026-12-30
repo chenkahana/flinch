@@ -1,42 +1,152 @@
-# Flinch
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" width="280" alt="Flinch">
+  </picture>
+</p>
 
-**A small UI framework where a change goes straight to the parts of the page that show it.** Flinch is written in [Blood](https://github.com/anomalyco/blood) and compiled to WebAssembly.
+<p align="center"><b>A UI framework without a virtual DOM.<br>Writing a value re-runs the components that read it. Their children stay put.</b></p>
 
-You write a function for each part of the page. While a function runs, Flinch writes down which values it reads. When a value changes later, Flinch runs the functions that read it, and nothing else. There's no copy of the page to compare, and nothing to mark as "unchanged".
+<p align="center">
+  <a href="https://github.com/chenkahana/flinch/actions/workflows/test.yml"><img src="https://github.com/chenkahana/flinch/actions/workflows/test.yml/badge.svg?branch=main" alt="tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ec4647" alt="MIT licence"></a>
+  <a href="https://github.com/anomalyco/blood"><img src="https://img.shields.io/badge/blood-0.0.26-6a4ce2" alt="Blood 0.0.26"></a>
+</p>
+
+<p align="center">
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#what-that-buys">What that buys</a> ·
+  <a href="#next-to-react-and-blood-web">Next to React</a> ·
+  <a href="#numbers">Numbers</a> ·
+  <a href="#try-it">Try it</a>
+</p>
 
 > [!WARNING]
-> This is an early experiment on a pre-alpha language. It works well enough to measure and learn from. Don't build a product on it.
+> Experimental, on a pre-alpha language. The API will change.
 
-**On this page:** [example](#a-small-example) · [how it compares with React and blood-web](#one-value-changes-what-happens-next) · [the numbers](#the-numbers) · [where Flinch loses](#where-flinch-loses) · [what's missing](#what-it-cant-do-yet) · [try it](#try-it)
+Flinch is written in [Blood](https://github.com/anomalyco/blood) and compiled to WebAssembly.
 
-New to all this? [Flinch in plain words](docs/in-plain-words.md) explains the idea without assuming that you program.
+- **Reading is subscribing.** No dependency arrays, no `memo`, no selectors.
+- **Updates follow the change, not the tree.** One value out of 1,000 changes, one row runs.
+- **No virtual DOM.** Components write into slots of a cloned template, and only the slots that differ reach the browser.
+- **Purity is a type rule.** A component that writes state while it draws doesn't compile.
 
-## A small example
+## The idea
 
-A list of prices, from [`examples/prices`](examples/prices/prices.blood):
+In React, setting state re-renders the component that owns it and, by default, everything below it. React then compares the new elements with the previous ones to find what to edit. The cost of that search follows the size of the tree, so you spend effort making the tree smaller: `memo`, stable callbacks, state moved down, selectors.
+
+Flinch doesn't search. It keeps a graph of which component read which value, so a write already knows where to go.
+
+<!-- chart:graph -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/graph-dark.svg">
+  <img src="charts/graph-light.svg" width="560" alt="A graph in three columns: state, components and page. Prices 2 to 6 each link to one row component, and each row to one element. Price 4 is written, from 1250 to 1350, and only its link, row 4 and its element are highlighted. The other rows are untouched.">
+</picture>
+<!-- end -->
+
+A list of prices, complete:
 
 ```rust
-pub enum Piece { List, Row(u32) }
+pub enum Piece { List, Row(u32) }                    // the components of the page
 
-pub struct Shop { price: live.Column<i64> }          // a list that tracks every item by itself
+pub struct Shop { price: live.Column<i64> }          // state: a list that tracks each item
 
 pub fn draw(s: Shop, piece: Piece, mut v: live.View<Piece>) {
     match piece {
         .List => v.list(0, s.price.len(), { i => .Row(i.to_u32()) })
-        .Row(i) => v.text(0, "${s.price.at(i.to_u64(), mut v)}")     // reading it is all it takes
+        .Row(i) => v.text(0, "${s.price.at(i.to_u64(), mut v)}")
     }
 }
 
 pub fn reprice(mut s: Shop, i: u64, price: i64, mut g: live.Graph) {
-    s.price.set(i, price, mut g)                     // an event only writes data
+    s.price.set(i, price, mut g)
 }
 ```
 
-With 1,000 prices on the page, `reprice` for one of them runs one row. Setting the price it already has runs nothing. [A test](examples/prices/prices_tests.blood) holds it to both.
+[`examples/prices`](examples/prices/prices.blood) has the source and [the tests](examples/prices/prices_tests.blood) behind every claim about it on this page.
 
-## One value changes. What happens next?
+## How it works
 
-Take that same list of 1,000 prices, and change one. Every framework here ends with the same single edit to the page. They differ in how they find it.
+### 1. Reading is subscribing
+
+`price.at(i, mut v)` returns the value and links it to the component that is running. This is the whole read path:
+
+```rust
+pub fn Column.at(c: Column<T>, i: u64, mut v: View<K>) -> T {
+    let x = c.items[i]
+    v.graph.read(c.base + i.to_u32())    // link: item i -> the running component
+    x
+}
+```
+
+Every item of a `Column` is its own source. Row 4 subscribes to price 4, not to the list.
+
+### 2. A write follows the links
+
+```rust
+pub fn Column.set(mut c: Column<T>, i: u64, x: T, mut g: Graph) {
+    if c.items[i] == x { return }        // same value: nothing runs
+    c.items[i] = x
+    g.changed(c.base + i.to_u32())       // queue the readers of item i
+    ...
+}
+```
+
+`changed` walks one linked list: the readers of that item. The other 999 rows aren't visited, compared or skipped.
+
+### 3. Links are rebuilt on every run
+
+```rust
+.Row(i) => v.text(0, if s.sold.at(i, mut v) { "sold" } else { "${s.price.at(i, mut v)}" })
+```
+
+Once a row is sold, it stops reading its price, so price changes stop running it. There is no cleanup to write and no dependency array to get wrong. A run that makes the same reads in the same order reuses its links and allocates nothing for them.
+
+### 4. Parents run first, each component once
+
+Writes only queue. After the event, the queue runs by depth, parents before children:
+
+- Ten writes in one event still run a component once.
+- If a parent removes a child, the child's pending run is dropped. It never sees state that is gone.
+- Running a parent doesn't run its children. A child runs when something it read has changed, or when it's new.
+
+### 5. Slots instead of a virtual DOM
+
+Each component starts from an HTML template, cloned once. A run fills numbered slots. The core keeps a 64-bit fingerprint of what each slot shows and drops writes that change nothing. The rest crosses from WebAssembly to JavaScript in one batch per event:
+
+```text
+reprice(4, 1350)   ->   numbers: [ TEXT | slot 996, length 4 ]   text: "1350"
+```
+
+That's the entire update for one price: two numbers and four letters. A small loop in JavaScript applies it with `nodeValue`.
+
+Lists are the one place that compares, and only when the list itself changed. Items are matched by key, and the longest run already in order stays where it is. Swapping two rows of 1,000 moves two elements, and each keeps its focus and input.
+
+### 6. The compiler holds the rules
+
+Components receive state read-only. In React, a pure render is a rule you follow, with a linter and Strict Mode to help. Here, breaking it is a compile error:
+
+```text
+rejected cannot_mutate_immutable_borrow: this argument is a read borrow, so it cannot be passed `mut`
+  --> examples/prices/prices.blood:16:13
+16 |             s.price.set(i.to_u64(), 0, mut v.graph)
+```
+
+A component that reads the clock without declaring it is refused as well. [How it works](docs/how-it-works.md) covers the rest of the core, including two mistakes that the compiler doesn't catch yet.
+
+## What that buys
+
+**Update cost that doesn't grow with the page.** On GitHub's "Files changed" view with 14,894 rows, selecting a line runs 2 components: the line that lost the selection and the line that got it. A React version tuned by hand runs 7, and a straightforward one runs 12,716.
+
+**No tuning to get there.** The React version that runs 7 needs `memo` in four places, handlers that never change identity, and data attributes in place of closures. The Flinch version has one decision: the selection is a `Span`, a type that notifies only the rows that enter or leave it.
+
+**Less to build, less to keep.** There is no element tree in memory to compare with next time. On an iPhone, the same page opens a little sooner than in the other four versions. It takes 76 MB against 131 for the tuned React version.
+
+Clicks on a phone take about the same time in every version, because redrawing the page takes most of it.
+
+## Next to React and blood-web
+
+One price of 1,000 changes. [blood-web](https://github.com/anomalyco/blood-web) is the web framework from the makers of Blood.
 
 <!-- chart:three-ways -->
 <picture>
@@ -45,7 +155,19 @@ Take that same list of 1,000 prices, and change one. Every framework here ends w
 </picture>
 <!-- end -->
 
-### React: run it again and compare
+| | How it finds the row | What you maintain |
+|---|---|---|
+| **React** | Runs the list, creates 1,000 elements, compares each | `memo`, stable props |
+| **blood-web** | Runs the view, checks a key and a revision per row | A revision that covers all the row shows |
+| **Flinch** | Follows one link | Which type holds the state |
+
+- **React Compiler** writes the memoization for you. The list still runs, and every row is still visited.
+- **React with a store** and a selector per row, or state inside each row, also runs one row. That's the pattern Flinch makes the default.
+- **blood-web's `slots`** skips the walk too: you write each DOM update by hand.
+- **Solid and other signal libraries** share Flinch's model. They update a single binding where Flinch re-runs a small component. Flinch adds a graph that lives in WebAssembly and a compiler that checks the rules.
+
+<details>
+<summary><b>The same list in React and in blood-web</b></summary>
 
 ```jsx
 const Row = memo(function Row({ price }) {
@@ -58,19 +180,6 @@ function List() {
 }
 ```
 
-1. `setPrices` marks `List`, because the state lives there.
-2. `List` runs again and describes all 1,000 rows.
-3. By default, [React runs every row again too](https://react.dev/reference/react/memo). With `memo`, it first compares each row's new props with the old ones, and skips the 999 that match.
-4. The changed row runs. React compares its result with the last one and edits the page.
-
-**What you get:** plain JavaScript values, a very mature tool, and the largest ecosystem of the three.
-
-**What it costs:** the work grows with the list, unless you shape the code to avoid it. You can keep a price in its row's own state, or let each row subscribe to a store. Then React runs only that row as well. [React Compiler](https://react.dev/learn/react-compiler/introduction), an optional build step, adds the skipping for you, so you rarely write `memo` by hand. In a list like this one, our small test found that each row's function still runs, finds its earlier result and stops there.
-
-### blood-web: describe it again and skip what you've marked
-
-[blood-web](https://github.com/anomalyco/blood-web) is by Anomaly, the makers of Blood. In its main way, `View`:
-
 ```rust
 fn draw(s: Shop, mut v: web.View<Msg>) {
     v.ul { v =>
@@ -81,99 +190,47 @@ fn draw(s: Shop, mut v: web.View<Msg>) {
 }
 ```
 
-1. An event changes the state, and `draw` runs again from the top.
-2. It passes all 1,000 rows. Each `memo` has a key and a revision number, and a row whose revision hasn't changed is skipped.
-3. The changed row is described again, compared with its last description, and edited on the page.
+</details>
 
-**What you get:** ordinary data in ordinary structs, a check per row that is very cheap, and far more features than Flinch has: server rendering, routes, data loading, animation and hot reload.
+## Numbers
 
-**What it costs:** the walk grows with the list, and the revision is yours to keep right. If a row shows something that its revision leaves out, the row goes stale.
-
-**Its second way, `slots`,** drops the walk. You write each update to the page by hand. Nothing is searched or compared, so it does as little work as Flinch. In return, you keep track of what each event has to touch.
-
-### Flinch: ask who read it
-
-1. `set` stores the new price. If it's the same as before, everything stops here.
-2. Flinch looks up who read that price. It finds one row.
-3. That row runs, and its new text goes to the page.
-
-**What you get:** the work follows the size of the change, not the size of the page. There is no `memo`, no revision and no hand-written update.
-
-**What it costs:**
-
-- **Your changing data has to live in Flinch's own types**, such as `Value` and `Column`. An ordinary field or list isn't followed.
-- **The list of readers takes memory**, and it has to be built while the page opens.
-- **The right type still matters.** If 1,000 rows all read one plain value, all 1,000 run when it changes. For a run of selected rows there's a type, `Span`, that avoids this.
-- **Two mistakes still leave old data on the page.** One is changing an ordinary field that the page shows. The other is reading a followed value with `peek`, which leaves no trace, while drawing. [Both compile today](docs/how-it-works.md#what-it-doesnt-refuse-yet), and closing them is the most important thing left to do.
-
-Recording reads isn't a new idea. Solid, Vue, Svelte and the signals libraries do it in JavaScript. What Blood adds is a compiler that refuses some mistakes outright, such as [changing data while drawing](docs/how-it-works.md#what-the-compiler-refuses).
-
-### Side by side
-
-| | React | blood-web, `View` | blood-web, `slots` | Flinch |
-|---|---|---|---|---|
-| Finds the change by | running and comparing | walking and checking revisions | your code saying so | a list of who read it |
-| Work grows with | the part of the page under the state | the rows on the page | the change | the change |
-| You keep right | `memo` and stable props, or the compiler | a key and a revision for each row | every update | which type holds the data |
-| If you get it wrong | it's slower, or stale if a hand-written comparison misses something | that row goes stale | that part goes stale | that part goes stale |
-| Your data | any JavaScript value | any Blood value | any Blood value | must be in Flinch's types |
-
-## The numbers
-
-We built one demanding page five times: the "Files changed" view of [a React pull request](https://github.com/facebook/react/pull/38368), with 14,894 rows. **The two React versions are our rebuilds** of the designs in [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/), not GitHub's code. All values are medians, and lower is better.
+The "Files changed" view of [a React pull request](https://github.com/facebook/react/pull/38368), all 14,894 rows on the page. The React versions are rebuilt from [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/) about its old and new design.
 
 <!-- table:front -->
-|  | React, old design | React, rewrite | blood-web, `View` | blood-web, `slots` | Flinch |
-| --- | --- | --- | --- | --- | --- |
-| Open 3,854 rows, iPhone | 356 ms | 320 ms | 288 ms | 274 ms | **217 ms** |
-| Open all 14,894 rows, iPhone | 1,144 ms | 965 ms | 979 ms | 943 ms | **907 ms** |
-| Select a line, 3,854 rows, iPhone | 91 ms | 78 ms | 74 ms | 75 ms | 75 ms |
-| Own work to select a line, lab | 13 ms | 0.85 ms | 1.4 ms | 0.031 ms | 0.04 ms |
-| Memory, lab | 236 MB | 131 MB | 174 MB | 82 MB | 76 MB |
+|  | Open the page | Select a line, own work | Memory |
+| --- | --- | --- | --- |
+| React, old design | 1,144 ms | 13 ms | 236 MB |
+| React, new design | 965 ms | 0.85 ms | 131 MB |
+| blood-web | 979 ms | 1.4 ms | 174 MB |
+| blood-web, `slots` | 943 ms | 0.031 ms | 82 MB |
+| **Flinch** | 907 ms | 0.04 ms | 76 MB |
 <!-- end -->
 
-- **Opening:** Flinch was first both times. With a quarter of the rows it had a clear lead. With every row it was a small one, and the tries of the different versions overlap.
-- **Clicking:** it's a tie. After a click, the phone spends nearly all of the time redrawing the page, whichever framework asked for it. With every row on the page, Flinch's median for selecting a line was the slowest of the five, but [compared line by line](docs/results.md#on-an-iphone-race-4-every-row-in-a-fair-order) it had no steady winner against `slots`.
-- **Own work:** here the different ways of finding a change do show. All of these are too short to feel on this page.
-
-**How it was measured.** The phone is one iPhone. Each time runs until the next picture is drawn. The run with a quarter of the rows had three tries for each version, and Flinch never went first or second. The run with every row had five, in a fair random order. The lab is a cloud computer without a browser, so its times leave out layout and drawing. [All the results](docs/results.md) has every table, the raw files and the doubts.
-
-## Where Flinch loses
-
-- **Plain JavaScript is faster.** Hand-written code with no framework opened this page in 89 ms in the lab, against 136 for Flinch and 182 for Solid ([pull request 2](https://github.com/chenkahana/flinch/pull/2)).
-- **It's a bigger download than small JavaScript frameworks.** In that pull request's table demo, Flinch is 26 KB compressed, against 6 KB for Solid.
-- **No real browser has run the public benchmark on it yet.** In [js-framework-benchmark](https://github.com/krausest/js-framework-benchmark)'s table, Flinch has only been timed without a browser. How it ranks on a screen isn't known.
-- **blood-web's `slots` posts a comment with less work**, and ties with Flinch on most other clicks.
-- **It takes more code than React here:** 206 lines for the page, against 107.
-
-## What it can't do yet
-
-- Render on a server, move between pages, load data or animate.
-- Keep only the visible rows of a long list on the page by itself. The demos do that in their own code.
-- Write HTML inside a component. The templates sit in a small JavaScript file, and components fill in numbered fields.
-- Promise that today's code works tomorrow. Neither Flinch nor Blood is stable.
+<sub>Medians, lower is better. Opening: iPhone, Safari's engine, until the next frame is drawn, five times each in random order. The other two: Node 22, without layout and paint. [All results, raw data and limits](docs/results.md).</sub>
 
 ## Try it
 
-You need Node 22. The compiled modules are in the repo, so you don't need Blood:
+You need Node 22. The compiled modules are in the repo.
 
-    git clone https://github.com/chenkahana/flinch && cd flinch
-    npm ci
-    npm run build
-    python3 -m http.server -d demos/review/page
+```sh
+git clone https://github.com/chenkahana/flinch && cd flinch
+npm ci && npm run build
+python3 -m http.server -d demos/review/page
+```
 
-Open http://localhost:8000 to click through the page and race all five versions in your own browser.
+Open http://localhost:8000 and race all five versions in your own browser. To work on the core, install Blood 0.0.26 and run `npm run blood`.
 
-To change the Blood code, install Blood 0.0.26 and run `npm run blood`. [Running it](docs/running.md) has the details, the tests and a map of the folders.
+**Not built yet:** server rendering, routing, data loading, animation, and templates inside components.
 
-## Read more
+## Docs
 
-- [Flinch in plain words](docs/in-plain-words.md): the idea, the races and what they mean, for anyone
-- [How it works](docs/how-it-works.md): the core, what the compiler refuses, and the rough edges
-- [All the results](docs/results.md): every table and how far to trust it
+| | |
+|---|---|
+| [How it works](docs/how-it-works.md) | The core, file by file, and what each choice costs |
+| [Results](docs/results.md) | Every table, where Flinch loses, and how it was measured |
+| [Running it](docs/running.md) | Build, test, race, and a map of the folders |
+| [Contributing](CONTRIBUTING.md) | What helps, and what a change needs |
 
-## Licence
+## License
 
-Flinch's own code is under the [MIT licence](LICENSE).
-
-Some parts of this repo were made by others and keep their own licences and notices. The test data is React's code, some demo files bundle React and TanStack Virtual, and the blood-web pages run on Anomaly's code. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them all.
+[MIT](LICENSE) for Flinch's own code. The test data, the bundled React and TanStack Virtual, and the blood-web pages keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

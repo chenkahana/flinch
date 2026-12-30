@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 132" width="380" height="132" role="img" aria-label="Flinch">
+<style>
+.dot { animation: flinch 5s cubic-bezier(.2,1.6,.4,1) infinite; }
+@keyframes flinch { 0%, 62% { transform: translate(0,0); } 66%, 92% { transform: translate(13px,-15px); } 97%, 100% { transform: translate(0,0); } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; transform: translate(13px,-15px); } }
+</style>
+<g fill="none" stroke="#f2f2f2" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+<path d="M66 23C50 15 35 24 35 44V112M17 60H60"/>
+<path d="M92 20V112"/>
+<path d="M126 60V112"/>
+<path d="M160 112V60M160 84C160 67 172 58 185 58C201 58 209 68 209 85V112"/>
+<path d="M283 69A27 27 0 1 0 283 103"/>
+<path d="M314 20V112M314 84C314 67 326 58 338 58C353 58 360 68 360 85V112"/>
+</g>
+<circle cx="126" cy="33" r="8" fill="none" stroke="#5c5c5c" stroke-width="1.5" stroke-dasharray="2.5 3.5"/>
+<circle class="dot" cx="126" cy="33" r="10" fill="#eb6263"/>
+</svg>
