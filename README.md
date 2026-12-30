@@ -7,7 +7,7 @@ It is written in [Blood](https://github.com/anomalyco/blood), a new programming 
 **Where it stands, in five lines:**
 
 - The idea works. There is a small working core and two demo pages.
-- It opens a huge page faster than every version we raced it against. On an iPhone that took 217 ms, and the best of the other four needed 274.
+- It opened a huge page faster than the four other versions we raced on an iPhone. It took 217 ms, and the best of the other four needed 274. That says nothing about frameworks we haven't raced.
 - It doesn't make clicks faster in a way you could feel. That was a tie.
 - [blood-web](#the-race-against-anomaly), the framework by the makers of Blood itself, can do far more than Flinch.
 - It's a prototype on a very young language. Nobody should build a product on it yet.
@@ -202,7 +202,7 @@ The two frameworks find a change in different ways. Think of a night guard who h
 - **blood-web** walks past every door on each round. It's quick, because every door has a number on it that shows whether something changed, and only a door with a new number gets opened. The programmer has to keep those numbers right.
 - **Flinch** has a bell on every door. The guard goes straight to the one that rang, and nobody has to maintain anything.
 
-blood-web has a second way too: the programmer writes every single update to the page by hand. That's more work, but it's the fastest that blood-web can go. We raced both.
+blood-web has a second way too: the programmer writes every single update to the page by hand. That's more work, but the page gets there faster. We raced both.
 
 ### On an iPhone: Flinch opens first, and clicks tie
 
@@ -273,7 +273,7 @@ Both are very young. blood-web says about itself that it's "experimental and ver
 
 | Question | Answer |
 |---|---|
-| Does it open a huge page faster? | **Yes**, faster than all four others, on the one phone we tried |
+| Does it open a huge page faster? | **Yes**, faster than the four others we raced, on the one phone we tried |
 | Are clicks faster than well-tuned React? | **No**, it's a tie |
 | Are updates faster than everyday React? | **Yes**, by a lot, but on the price list both feel instant |
 | Does it beat blood-web? | **On opening the page, yes. On clicks, no**, it's a tie on a phone. In the lab it does far less work than blood-web's usual way, and about as much as the hand-written one |
