@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { NAME, pictures } from '../charts/draw.mjs';
 import { prices, review2, review3, length } from './numbers.mjs';
-import { publicBenchmark } from './public-benchmark.mjs';
+import { publicBenchmark, publicBenchmarkSvg } from './public-benchmark.mjs';
 
 const root = new URL('../', import.meta.url), check = process.argv.includes('--check'), wrong = [];
 const table = (head, ...rows) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
@@ -28,6 +28,16 @@ function fivePhone(p) {
   return table(['Page changed / next frame drawn, ms', three[1], three[2], 'blood-web', 'blood-web, updated by hand', NAME],
     ...[...STEPS, ['first', 'Open the review'], ['nothing', 'Nothing happens']].map(([k, n]) => [n, ...ids.map((id) => `${p[id].shown[k]} / ${p[id].drawn[k]}`)]),
     ['Page elements', ...ids.map((id) => plain(p[id].elements))]);
+}
+
+// The README uses GitHub-compatible theme-aware SVG tables, generated from the same raw data.
+for (const mode of ['light', 'dark']) {
+  const url = new URL(`charts/public-benchmark-${mode}.svg`, root);
+  const expected = publicBenchmarkSvg(mode);
+  if (!existsSync(url) || readFileSync(url, 'utf8') !== expected) {
+    if (check) wrong.push(`charts/public-benchmark-${mode}.svg is out of date: run npm run docs`);
+    else writeFileSync(url, expected);
+  }
 }
 
 const tables = {
