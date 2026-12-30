@@ -1,0 +1,145 @@
+// Comments are kept in one flat list, in the order they were added. parent is 0 for a top comment.
+struct Post { id: u32, parent: u32, author: str, text: str, score: i64, vote: i64, folded: bool, deleted: bool }
+enum Sort { Old, Top }
+
+state {
+    posts: Vec<Post> = [
+        post(1, 0, "ana", "First!", 2),
+        post(2, 1, "ben", "Welcome", 1),
+        post(3, 1, "cho", "Hi both", 5),
+        post(4, 3, "ana", "Hi cho", 0),
+        post(5, 0, "dev", "Any news?", 3),
+    ]
+    next_id: u32 = 6
+    sort: Sort = .Old
+    reply_to: Option<u32> = .None
+    reply: str = ""
+}
+
+fn post(id: u32, parent: u32, author: str, text: str, score: i64) -> Post {
+    Post { id, parent, author: author.clone(), text: text.clone(), score, vote: 0, folded: false, deleted: false }
+}
+
+fn replies(state: State, parent: u32) -> Vec<Post> {
+    let rows = state.posts.filter { p => p.parent == parent }
+    if state.sort == .Top {
+        rows.sort_by { a, b => b.score.cmp(a.score).then(a.id.cmp(b.id)) }
+    }
+    rows
+}
+
+fn below(state: State, id: u32) -> u64 {
+    let n: u64 = 0
+    for p in state.posts {
+        if p.parent == id { n += 1 + below(state, p.id) }
+    }
+    n
+}
+
+fn count_text(state: State) -> str {
+    let n = state.posts.count { p => !p.deleted }
+    if n == 1 { "1 comment" } else { "$n comments" }
+}
+
+fn cast(mut state: State, id: u32, by: i64) {
+    for p in mut state.posts {
+        if p.id == id {
+            if p.vote == by {
+                p.score -= by
+                p.vote = 0
+            } else {
+                p.score += by - p.vote
+                p.vote = by
+            }
+        }
+    }
+}
+
+fn toggle_reply(mut state: State, id: u32) {
+    if state.reply_to == .Some(id) { state.reply_to = .None } else { state.reply_to = .Some(id) }
+    state.reply = ""
+}
+
+fn send(mut state: State, parent: u32) {
+    let text = state.reply.trim()
+    if text.is_empty() { return }
+    state.posts.push(post(state.next_id, parent, "me", text, 0))
+    state.next_id += 1
+    state.reply_to = .None
+    state.reply = ""
+}
+
+fn remove(mut state: State, id: u32) {
+    if state.posts.any { p => p.parent == id } {
+        for p in mut state.posts {
+            if p.id == id {
+                p.deleted = true
+                p.author = "[deleted]"
+                p.text = "[deleted]"
+            }
+        }
+    } else {
+        state.posts.retain { p => p.id != id }
+    }
+    if state.reply_to == .Some(id) {
+        state.reply_to = .None
+        state.reply = ""
+    }
+}
+
+component App() {
+    <main>
+        <header>
+            <strong id="count">{count_text(state)}</strong>
+            <button id="sort-old" class={if state.sort == .Old { "on" } else { "" }} onclick={state.sort = .Old}>Old</button>
+            <button id="sort-top" class={if state.sort == .Top { "on" } else { "" }} onclick={state.sort = .Top}>Top</button>
+        </header>
+        <div id="thread">
+            {for p in replies(state, 0) { <Item key={p.id} post={p} /> }}
+        </div>
+    </main>
+}
+
+component Item(post: Post) {
+    let inside = below(state, post.id)
+    <article class="comment" data-id={post.id}>
+        <div class="author">{post.author}</div>
+        <div class="text">{post.text}</div>
+        <div class="bar">
+            <button class={if post.vote == 1 { "up on" } else { "up" }} onclick={cast(mut state, post.id, 1)}>▲</button>
+            <span class="score">{post.score}</span>
+            <button class={if post.vote == -1 { "down on" } else { "down" }} onclick={cast(mut state, post.id, -1)}>▼</button>
+            {if !post.deleted {
+                <button class="reply" onclick={toggle_reply(mut state, post.id)}>Reply</button>
+                <button class="delete" onclick={remove(mut state, post.id)}>Delete</button>
+            }}
+            {if inside > 0 {
+                <button class="fold" onclick={
+                    for p in mut state.posts { if p.id == post.id { p.folded = !p.folded } }
+                }>{if post.folded { "+$inside" } else { "−" }}</button>
+            }}
+        </div>
+        {if state.reply_to == .Some(post.id) {
+            <form onsubmit={send(mut state, post.id)}>
+                <input class="reply-text" type="text" placeholder="Your reply" autofocus value={state.reply} oninput={state.reply = event.value} />
+                <button class="send">Send</button>
+            </form>
+        }}
+        {if inside > 0 && !post.folded {
+            <div class="replies">
+                {for r in replies(state, post.id) { <Item key={r.id} post={r} /> }}
+            </div>
+        }}
+    </article>
+}
+
+style {
+    body { font: 16px system-ui; margin: 2rem auto; max-width: 42rem; padding: 0 1rem }
+    header { display: flex; gap: .5rem; align-items: center; margin-bottom: 1rem }
+    #count { margin-right: auto }
+    .comment { margin: .75rem 0 }
+    .author { font-weight: 600 }
+    .bar, form { display: flex; gap: .5rem; align-items: center; margin-top: .25rem }
+    .replies { border-left: 2px solid #ddd; padding-left: 1rem }
+    .on { background: #246; color: white }
+}

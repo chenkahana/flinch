@@ -1,0 +1,95 @@
+struct Row { id: u32, name: str, price: i64, selected: bool }
+enum Sort { Id, Name, Price }
+
+state {
+    rows: Vec<Row> = first_rows()
+    sort: Sort = .Id
+    down: bool = false
+    search: str = ""
+    ticks: u32 = 0
+}
+
+fn first_rows() -> Vec<Row> {
+    let rows: Vec<Row> = []
+    for id in 1..=200 {
+        rows.push(Row { id: id.to_u32(), name: "Item $id", price: (id.to_i64() * 7919) % 1000, selected: false })
+    }
+    rows
+}
+
+// The rows on screen: those that match the search, in the chosen order.
+fn shown(state: State) -> Vec<Row> {
+    let text = state.search.lower()
+    let rows = state.rows.clone()
+    rows.retain { r => r.name.lower().contains(text) }
+    let down = state.down
+    match state.sort {
+        .Id => {}
+        .Name => rows.sort_by { a, b =>
+            let order = if down { b.name.cmp(a.name) } else { a.name.cmp(b.name) }
+            order.then(a.id.cmp(b.id))
+        }
+        .Price => rows.sort_by { a, b =>
+            let order = if down { b.price.cmp(a.price) } else { a.price.cmp(b.price) }
+            order.then(a.id.cmp(b.id))
+        }
+    }
+    rows
+}
+
+fn sum(rows: Vec<Row>) -> i64 { rows.fold(0) { sum, r => sum + r.price } }
+
+fn sort_by(mut state: State, sort: Sort) {
+    state.down = state.sort == sort && !state.down
+    state.sort = sort.clone()
+}
+
+fn arrow(state: State, sort: Sort) -> str {
+    if state.sort != sort { "" } else if state.down { " ▼" } else { " ▲" }
+}
+
+fn tick(mut state: State) {
+    state.ticks += 1
+    let digit = state.ticks % 10
+    for r in mut state.rows { if r.id % 10 == digit { r.price += 5 } }
+}
+
+component App() {
+    let rows = shown(state)
+    let picked = state.rows.filter { r => r.selected }
+    <main>
+        <p>
+            <input id="search" type="text" placeholder="Search" value={state.search} oninput={state.search = event.value} />
+            <button id="tick" onclick={tick(mut state)}>Tick</button>
+            <span id="ticks">{state.ticks}</span>
+        </p>
+        <p>
+            <button id="sort-name" onclick={sort_by(mut state, .Name)}>{"Name${arrow(state, .Name)}"}</button>
+            <button id="sort-price" onclick={sort_by(mut state, .Price)}>{"Price${arrow(state, .Price)}"}</button>
+        </p>
+        <p id="total">{"${rows.len()} rows, sum ${sum(rows)}"}</p>
+        <p id="picked">{"${picked.len()} selected, sum ${sum(picked)}"}</p>
+        <div id="rows">
+            {for r in rows { <Line key={r.id} row={r} /> }}
+        </div>
+    </main>
+}
+
+component Line(row: Row) {
+    <div class={if row.selected { "row selected" } else { "row" }} data-id={row.id} onclick={
+        for r in mut state.rows { if r.id == row.id { r.selected = !r.selected } }
+    }>
+        <span class="name">{row.name}</span>
+        <span class="price">{row.price}</span>
+        <button class="plus" onclick={
+            for r in mut state.rows { if r.id == row.id { r.price += 1 } }
+        }>+1</button>
+    </div>
+}
+
+style {
+    .row { display: flex; gap: 1em; padding: 2px 6px; cursor: pointer }
+    .row.selected { background: #cde4ff }
+    .name { width: 6em }
+    .price { width: 4em; text-align: right }
+}

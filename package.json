@@ -5,6 +5,9 @@
   "license": "MIT",
   "description": "A UI framework idea in Blood: when something changes, only what read it moves.",
   "type": "module",
+  "bin": {
+    "flinch": "compiler/cli.mjs"
+  },
   "scripts": {
     "build": "cd demos/market && node build.mjs && node build-page.mjs && cd ../review && node build.mjs && node build-page.mjs",
     "blood": "sh scripts/blood.sh",

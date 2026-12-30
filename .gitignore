@@ -5,3 +5,8 @@ demos/*/page/versions.js
 demos/*/page/blood-module.js
 demos/review/page/diff.json
 .blood-web/
+.flinch/
+examples/*/dist/
+compiler/test/*/dist/
+node_modules
+demos/ai/flinch/*/dist/
