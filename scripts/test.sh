@@ -5,6 +5,7 @@ set -u
 cd "$(dirname "$0")/.."
 logs=$(mktemp -d); bad=0
 run() { name=$1; dir=$2; shift 2; ( cd "demos/$dir" && node "$@" > "$logs/$name" 2>&1; echo $? > "$logs/$name.exit" ) & }
+run core-host ../core test/host.mjs
 run market-same-page market test/same.mjs
 run market-demo-page market test/page.mjs
 run review-same-page review test/same.mjs

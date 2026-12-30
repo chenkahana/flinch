@@ -2,7 +2,8 @@
 /// inside them. It has no way to write a value, so drawing can't change the page's data.
 namespace live
 
-/// Instructions for the browser: `kind << 28 | target`, then an argument. Mounting and placing take two more.
+/// Instructions for the browser: `kind << 28 | target`, then an argument. Mounting and placing take
+/// two more, and a style or an attribute takes one, its number in the host's list of names.
 priv const TEXT: u32 = 1
 priv const HTML: u32 = 2
 priv const CLASS: u32 = 3
@@ -12,6 +13,9 @@ priv const MOUNT: u32 = 6
 priv const REMOVE: u32 = 7
 priv const FORGET: u32 = 8
 priv const PLACE: u32 = 9
+priv const STYLE: u32 = 10
+priv const ATTR: u32 = 11
+priv const NO_ATTR: u32 = 12
 
 priv const TARGET_MAX: u64 = 0x0fff_ffff
 
@@ -261,6 +265,29 @@ priv fn View.differs<K>(mut v: View<K>, field: u64, mark: u64) -> bool {
 /// shows text or has a class, not both.
 pub fn View.class<K>(mut v: View<K>, field: u64, class: u32) {
     if v.differs(field, class.to_u64()) { v.op(CLASS, v.first + field, class) }
+}
+
+/// Sets one style of a field, `name` being its number in the host's list. Empty text takes the style
+/// off. A field shows one thing, so an element with two moving styles gets two field numbers.
+pub fn View.style<K>(mut v: View<K>, field: u64, name: u32, s: str) {
+    v.named(STYLE, field, name, s, if s.len() == 0 { 0 } else { std.hash.wyhash(s, 1) | 1 })
+}
+
+/// Sets one attribute of a field, such as a link's address. Empty text is a value too.
+pub fn View.attr<K>(mut v: View<K>, field: u64, name: u32, s: str) {
+    v.named(ATTR, field, name, s, std.hash.wyhash(s, 1) | 1)
+}
+
+/// Turns an attribute without a value on or off, such as `hidden`.
+pub fn View.flag<K>(mut v: View<K>, field: u64, name: u32, on: bool) {
+    if on { v.attr(field, name, "") } else { v.named(NO_ATTR, field, name, "", 0) }
+}
+
+priv fn View.named<K>(mut v: View<K>, kind: u32, field: u64, name: u32, s: str, mark: u64) {
+    if !v.differs(field, mark) { return }
+    v.op(kind, v.first + field, utf16_len(s))
+    v.ops.push(name)
+    v.text.push_str(s)
 }
 
 /// Moves a field down by `y` pixels.

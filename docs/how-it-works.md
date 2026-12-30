@@ -55,6 +55,12 @@ An event writes to the data and does nothing else. `peek` reads without making a
 m.price.set(i, m.price.peek(i, g) + 100, mut g)
 ```
 
+## Styles, attributes and pages made ahead
+
+`style`, `attr` and `flag` set one style or one attribute of a field, and like text and classes they reach the page only when they differ. A field shows one thing, so an element with two moving styles gets two field numbers: `data-f="3 4"`.
+
+[`core/host.js`](../core/host.js) is the browser side without anything about a particular page. It can also run while a site is built. With `mark` it labels each element with its field numbers, so the finished HTML can be served as it is, and with `adopt` the browser takes that HTML over and draws nothing. Words are then readable before any code arrives, and by search engines. The module still has to run every piece once, to learn what each one reads. The two demos don't use this file yet; they keep the host they were measured with.
+
 ## The right type matters
 
 If the selected lines were one plain value, every line would read it and every line would re-run. `Span` links each line to its own answer to "am I selected?", so moving a selection runs only the lines that enter or leave it. In the code review:

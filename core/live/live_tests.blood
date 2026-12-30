@@ -87,6 +87,7 @@ fn apply(mut m: Model, mut v: live.View<Piece>) {
             }
             7 => detach(mut m, target.to_u32())
             9 => { place(mut m, target.to_u32(), ops[i], ops[i + 1]); i += 2 }
+            10 | 11 | 12 => { i += 1; at += arg.to_u64() }
             _ => {}
         }
     }
@@ -221,4 +222,53 @@ test "random changes always match a page drawn from scratch" (seed: u64, mut ran
     reorder(mut p, [])
     // Only the root's one read and the worked-out value's one read are left.
     assert p.v.graph.link_count() == 2
+}
+
+/// One element whose style, attribute and flag each have a field of their own.
+@derive(Copy, Eq, Hash, Show)
+enum Lamp { Only }
+
+struct Room { shade: live.Value<u32>, shut: live.Value<bool> }
+
+impl live.Kind for Lamp { fn template(_k: Lamp) -> live.Template { .{ id: 0, fields: 4 } } }
+
+/// The instructions of one flush, as words: `kind field name=text`.
+fn lamp_ops(mut v: live.View<Lamp>, mut r: Room) -> str {
+    v.flush(mut r, |mut _r: Room, move _k: Lamp, mut _v: live.View<Lamp>| {}, |r: Room, move _k: Lamp, mut v: live.View<Lamp>| {
+        let n = r.shade.get(mut v)
+        v.style(1, 5, if n == 0 { "" } else { "dim $n é" })
+        v.attr(2, 6, if n == 1 { "" } else { "a$n" })
+        v.flag(3, 7, r.shut.get(mut v))
+    })
+    let sizes: Vec<u32> = Vec.filled<u32>(5, 0)
+    v.pending(mut sizes)
+    let ops: Vec<u32> = Vec.filled<u32>(sizes[0].to_u64(), 0)
+    let bytes: Vec<u8> = Vec.filled<u8>(sizes[1].to_u64(), 0)
+    v.take(mut ops, mut bytes)
+    let text = std.text.from_utf8(bytes) ?? "bad text"
+    let out = ""
+    let i: u64 = 0
+    while i < ops.len() {
+        let kind = ops[i] >> 28
+        if kind == 6 { i += 4; continue }
+        out.push("$kind ${ops[i] & 0xff} ${ops[i + 2]}:${ops[i + 1]};")
+        i += 3
+    }
+    out.push(text)
+    out
+}
+
+test "styles, attributes and flags reach the page only when they differ" {
+    let v = live.View.new<Lamp>()
+    let r = Room { shade: live.Value.new<u32>(mut v.graph, 0), shut: live.Value.new<bool>(mut v.graph, false) }
+    v.open(.Only)
+    // An empty style and a flag that is off are what a fresh element already has. An attribute isn't.
+    assert lamp_ops(mut v, mut r) == "11 2 6:2;a0"
+    r.shade.set(1, mut v.graph)
+    assert lamp_ops(mut v, mut r) == "10 1 5:7;11 2 6:0;dim 1 é"
+    r.shut.set(true, mut v.graph)
+    assert lamp_ops(mut v, mut r) == "11 3 7:0;"
+    r.shut.set(false, mut v.graph)
+    r.shade.set(0, mut v.graph)
+    assert lamp_ops(mut v, mut r) == "10 1 5:0;11 2 6:2;12 3 7:0;a0"
 }

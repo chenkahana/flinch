@@ -5,6 +5,7 @@
 | Folder | What's in it |
 |---|---|
 | `core/live` | The framework: the current core, and its tests |
+| `core/host.js` | The browser side, for any page. It can also take over a page that was drawn while building the site |
 | `demos/market` | Round 1, the price list. `blood` has the page and the first version of the core, `src` has the rivals |
 | `demos/review` | Round 2, the code review. `blood/review` has the page, `src` has the rivals, `data/diff.json` is the pull request |
 | `demos/review/rival`, `demos/review/blood-web` | The two pages built on blood-web, and Anomaly's browser code that they run on |
