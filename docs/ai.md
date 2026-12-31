@@ -58,7 +58,7 @@ The first way has two mistakes that compile and leave old data on the page. Neit
 - **Reading without being tracked.** The compiler writes every read of the state itself. There is no untracked read.
 - **Changing data that isn't tracked.** Everything in `state` is tracked, and the compiler notes every change, in events and in functions.
 
-A third one turned up on the way: `row.done = true` in an event changes a copy, and nothing happens. That's refused now, with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 37 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
+A third one turned up on the way: `row.done = !row.done` in an event changes a copy, and nothing happens. That's refused now, with the line to write instead. [`mistakes.mjs`](../compiler/test/mistakes.mjs) makes 58 common mistakes, many of them habits from React, Svelte and Vue, and checks that each one is refused at the right line.
 
     src/app.flinch:10:17: there is no onClick
             <button onClick={add(mut state)}>Add</button>
@@ -104,12 +104,48 @@ Some lists can't tell which row a change belongs to, so they compare each row. T
 
 [`lists.mjs`](../compiler/test/lists.mjs) counts what runs in each of these, then makes thousands of random changes to 11 kinds of list and compares each page with what the state says it should show.
 
+## State that belongs to one component
+
+```flinch
+component Row(task: Task) {
+    own { editing: bool = false, draft: str = task.name }
+    <li>
+        {if own.editing {
+            <input value={own.draft} oninput={own.draft = event.value} />
+        } else {
+            <button onclick={own.editing = true}>{task.name}</button>
+        }}
+    </li>
+}
+```
+
+This is Flinch's `useState`. `own` has the same grammar as `state`, and the compiler treats it the same way: it writes down each read and each change. The whole example is in [`examples/editing`](../examples/editing/src/app.flinch).
+
+**Which copy is it?** A component on the page is a node that the core finds by its place in the code and its `key`. Its own state hangs on that node. So it moves when the list is sorted, and it's gone when a filter takes the row away. It's the rule that React has.
+
+**What runs?** Every field of every copy is a source of its own in the graph. Typing in one row of 1,000 runs that row's component. A field that only a list inside the component shows runs the list, and not the component. A field that nothing shows runs nothing. In React, `setState` runs the component and, without `memo`, everything inside it.
+
+**When does it start and end?** The first values are worked out right before the component's first run. When the component leaves the page its values are dropped, and its place is used for the next one.
+
+**What it costs.** An app that doesn't use `own` gets no code for it: the public table is 70,086 bytes, and it was 70,085. Times are the same, within what one run differs from the next. Here is that table with one more number in each row, kept in `own` or in the row's item. Milliseconds, the middle of nine processes, on Node 22, without a browser's own drawing ([`table.mjs`](../compiler/bench/table.mjs)):
+
+| | In `own` | In the item |
+|---|---|---|
+| Create 1,000 rows | 1.99 | 1.94 |
+| Create 10,000 rows | 27.8 | 27.3 |
+| Change it in one row | 0.13 | 0.15 |
+| The app, compressed | 30.6 KB | 29.4 KB |
+
+**What it doesn't do.** If 1,000 rows of a list read the same field of `own`, such as `own.chosen == row.id`, all of them run when it changes. The same field in `state` runs two. And a child can't change what its parent has in `own`.
+
+[`own.mjs`](../compiler/test/own.mjs) counts what runs, checks that 6,000 rows that came and went leave no memory behind, and compares almost 4,000 random changes, in six kinds of list, with a plain model.
+
 ## What's missing
 
 In order of how soon an app will want it:
 
-1. State that belongs to one component
-2. Elements passed into a component, as in `<Card>...</Card>`
+1. Elements passed into a component, as in `<Card>...</Card>`
+2. A child that tells the component around it that something happened, as `onSave` does in React
 3. Loading data without a line of JavaScript
 4. Tests that press buttons, and not only tests of functions
 5. Moving between pages, with addresses

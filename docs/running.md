@@ -7,6 +7,7 @@
 | `core/live` | The framework: the current core, and its tests |
 | `examples/prices` | The example from the README, with its test |
 | `examples/table` | The usual public table, written the newer way |
+| `examples/editing` | A list with rows that are edited in place, each with state of its own |
 | `compiler` | The newer way: the translator from `.flinch` to Blood, the `flinch` command, the browser side and the tests |
 | `demos/ai` | The apps that AIs wrote, their instructions and their tests |
 | `demos/market` | Round 1, the price list. `blood` has the page and the first version of the core, `src` has the rivals |

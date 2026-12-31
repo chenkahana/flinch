@@ -3,7 +3,7 @@
 import { FlinchError, tokenAt, tokens, words, wrapHeads, opensFunction } from './lex.mjs';
 import { flat, EVENTS } from './parse.mjs';
 
-const V = 'flinch_v', LOG = 'flinch_log', LOOPS = 3;
+const V = 'flinch_v', LOG = 'flinch_log', OWNS = 'flinch_owns', LOOPS = 3;
 const KEYWORDS = new Set('if else for in match is let mut move true false return break continue loop while fn pub priv struct enum and or not as'.split(' '));
 // Methods that only look. Any other method called on the state in an event counts as a change.
 const LOOKS = new Set(('len is_empty contains get get_view get_cloned clone to_owned starts_with ends_with find find_from trim split lines filter map any all count sum fold iter iter_view view_of items_view keys_view entries lookup is_some is_none index_of join slice first last byte chars min max upper lower to_vec to_str to_u8 to_u16 to_u32 to_u64 to_i32 to_i64 to_f64 unwrap_or for_each cmp floor ceil round abs sorted find_index map_or and_then ok_or unwrap_or_else binary_search binary_search_by partition_point rfind repeat clamp values values_view trim_start trim_end strip_prefix strip_suffix saturating_add saturating_sub saturating_mul checked_add checked_sub checked_mul checked_div wrapping_add wrapping_sub wrapping_mul rem_euclid').split(' '));
@@ -75,6 +75,7 @@ class Compiler {
     if (p.kind === 'blood') return this.plain(o, file, p);
     if (p.kind === 'component') return this.component(o, file, p);
     if (p.kind === 'on') {
+      this.refuseOwn(file, p.body);
       this.note(file, p.body);
       o.glue(`priv fn flinch_told_${p.name}(mut state: State, ${p.param ? p.param.name : '_text'}: str) {\n`, file, p.at).src(file, p.body.start, p.body.end).glue('\n}\n', file, p.end - 1);
       return;
@@ -82,7 +83,7 @@ class Compiler {
     if (p.kind === 'state') {
       o.glue('pub struct State {\n', file, p.start);
       for (const f of p.fields) o.glue('    ', file, f.at).src(file, f.at, f.at + f.name.length).glue(': ', file, f.at).src(file, f.type.start, f.type.end).glue('\n', file, f.type.end);
-      o.glue(`    ${LOG}: live.Changes = live.Changes.new()\n}\npriv fn flinch_first() -> State {\n    State {\n`, file, p.start);
+      o.glue(`    ${LOG}: live.Changes = live.Changes.new()\n${[...this.components.values()].some((c) => c.own) ? `    ${OWNS}: live.Owners<FlinchOwn> = live.Owners.new<FlinchOwn>()\n    ${OWNS}_changed: Vec<u32> = []\n` : ''}}\npriv fn flinch_first() -> State {\n    State {\n`, file, p.start);
       for (const f of p.fields) o.glue(`        ${f.name}: `, file, f.at).src(file, f.value.start, f.value.end).glue(',\n', file, f.value.end);
       o.glue('    }\n}\n', file, p.end - 1);
     }
@@ -130,9 +131,17 @@ class Compiler {
       if (name.includes('.') && w[j + 1]?.text === 'mut') this.changers.add(name.split('.').pop());
       let k = w.findIndex((t) => t.start >= end), body = null;
       for (; k >= 0 && w[k]; k++) if (w[k].text === '{') { const e = this.close(file, w[k].start); if (['needs', 'fails', 'from', 'ensures'].includes(w[k - 1].text)) { while (w[k + 1] && w[k + 1].start < e) k++; continue; } body = { start: w[k].end, end: e - 1 }; break; } else if (w[k].text === 'fn') break;
+      if (body) this.refuseOwn(file, body, w.slice(j, k));
       if (body && params.length) this.refuseLostChanges(file, body);
       if (body && params.length) this.fns.set(name, { file, param: params[0], body, uses: null });
     }
+  }
+  /** Only a component has its `own` state. A function gets what it needs from it. */
+  refuseOwn(file, body, head = []) {
+    const w = words(file, body.start, body.end);
+    if (head.some((t) => t.text === 'own') || w.some((t, i) => t.text === 'own' && w[i - 1]?.text === 'let')) return;
+    const i = w.findIndex((t, i) => t.text === 'own' && isName(w, i) && w[i + 1]?.text === '.'), f = w[i + 2]?.text;
+    if (i >= 0) this.fail(file, w[i].start, 'only a component can use its `own` state', `give the function what it needs: \`${f}: Type\`, called with \`own.${f}\`, or \`mut ${f}: Type\` to change it, called with \`mut own.${f}\``);
   }
   /** What a function does to the state, with the functions it calls. */
   usesOf(name) {
@@ -148,14 +157,16 @@ class Compiler {
   }
 
   /** Every place where a stretch of code touches the state. */
-  hits(file, range, name = 'state', inFunction = false) {
+  hits(file, range, name = 'state', inFunction = false, own = null) {
     wrapHeads(file, range.start, range.end);
-    const w = words(file, range.start, range.end), out = [], all = this.fields.map((_, i) => i);
+    const fields = own ? own.names : this.fields, types = own ? own.types : this.types;
+    const w = words(file, range.start, range.end), out = [], all = fields.map((_, i) => i);
     for (let i = 0; i < w.length; i++) {
       if (w[i].text !== name || w[i].kind !== 'name' || w[i - 1]?.text === '.') continue;
       const changes = w[i - 1]?.text === 'mut';
       if (w[i + 1]?.text !== '.') {
         if (w[i + 1]?.text === ':' ) continue;
+        if (own) this.fail(file, w[i].start, '`own` isn\'t a value by itself', `use its fields one by one, such as own.${fields[0]}; a function can take one, or change it with \`mut own.${fields[0]}\``);
         if (w[i + 1]?.text === '=') this.fail(file, w[i].start, 'the state can\'t be replaced as a whole', `change its fields one by one${this.fields.length ? `, such as ${name}.${this.fields[0]} = ...` : ''}`);
         let k = i - 1, d = 0;
         for (; k >= 0; k--) { if (')]}'.includes(w[k].text)) d++; else if ('([{'.includes(w[k].text)) { if (d === 0) break; d--; } }
@@ -165,15 +176,16 @@ class Compiler {
         out.push({ at: w[i].start, reads: [...uses.reads], writes: changes ? [...uses.writes] : [], size: [], noted: known });
         continue;
       }
-      const f = w[i + 2], n = this.fields.indexOf(f?.text);
+      const f = w[i + 2], n = fields.indexOf(f?.text);
       if (n < 0) {
+        if (own) this.fail(file, f?.start ?? w[i].start, `${own.of} has no \`own.${f?.text}\``, `it has ${fields.join(', ')}; add a line for \`${f?.text}\` to its \`own { ... }\``);
         const method = `State.${f?.text}`;
         if (this.fns.has(method)) { const u = this.usesOf(method); out.push({ at: w[i].start, reads: [...u.reads], writes: this.fns.get(method).param.mut ? [...u.writes] : [], size: [], noted: true }); continue; }
         if (name === 'state' || this.fields.length) this.fail(file, f?.start ?? w[i].start, `the state has no \`${f?.text}\``, this.fields.length ? `it has ${this.fields.join(', ')}; add a line for \`${f?.text}\` to \`state { ... }\`` : 'add `state { ... }` with a line for it');
         continue;
       }
       let k = i + 3, item = null;
-      if (w[k]?.text === '[' && /^(Vec\s*<|\[)/.test(this.types[n] ?? '')) {
+      if (w[k]?.text === '[' && /^(Vec\s*<|\[)/.test(types[n] ?? '')) {
         const e = this.close(file, w[k].start), inside = words(file, w[k].end, e - 1);
         if (!inside.some((t) => t.text === '..' || t.text === '..=')) item = { start: w[k].end, end: e - 1, names: inside.filter((t, q) => t.kind === 'name' && inside[q - 1]?.text !== '.' && !KEYWORDS.has(t.text)).map((t) => t.text), simple: inside.every((t) => (t.kind === 'name' && t.text !== 'mut') || t.kind === 'number' || /^[.+\-*/%()]$/.test(t.text)) };
       }
@@ -184,7 +196,7 @@ class Compiler {
       const short = q === k;
       const writes = changes || path.writes;
       const size = !item && (method === 'len' || method === 'is_empty') && k === i + 3;
-      out.push({ at: w[i].start, reads: size || item ? [] : [n], size: size ? [n] : [], item: item && { ...item, field: n }, writes: writes && !item ? [n] : [], itemWrite: writes && !!item, replaced: item && set && short && this.structs.has(itemType(this.types[n])), loop: changes && w[i - 2]?.text === 'in' && k === i + 3 && w[k]?.text === '{' ? w[k] : null, closure: w.slice(0, i).some((t) => t.text === '=>' || t.text === '|') });
+      out.push({ at: w[i].start, reads: size || item ? [] : [n], size: size ? [n] : [], item: item && { ...item, field: n }, writes: writes && !item ? [n] : [], itemWrite: writes && !!item, replaced: item && set && short && this.structs.has(itemType(types[n])), loop: changes && w[i - 2]?.text === 'in' && k === i + 3 && w[k]?.text === '{' ? w[k] : null, closure: w.slice(0, i).some((t) => t.text === '=>' || t.text === '|') });
     }
     // In a function, one item counts as the whole list.
     if (inFunction) for (const h of out) if (h.item) { h.reads = [h.item.field]; if (h.itemWrite) h.writes = [h.item.field]; }
@@ -209,13 +221,14 @@ class Compiler {
    * The note stands in front of the statement with the change, so it's made whenever the change is.
    * It may be made without a change, and then a row runs for nothing.
    */
-  note(file, range, name = 'state') {
+  note(file, range, name = 'state', own = null) {
     const w = words(file, range.start, range.end), blocks = blocksOf(file, w, range);
     file.noteBefore ??= new Map(); file.noteAfter ??= new Map();
     const put = (map, at, text) => { if (!(map.get(at) ?? '').includes(text)) map.set(at, (map.get(at) ?? '') + text); };
     const block = (at, within = range) => blocks.filter((b) => b.start <= at && at < b.end && b.start >= within.start).reduce((a, b) => (b.start > a.start ? b : a), within);
     const place = (at, within) => statementAt(file, block(at, within), at);
-    const all = (field, at) => put(file.noteBefore, place(at), ` ${name}.${LOG}.all(${field})\n`);
+    const all = (field, at) => put(file.noteBefore, place(at), own ? ` state.${OWNS}_changed.push(${field})\n` : ` ${name}.${LOG}.all(${field})\n`);
+    if (own) { for (const h of this.hits(file, range, name, true, own)) for (const f of h.writes) all(f, h.at); return; }
     for (const h of this.hits(file, range, name)) {
       if (h.noted) continue;
       if (h.itemWrite) {
@@ -261,8 +274,10 @@ class Compiler {
     // Functions such as `{ r => r.id == 1 }` have their own names.
     const inner = w.flatMap((t, i) => { if (t.text !== '{' || t.kind !== 'punct' || !opensFunction(file, t.start)) return []; let j = i + 1; while (w[j].text !== '=>') j++; return [{ from: t.start, to: this.close(file, t.start), names: patternNames(w.slice(i + 1, j)) }]; });
     for (const n of names) {
-      let lost = null, used = false;
+      let lost = null, used = false, own = 0;
       for (let i = 0; i < w.length && !used; i++) {
+        // `x.done = !x.done` looks at the copy only to change it.
+        if (w[i].start < own) continue;
         if (inner.some((f) => w[i].start > f.from && w[i].start < f.to && f.names.includes(n))) continue;
         if (w[i].text !== n || !isName(w, i)) continue;
         if (w[i - 1]?.text === 'let' || (w[i - 1]?.text === '(' && w[i + 1]?.text === ')' && w[i - 3]?.text === '.' && (w[i - 4]?.text === 'is'))) continue;
@@ -272,10 +287,12 @@ class Compiler {
           if (w[k]?.text === '.' && w[k + 1]?.kind === 'name') { if (['(', '{'].includes(w[k + 2]?.text)) { method = w[k + 1].text; break; } k += 2; continue; }
           break;
         }
-        if (k > i + 1 && !method && /^[-+*/%]?=$/.test(w[k]?.text ?? '')) lost ??= { t: w[i], path: file.text.slice(w[i].end, w[k].start).trim() };
+        if ((k > i + 1 || around.includes(n)) && !method && /^[-+*/%]?=$/.test(w[k]?.text ?? '')) { lost ??= { t: w[i], path: file.text.slice(w[i].end, w[k].start).trim() }; own = lineEnd(file, w[k].end, range.end); }
         else if (method && CHANGES.has(method)) lost ??= { t: w[i], path: file.text.slice(w[i].end, w[k].start).trim(), method };
         else used = true;
       }
+      // `open = !open`: a value by itself, and not a part of an item.
+      if (lost && !used && !lost.path && !lost.method && around.includes(n)) this.fail(file, lost.t.start, `\`${n}\` is a copy, so this changes nothing on the page`, `keep it in \`own { ${n}: Type = first value }\` on the component's first line, for each copy of the component, or in \`state { ... }\`, for all of them. Then change \`own.${n}\` or \`state.${n}\``);
       if (lost && !used) this.fail(file, lost.t.start, `\`${n}\` is a copy, so this changes nothing on the page`, `change the item in the state: \`for x in mut state.LIST { if x.id == ${n}.id { x${lost.path}${lost.method ? `.${lost.method}(...)` : ' = ...'} } }\`, or \`state.LIST[i]${lost.path}${lost.method ? `.${lost.method}(...)` : ' = ...'}\``);
     }
   }
@@ -283,8 +300,9 @@ class Compiler {
   // ---- Components -------------------------------------------------------------------------
 
   component(o, file, p) {
-    const x = { file, p, out: new Out(), handlers: new Out(), reads: new Set(), sizes: new Set(), lists: new Set(), n: 0 };
-    o.glue(`priv fn flinch_draw_${p.name}(state: State`, file, p.at);
+    const x = { file, p, out: new Out(), handlers: new Out(), reads: new Set(), sizes: new Set(), lists: new Set(), owns: new Set(), n: 0 };
+    if (p.own) this.own(o, x);
+    o.glue(`priv fn flinch_draw_${p.name}(state: State${ownParam(p)}`, file, p.at);
     for (const a of p.params) o.glue(', ', file, a.at).src(file, a.at, a.at + a.name.length).glue(': ', file, a.at).src(file, a.type.start, a.type.end);
     o.glue(`, mut ${V}: live.Page<FlinchPart>) {\n`, file, p.at);
     const top = o.later(file, p.at);
@@ -298,9 +316,43 @@ class Compiler {
     o.glue('}\n', file, p.end - 1).add(x.handlers);
   }
 
+  /** What each copy of a component has for itself: its type, and the function that makes its first values. */
+  own(o, x) {
+    const { file, p } = x, later = new Set(p.lets.flatMap((l) => { const w = words(file, l.start, l.end), eq = w.findIndex((t) => t.text === '='); return eq > 0 ? patternNames(w.slice(1, eq)) : []; }));
+    p.own.names = p.own.fields.map((f) => f.name);
+    p.own.types = p.own.fields.map((f) => file.text.slice(f.type.start, f.type.end).trim());
+    p.own.of = p.name;
+    o.glue(`pub struct FlinchOwn${p.name} {\n`, file, p.own.start);
+    for (const f of p.own.fields) o.src(file, f.at, f.at + f.name.length).glue(': ', file, f.at).src(file, f.type.start, f.type.end).glue('\n', file, f.type.end);
+    o.glue(`}\npriv fn flinch_own_${p.name}(state: State`, file, p.own.start);
+    for (const a of p.params) o.glue(', ', file, a.at).src(file, a.at, a.at + a.name.length).glue(': ', file, a.at).src(file, a.type.start, a.type.end);
+    o.glue(`) -> FlinchOwn${p.name} {\n    FlinchOwn${p.name} {\n`, file, p.own.start);
+    for (const f of p.own.fields) {
+      const w = words(file, f.value.start, f.value.end);
+      for (let i = 0; i < w.length; i++) {
+        if (!isName(w, i)) continue;
+        if (w[i].text === 'own' && w[i + 1]?.text === '.') this.fail(file, w[i].start, 'a first value can\'t use the others', 'use the component\'s values, or `state`');
+        if (later.has(w[i].text) && !p.params.some((q) => q.name === w[i].text)) this.fail(file, w[i].start, `\`${w[i].text}\` isn't there yet when a component starts`, 'use the component\'s values, or `state`, or call a function');
+      }
+      if (this.hits(file, f.value).some((h) => h.itemWrite || h.writes.length)) this.fail(file, f.value.start, 'a first value can\'t change the state', 'change it in an event');
+      // A value of the component's, or a piece of the state, is copied.
+      const copy = w[0].text === 'state' || p.params.some((q) => q.name === w[0].text);
+      o.glue(`${f.name}: ${copy ? 'live.own(' : ''}`, file, f.at).src(file, f.value.start, f.value.end).glue(`${copy ? ')' : ''},\n`, file, f.value.end);
+    }
+    o.glue('    }\n}\n', file, p.own.end - 1);
+  }
+  /** What a stretch of a component's code does with the component's own state. */
+  ownHits(x, range, names) {
+    const { file, p } = x;
+    if (p.own) return this.hits(file, range, 'own', true, p.own);
+    const w = words(file, range.start, range.end), i = names.has('own') ? -1 : w.findIndex((t, i) => t.text === 'own' && isName(w, i) && w[i + 1]?.text === '.');
+    if (i >= 0) this.fail(file, w[i].start, `${p.name} has no state of its own`, `write \`own { ${w[i + 2]?.text}: Type = first value }\` on the first line of ${p.name}. A component can't use another one's: what they share is in \`state\``);
+    return [];
+  }
+
   readsOf(x) {
     const of = (set, call) => [...set].sort((a, b) => a - b).map((f) => `    ${V}.${call}(${f})\n`).join('');
-    return of(x.reads, 'reads') + of(x.lists, 'reads_list') + of(new Set([...x.sizes].filter((f) => !x.reads.has(f) && !x.lists.has(f))), 'reads_size');
+    return of(x.reads, 'reads') + of(x.lists, 'reads_list') + of(new Set([...x.sizes].filter((f) => !x.reads.has(f) && !x.lists.has(f))), 'reads_size') + [...x.owns].sort((a, b) => a - b).map((f) => `    ${V}.reads_own(own_at + ${f})\n`).join('');
   }
 
   // ---- Lists and rows ---------------------------------------------------------------------
@@ -326,11 +378,12 @@ class Compiler {
 
   /** Writes a function that shows a list or a row by itself. */
   piece(x, n, scope, lets, row, fill) {
-    const { file, p } = x, code = this.parts.length + 1, y = { ...x, out: new Out(), reads: new Set(), sizes: new Set(), lists: new Set() };
+    const { file, p } = x, code = this.parts.length + 1, y = { ...x, out: new Out(), reads: new Set(), sizes: new Set(), lists: new Set(), owns: new Set() };
     const params = p.params.filter((q) => q.name !== row?.name), o = new Out();
     this.parts.push({ of: p, params, row });
     o.glue(`priv fn flinch_part_${code}(state: State, `, file, n.start);
     if (row) o.glue(`${row.name}: ${row.type}, ${row.count}: u32, `, file, n.start);
+    if (p.own) o.glue(ownParam(p).slice(2) + ', ', file, n.start);
     for (const a of params) o.src(file, a.at, a.at + a.name.length).glue(': ', file, a.at).src(file, a.type.start, a.type.end).glue(', ', file, a.type.end);
     o.glue(`mut ${V}: live.Page<FlinchPart>) {\n`, file, n.start);
     if (row) o.glue(`    ${V}.reads_item(${row.field}, ${row.count})\n`, file, n.start);
@@ -347,6 +400,10 @@ class Compiler {
   /** Notes what a stretch of drawing code reads. Reads of one item go in front of it. */
   look(x, range, scope) {
     const known = new Set(scope.list.flatMap((s) => s.names)), put = [], hits = this.hits(x.file, range);
+    for (const h of this.ownHits(x, range, known)) {
+      if (h.writes.length) this.fail(x.file, h.at, 'showing the page can\'t change the state', 'change it in an event, such as onclick={own.open = true}');
+      for (const f of [...h.reads, ...h.size]) x.owns.add(f);
+    }
     for (const h of hits) {
       const same = this.sameAs(x.file, range, h, hits, known);
       if (same) { this.picks.add(h.reads[0]); x.out.glue(`${V}.reads_if(${h.reads[0]}, state.${this.fields[h.reads[0]]}, `, x.file, same.start).src(x.file, same.start, same.end).glue(')\n', x.file, same.end); continue; }
@@ -504,7 +561,7 @@ class Compiler {
     if (own) {
       const code = this.piece(x, n, scope, own.lets, { name: names[0], type, count, field }, (y) => this.body(y, n.body, inner, svg));
       x.lists.add(field);
-      x.out.glue(`for flinch_i in 0..state.${this.fields[field]}.len() {\n${V}.row(${code}, flinch_i.to_u32())\nflinch_part_${code}(state, state.${this.fields[field]}[flinch_i], flinch_i.to_u32(), ${this.parts[code - 1].params.map((q) => q.name + ', ').join('')}mut ${V})\n${V}.row_end()\n}\n`, file, n.start);
+      x.out.glue(`for flinch_i in 0..state.${this.fields[field]}.len() {\n${V}.row(${code}, flinch_i.to_u32())\nflinch_part_${code}(state, state.${this.fields[field]}[flinch_i], flinch_i.to_u32(), ${x.p.own ? 'own, own_at, ' : ''}${this.parts[code - 1].params.map((q) => q.name + ', ').join('')}mut ${V})\n${V}.row_end()\n}\n`, file, n.start);
       return;
     }
     const write = this.look(x, n.src, scope);
@@ -541,6 +598,8 @@ class Compiler {
     words(file, a.start, a.end).forEach((t, i, w) => { if (t.text === 'event' && w[i - 1]?.text !== '.') for (const f of w[i + 1]?.text === '.' ? [w[i + 2].text] : ['value', 'key']) this.asked.add(f); });
     this.refuseLostChanges(file, a, scope.list.flatMap((s) => s.names));
     this.note(file, a);
+    this.ownHits(x, a, new Set(scope.list.flatMap((s) => s.names)));
+    if (p.own) this.note(file, a, 'own', p.own);
     const need = new Set(freeNames(words(file, a.start, a.end))), steps = [];
     for (const s of [...scope.list].reverse()) {
       if (s.kind === 'param' || !s.names.some((n) => need.has(n))) continue;
@@ -551,7 +610,9 @@ class Compiler {
       for (const r of more) for (const n of freeNames(words(file, r.start, r.end))) if (!s.names.includes(n) || s.kind === 'let') need.add(n);
     }
     const used = p.params.filter((q) => need.has(q.name)), many = this.components.size > 1;
-    o.glue(`priv fn flinch_on_${site}(mut state: State, flinch_part: FlinchPart, flinch_turns: [u32], move event: live.Event) {\n`, file, a.start);
+    this.sitesOwn ??= new Map();
+    if (p.own && need.has('own')) this.sitesOwn.set(site, p.name);
+    o.glue(`priv fn flinch_on_${site}(mut state: State, ${this.sitesOwn.has(site) ? `mut own: FlinchOwn${p.name}, ` : ''}flinch_part: FlinchPart, flinch_turns: [u32], move event: live.Event) {\n`, file, a.start);
     if (used.length) {
       const some = `.${p.name} { ${used.map((q) => `${q.name}`).join(', ')}${used.length < p.params.length ? ', ..' : ''} }`, own = used.map((q) => `live.own(${q.name})`);
       o.glue(`let ${tuple(used.map((q) => q.name))} = match flinch_part { ${some} => ${tuple(own)}${many ? ', _ => return' : ''} }\n`, file, a.start);
@@ -593,27 +654,46 @@ pub fn flinch_tell(app: u64, which: u32, text: [u8]) needs { live.Host } {
 
   shell(state) {
     const list = [...this.components.values()];
-    const calls = [];
-    for (let i = 1; i <= (this.handlerCount ?? 0); i++) calls.push(`        ${i} => flinch_on_${i}(mut state, part, turns, move event)\n`);
+    const calls = [], owners = list.filter((c) => c.own), any = owners.length > 0;
+    for (let i = 1; i <= (this.handlerCount ?? 0); i++) {
+      const own = this.sitesOwn?.get(i);
+      // The component's own state is taken out while its event runs, so that the event can change both.
+      calls.push(own ? `        ${i} => match std.mem.take(mut state.${OWNS}.values[own - 1]) {
+            .Some(.${own}(x)) => { flinch_on_${i}(mut state, mut x, part, turns, move event); state.${OWNS}.values[own - 1] = .Some(.${own}(move x)) }
+            _ => {}
+        }\n` : `        ${i} => flinch_on_${i}(mut state, part, turns, move event)\n`);
+    }
+    /** A call that gets the component's own state in `own`, and where its sources start in `own_at`. */
+    const withOwn = (c, call, place) => (c.own ? `{
+            let place = ${place}
+            let own_at = state.${OWNS}.at(place)
+            if state.${OWNS}.values[place] is .Some(.${c.name}(own)) { ${call} }
+        }` : call);
+    const first = (c) => `state.${OWNS}.place(mut ${V}, ${c.own?.fields.length})
+            if state.${OWNS}.values[place] is .None { state.${OWNS}.values[place] = .Some(.${c.name}(flinch_own_${c.name}(state${c.params.map((p) => ', ' + p.name).join('')}))) }`;
     return `/// Written by the Flinch compiler. What the browser calls, and which code each call reaches.
 namespace app
-${state ? '' : `pub struct State { ${LOG}: live.Changes = live.Changes.new() }\npriv fn flinch_first() -> State { State {} }\n`}
+${state ? '' : `pub struct State { ${LOG}: live.Changes = live.Changes.new()${any ? `, ${OWNS}: live.Owners<FlinchOwn> = live.Owners.new<FlinchOwn>(), ${OWNS}_changed: Vec<u32> = []` : ''} }\npriv fn flinch_first() -> State { State {} }\n`}
 @derive(Eq)
 pub enum FlinchPart {
 ${list.map((c) => `    ${c.name}${c.params.length ? ` { ${c.params.map((p) => `${p.name}: ${c.file.text.slice(p.type.start, p.type.end)}`).join(', ')} }` : ''},`).join('\n')}
 }
 
-impl live.Component for FlinchPart {
+${any ? `/// What each copy of a component has for itself.
+pub enum FlinchOwn { ${owners.map((c) => `${c.name}(FlinchOwn${c.name})`).join(', ')} }
+
+` : ''}impl live.Component for FlinchPart {
     fn shape(k: FlinchPart) -> live.Shape {
         match k {
 ${list.map((c) => `            .${c.name}${c.params.length ? ' { .. }' : ''} => .{ template: ${c.shape.template}, slots: ${c.shape.slots} }`).join('\n')}
         }
     }
+    fn owns() -> bool { ${any} }
 }
 
-priv fn flinch_draw(state: State, part: FlinchPart, mut ${V}: live.Page<FlinchPart>) {
+priv fn flinch_draw(mut state: State, part: FlinchPart, mut ${V}: live.Page<FlinchPart>) {
     match part {
-${list.map((c) => `        .${c.name}${c.params.length ? ` { ${c.params.map((p) => p.name).join(', ')} }` : ''} => flinch_draw_${c.name}(state, ${c.params.map((p) => p.name + ', ').join('')}mut ${V})`).join('\n')}
+${list.map((c) => `        .${c.name}${c.params.length ? ` { ${c.params.map((p) => p.name).join(', ')} }` : ''} => ${withOwn(c, `flinch_draw_${c.name}(state, ${c.own ? 'own, own_at, ' : ''}${c.params.map((p) => p.name + ', ').join('')}mut ${V})`, first(c))}`).join('\n')}
     }
 }
 
@@ -621,13 +701,13 @@ priv fn flinch_draw_part(which: u32, turn: u32, state: State, part: FlinchPart, 
     match which {
 ${this.parts.map(({ of, params, row }, i) => {
   const names = params.map((q) => q.name), given = of.params.length ? ` { ${names.join(', ')}${names.length < of.params.length ? `${names.length ? ', ' : ''}..` : ''} }` : '', list = row && `state.${this.fields[row.field]}`;
-  const call = `flinch_part_${i + 1}(state, ${row ? `${list}[turn.to_u64()], turn, ` : ''}${names.map((q) => q + ', ').join('')}mut ${V})`;
-  return `        ${i + 1} => match part { .${of.name}${given} => { ${row ? `if turn.to_u64() < ${list}.len() { ${call} }` : call} }${this.components.size > 1 ? ', _ => {}' : ''} }\n`;
+  const call = `flinch_part_${i + 1}(state, ${row ? `${list}[turn.to_u64()], turn, ` : ''}${of.own ? 'own, own_at, ' : ''}${names.map((q) => q + ', ').join('')}mut ${V})`;
+  return `        ${i + 1} => match part { .${of.name}${given} => { ${row ? `if turn.to_u64() < ${list}.len() { ${withOwn(of, call, `${V}.owner()`)} }` : withOwn(of, call, `${V}.owner()`)} }${this.components.size > 1 ? ', _ => {}' : ''} }\n`;
 }).join('')}        _ => {}
     }
 }
 
-priv fn flinch_on(site: u32, mut state: State, part: FlinchPart, turns: [u32], move event: live.Event) {
+priv fn flinch_on(site: u32, mut state: State, ${any ? 'own: u64, ' : ''}part: FlinchPart, turns: [u32], move event: live.Event) {
     match site {
 ${calls.join('')}        _ => {}
     }
@@ -637,9 +717,9 @@ pub struct FlinchApp { page: live.Page<FlinchPart>, state: State }
 
 priv fn FlinchApp.flush(mut a: FlinchApp) needs { live.Host } {
 ${[...this.picks].map((f) => `    if a.state.${LOG}.has(${f}) { a.page.picked(${f}, a.state.${this.fields[f]}) }\n`).join('')}    a.page.follow(mut a.state.${LOG})
-    a.page.flush(a.state, |s: State, p: FlinchPart, mut ${V}: live.Page<FlinchPart>| { flinch_draw(s, p, mut ${V}) },
+    a.page.flush(mut a.state, |mut s: State, p: FlinchPart, mut ${V}: live.Page<FlinchPart>| { flinch_draw(mut s, p, mut ${V}) },
         |s: State, p: FlinchPart, which: u32, turn: u32, mut ${V}: live.Page<FlinchPart>| { flinch_draw_part(which, turn, s, p, mut ${V}) })
-    a.page.hand_over()
+${any ? `    a.state.${OWNS}.sweep(mut a.page)\n` : ''}    a.page.hand_over()
 }
 
 pub fn root() -> u32 { 1 }
@@ -669,8 +749,8 @@ pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], 
                 value: ${this.asked.has('value') ? 'live.text_of(value)' : '""'}, key: ${this.asked.has('key') ? 'live.text_of(key)' : '""'},
                 checked: flags & 1 != 0, shift: flags & 2 != 0, ctrl: flags & 4 != 0, alt: flags & 8 != 0, meta: flags & 16 != 0,
             }
-            flinch_on(site, mut a.state, spot.kind, spot.turns, move event)
-        }
+${any ? '            let own = a.page.owner_at(first)\n' : ''}            flinch_on(site, mut a.state, ${any ? 'own, ' : ''}spot.kind, spot.turns, move event)
+${any ? `            if own > 0 { a.state.${OWNS}.follow(own - 1, mut a.state.${OWNS}_changed, mut a.page) }\n` : ''}        }
     }
     a.flush()
     std.hot.box_put<FlinchApp>(app, move a)
@@ -716,6 +796,15 @@ function statementAt(file, block, at) {
   }
   return start;
 }
+/** Where the line of code around `at` ends, with everything in its brackets. */
+function lineEnd(file, at, end) {
+  while (at < end) {
+    const t = tokenAt(file, at);
+    if (t.kind === 'newline' || t.kind === 'end' || t.text === ';' || t.text === '}') break;
+    at = t.kind === 'punct' && '([{'.includes(t.text) ? closingOf(file, t.start) : t.end;
+  }
+  return at;
+}
 /** The blocks of a stretch of code where a line can be added in front, and its `{ x => ... }` functions. */
 function blocksOf(file, w, range) {
   const heads = new Map(), out = [], functions = [];
@@ -741,6 +830,7 @@ function blocksOf(file, w, range) {
   }
   return Object.assign(out.filter((b) => !functions.some((f) => f.start <= b.start && b.end <= f.end)), { functions });
 }
+const ownParam = (p) => (p.own ? `, own: FlinchOwn${p.name}, own_at: u32` : '');
 const tuple = (l) => (l.length === 1 ? l[0] : `(${l.join(', ')})`);
 const isName = (w, i) => w[i].kind === 'name' && w[i - 1]?.text !== '.' && !KEYWORDS.has(w[i].text);
 /** Names that a piece of code takes from around it (and some that it makes itself, which does no harm). */
