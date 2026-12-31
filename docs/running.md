@@ -51,6 +51,12 @@ After `npm run build`:
 
 Open http://localhost:8000 and press **Run the race**, then leave the page open until it's done.
 
+## The public benchmark
+
+    node demos/table/public-benchmark/run.mjs
+
+This runs js-framework-benchmark in your Chrome, with Solid, Svelte, Vue, React, blood-web and plain JavaScript next to Flinch. [What it does](../demos/table/public-benchmark/README.md).
+
 ## Measure it again
 
 Each command writes a new file, so the published results stay as they are. Close other programs first.

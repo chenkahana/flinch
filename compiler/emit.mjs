@@ -39,7 +39,7 @@ export function compile(files) {
 }
 
 class Compiler {
-  constructor(files) { this.files = files; this.fields = []; this.fns = new Map(); this.changers = new Set(); this.components = new Map(); this.templates = []; this.events = new Set(); this.sites = 0; this.messages = []; this.css = ''; this.errors = []; this.parts = []; this.picks = new Set(); this.types = []; this.structs = new Set(); }
+  constructor(files) { this.files = files; this.fields = []; this.fns = new Map(); this.changers = new Set(); this.components = new Map(); this.templates = []; this.events = new Set(); this.sites = 0; this.messages = []; this.css = ''; this.errors = []; this.parts = []; this.picks = new Set(); this.types = []; this.structs = new Set(); this.names = []; this.asked = new Set(); }
   fail(file, at, message, fix) { throw new FlinchError(file, at, message, fix); }
   attempt(f) { try { return f(); } catch (e) { if (!(e instanceof FlinchError)) throw e; this.errors.push(e); } }
 
@@ -66,7 +66,7 @@ class Compiler {
     });
     if (this.errors.length) throw Object.assign(new Error('flinch'), { errors: this.errors });
     const glue = new Out().glue(this.shell(state), state?.file ?? main, state?.start ?? 0);
-    return { blood: [...out.map((o, i) => ({ name: this.files[i].name.replace(/\W+/g, '_') + '.blood', ...o.finish() })), { name: 'flinch_shell.blood', ...glue.finish() }], templates: this.templates, css: this.css, events: [...this.events], messages: this.messages };
+    return { blood: [...out.map((o, i) => ({ name: this.files[i].name.replace(/\W+/g, '_') + '.blood', ...o.finish() })), { name: 'flinch_shell.blood', ...glue.finish() }], templates: this.templates, names: this.names, css: this.css, events: [...this.events], messages: this.messages };
   }
 
   // ---- Plain Blood ------------------------------------------------------------------------
@@ -457,6 +457,9 @@ class Compiler {
     return slot;
   }
 
+  /** An attribute's place in the list that the host gets. */
+  nameOf(name) { const i = this.names.indexOf(name); return i < 0 ? this.names.push(name) - 1 : i; }
+
   /** [tag, attributes, children, [slot, attribute]..., [site, event]...]: numbers among the children are slots. */
   element(x, el, scope, t, svg) {
     const { file } = x, fixed = {}, slots = [], sites = [], children = [], late = [];
@@ -467,7 +470,7 @@ class Compiler {
       else if (a.name.startsWith('on')) sites.push([this.handler(x, a, scope), a.name.slice(2)]);
       else late.push(a);
     }
-    const set = (a) => { const slot = t.slots++, write = this.look(x, a, scope); slots.push([slot, a.name]); x.out.glue(`${V}.attr(${slot}, `, file, a.start); write(); x.out.glue(')\n', file, a.end); };
+    const set = (a) => { const slot = t.slots++, write = this.look(x, a, scope); slots.push([slot, a.name]); x.out.glue(`${V}.${a.name === 'class' ? 'class' : 'attr'}(${slot}, ${this.nameOf(a.name)}, `, file, a.start); write(); x.out.glue(')\n', file, a.end); };
     const after = el.tag === 'select' ? late.filter((a) => a.name === 'value') : [];
     for (const a of late) if (!after.includes(a)) set(a);
     for (const c of flat(el.children)) {
@@ -591,6 +594,8 @@ class Compiler {
   handler(x, a, scope) {
     const { file, p } = x, site = this.handlerCount = (this.handlerCount ?? 0) + 1, o = x.handlers;
     this.events.add(a.name.slice(2));
+    // What the app never asks of an event isn't read, and its code isn't in the download.
+    words(file, a.start, a.end).forEach((t, i, w) => { if (t.text === 'event' && w[i - 1]?.text !== '.') for (const f of w[i + 1]?.text === '.' ? [w[i + 2].text] : ['value', 'key']) this.asked.add(f); });
     this.refuseLostChanges(file, a, scope.list.flatMap((s) => s.names));
     this.note(file, a);
     this.ownHits(x, a, new Set(scope.list.flatMap((s) => s.names)));
@@ -627,6 +632,25 @@ class Compiler {
   }
 
   // ---- The part that is the same for every app --------------------------------------------
+
+  tell() {
+    return `
+priv fn flinch_told(which: u32, text: str, mut state: State) {
+    match which {
+${this.messages.map((m, i) => `        ${i} => flinch_told_${m.name}(mut state, text)\n`).join('')}        _ => {}
+    }
+}
+
+@export("flinch_tell")
+pub fn flinch_tell(app: u64, which: u32, text: [u8]) needs { live.Host } {
+    let a = std.hot.box_take<FlinchApp>(app)
+    a.page.next()
+    flinch_told(which, live.text_of(text), mut a.state)
+    a.flush()
+    std.hot.box_put<FlinchApp>(app, move a)
+}
+`;
+  }
 
   shell(state) {
     const list = [...this.components.values()];
@@ -689,24 +713,19 @@ ${calls.join('')}        _ => {}
     }
 }
 
-priv fn flinch_told(which: u32, text: str, mut state: State) {
-    match which {
-${this.messages.map((m, i) => `        ${i} => flinch_told_${m.name}(mut state, text)\n`).join('')}        _ => {}
-    }
-}
-
 pub struct FlinchApp { page: live.Page<FlinchPart>, state: State }
 
-priv fn FlinchApp.flush(mut a: FlinchApp) {
+priv fn FlinchApp.flush(mut a: FlinchApp) needs { live.Host } {
 ${[...this.picks].map((f) => `    if a.state.${LOG}.has(${f}) { a.page.picked(${f}, a.state.${this.fields[f]}) }\n`).join('')}    a.page.follow(mut a.state.${LOG})
     a.page.flush(mut a.state, |mut s: State, p: FlinchPart, mut ${V}: live.Page<FlinchPart>| { flinch_draw(mut s, p, mut ${V}) },
         |s: State, p: FlinchPart, which: u32, turn: u32, mut ${V}: live.Page<FlinchPart>| { flinch_draw_part(which, turn, s, p, mut ${V}) })
-${any ? `    a.state.${OWNS}.sweep(mut a.page)\n` : ''}}
+${any ? `    a.state.${OWNS}.sweep(mut a.page)\n` : ''}    a.page.hand_over()
+}
 
 pub fn root() -> u32 { 1 }
 
 @export("flinch_new")
-pub fn flinch_new() -> u64 {
+pub fn flinch_new() -> u64 needs { live.Host } {
     let page = live.Page.new<FlinchPart>(${this.fields.length})
     page.open(.App)
     let a = FlinchApp { page: move page, state: flinch_first() }
@@ -720,13 +739,14 @@ pub fn flinch_free(app: u64) { std.hot.box_drop<FlinchApp>(app) }
 /// An event at the node whose first slot is \`first\`. \`touched\` is the slot that the browser itself
 /// changed, plus one. \`flags\`: checked 1, shift 2, ctrl 4, alt 8, meta 16.
 @export("flinch_event")
-pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], key: [u8], flags: u32) {
+pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], key: [u8], flags: u32) needs { live.Host } {
     let a = std.hot.box_take<FlinchApp>(app)
+    a.page.next()
     if touched > 0 { a.page.touched(touched - 1) }
     if site > 0 {
         if a.page.spot(first) is .Some(spot) {
             let event = live.Event {
-                value: (std.text.from_utf8_slice(value) ?? "").clone(), key: (std.text.from_utf8_slice(key) ?? "").clone(),
+                value: ${this.asked.has('value') ? 'live.text_of(value)' : '""'}, key: ${this.asked.has('key') ? 'live.text_of(key)' : '""'},
                 checked: flags & 1 != 0, shift: flags & 2 != 0, ctrl: flags & 4 != 0, alt: flags & 8 != 0, meta: flags & 16 != 0,
             }
 ${any ? '            let own = a.page.owner_at(first)\n' : ''}            flinch_on(site, mut a.state, ${any ? 'own, ' : ''}spot.kind, spot.turns, move event)
@@ -735,29 +755,7 @@ ${any ? `            if own > 0 { a.state.${OWNS}.follow(own - 1, mut a.state.${
     a.flush()
     std.hot.box_put<FlinchApp>(app, move a)
 }
-
-@export("flinch_tell")
-pub fn flinch_tell(app: u64, which: u32, text: [u8]) {
-    let a = std.hot.box_take<FlinchApp>(app)
-    flinch_told(which, std.text.from_utf8_slice(text) ?? "", mut a.state)
-    a.flush()
-    std.hot.box_put<FlinchApp>(app, move a)
-}
-
-@export("flinch_pending")
-pub fn flinch_pending(app: u64, mut sizes: [u32]) {
-    let a = std.hot.box_take<FlinchApp>(app)
-    a.page.pending(mut sizes)
-    std.hot.box_put<FlinchApp>(app, move a)
-}
-
-@export("flinch_take")
-pub fn flinch_take(app: u64, mut ops: [u32], mut text: [u8]) {
-    let a = std.hot.box_take<FlinchApp>(app)
-    a.page.take(mut ops, mut text)
-    std.hot.box_put<FlinchApp>(app, move a)
-}
-`;
+${this.messages.length ? this.tell() : ''}`;
   }
 }
 

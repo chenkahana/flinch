@@ -78,6 +78,18 @@ This is the one speed decision that Flinch leaves to you. React needs more of th
 
 blood-web's `View` runs the page's function twice for each event: once to find the handler and once to draw. `View.memo` skips the inside of a row whose revision is unchanged, but the walk still visits every row. That's why its clicks cost more as the page grows, and Flinch's don't. The two rival pages are in [`demos/review/rival`](../demos/review/rival).
 
+## From a `.flinch` file to the page
+
+`flinch build` writes `app.js`, `app.wasm` and `index.html`. The app runs as WebAssembly, and `app.js` applies what it sends. Most of an operation's time on a big table is the browser's own work, so the order of the instructions matters as much as their number:
+
+- **New pieces are finished before they go on the page.** Their texts, attributes and inner pieces come first, and the piece goes in last. Each change to a row that is already there makes the browser mark what's around it for another look.
+- **New neighbours go in together, from the first to the last.**
+- **A list that is alone in its element is emptied in one step.** One that has neighbours, such as a heading in the same element, goes row by row.
+- **An empty class isn't written.** `class={if picked { "danger" } else { "" }}` costs nothing on the 999 rows that aren't picked.
+- **The first page is HTML.** The build runs the app once and puts what it shows into `index.html`, where `<!--flinch-->` stands. The browser paints it while the app is still loading, and the app then takes over. Clicks count from that moment. The WebAssembly loads after the styles, because the page needs the styles to paint and doesn't need the app. Leave the mark out if the first page depends on who is looking.
+
+[`compiler/test/page.mjs`](../compiler/test/page.mjs) checks each of these.
+
 ## What it costs
 
 - **Changing data has to live in the core's types.** An ordinary field or list isn't followed.
