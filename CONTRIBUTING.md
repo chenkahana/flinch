@@ -25,4 +25,4 @@ Every pull request runs the tests and needs a review from the code owner.
 ## Good places to start
 
 - The two mistakes that [the compiler doesn't catch yet](docs/how-it-works.md#what-it-doesnt-refuse-yet).
-- A run of [js-framework-benchmark](https://github.com/krausest/js-framework-benchmark) in a real browser, with the entry in `demos/table`.
+- Anything under *Not built yet* in the [README](README.md#status). Open an issue first.

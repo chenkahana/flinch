@@ -8,14 +8,14 @@ The tables on this page are written by `npm run docs` from the raw files in `dem
 - **The phone is one iPhone**, in the browser view of the Claude app. Its clock counts whole milliseconds.
 - **Both GitHub versions are our rebuilds** from [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/), not GitHub's code. Our times can't be compared with GitHub's own, because the machine, the page and the clock differ.
 - **HEM and Vessel haven't been measured.** [Flinch in plain words](in-plain-words.md) says what they are, and tells the story of the races.
-- **The README's numbers for the review page are the newest runs**: race 4 on the phone and round 3 in the lab. Round 2's are below too, and differ a little.
+- **The numbers in [Next to other frameworks](compare.md) are the newest runs**: race 4 on the phone and round 3 in the lab. Round 2's are below too, and differ a little.
 - **Only medians count.** Averages and slowest times from a phone catch whatever else the phone was doing. The reason is [below](#a-few-slow-moments).
 
 ## Where Flinch loses
 
 - **Plain JavaScript is faster.** Hand-written code without a framework opened the review in 89 ms in the lab, against 136 for Flinch and 182 for Solid ([the table demo](../demos/table/README.md#the-code-review-page-with-two-more-rivals)).
 - **It's a bigger download than small JavaScript frameworks:** 26 KB compressed in the table demo, against 6 KB for Solid.
-- **In js-framework-benchmark, plain JavaScript is faster**, by 6% by the benchmark's own score, and Solid and Svelte are level with Flinch when every tenth row changes. Solid and Svelte are smaller downloads. [The table](../README.md#js-framework-benchmark), and [how it was measured](../demos/table/public-benchmark/README.md).
+- **In js-framework-benchmark, plain JavaScript is faster**, by 6% by the benchmark's own score, and Solid and Svelte are level with Flinch when every tenth row changes. Solid and Svelte are smaller downloads. [The table](../README.md#benchmark), and [how it was measured](../demos/table/public-benchmark/README.md).
 - **blood-web's `slots` posts a comment with less work**, and ties with Flinch on most other clicks.
 - **It takes more code than React here:** 206 lines for the page, against 107.
 - **With every row on the page, its median for selecting a line on the iPhone was the slowest of the five.** Compared line by line, there was [no steady winner](#on-an-iphone-race-4-every-row-in-a-fair-order) against `slots`.
