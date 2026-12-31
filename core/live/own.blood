@@ -1,0 +1,74 @@
+/// State that belongs to one component on the page: `own { open: bool = false }`.
+///
+/// Each copy of a component gets a place here on its first run, and gives it back when it leaves the
+/// page. A copy is known by its node, so its state stays with its key when a list changes order.
+/// Every field of every copy has its own source, so a change runs only what read that field, in that
+/// copy.
+namespace live
+
+/// `O` has a case for each component with state of its own.
+pub struct Owners<O> {
+    values: Vec<Option<O>>
+    /// The source of the first field at each place, and how many fields there are.
+    priv first: Vec<u32>
+    priv fields: Vec<u32>
+    /// Places to use again, by how many fields they have.
+    priv free: Vec<Vec<u32>>
+}
+
+pub fn Owners.new<O: std.Storable>() -> Owners<O> { Owners<O> { values: [], first: [], fields: [], free: [] } }
+
+/// The place of the component that starts to run. A new component gets one, still without a value.
+pub fn Owners.place<O: std.Storable, K>(mut o: Owners<O>, mut v: Page<K>, fields: u32) -> u64 {
+    o.sweep(mut v)
+    let p = v.graph.running.to_u64()
+    if v.parts[p].start > 0 { return v.parts[p].start.to_u64() - 1 }
+    while o.free.len() <= fields.to_u64() { o.free.push([]) }
+    let place = o.free[fields.to_u64()].try_pop() ?? NONE
+    if place == NONE {
+        place = o.values.len().to_u32()
+        o.values.push(.None)
+        o.first.push(v.graph.sources(fields.to_u64()))
+        o.fields.push(fields)
+    }
+    v.parts[p].start = place + 1
+    place.to_u64()
+}
+
+/// Lets go of the state of components that left the page. Nothing reads its sources any more.
+pub fn Owners.sweep<O: std.Storable, K>(mut o: Owners<O>, mut v: Page<K>) {
+    for place in v.free_slots[0] {
+        o.values[place.to_u64()] = .None
+        o.free[o.fields[place.to_u64()].to_u64()].push(place)
+    }
+    v.free_slots[0].clear()
+}
+
+/// Where the sources of a place start.
+@inline
+pub fn Owners.at<O>(o: Owners<O>, place: u64) -> u32 { o.first[place] }
+
+/// Queues what reads the fields that an event changed, in the component at `place`.
+pub fn Owners.follow<O, K>(o: Owners<O>, place: u64, mut changed: Vec<u32>, mut v: Page<K>) {
+    for field in changed { v.graph.changed(o.first[place] + field) }
+    changed.clear()
+}
+
+/// The place of the component that the running list or row belongs to.
+pub fn Page.owner<K>(v: Page<K>) -> u64 { v.start_of(v.here).to_u64() - 1 }
+
+/// The same for an event at the node whose first slot is `first`, plus one: 0 is a component
+/// without state of its own.
+pub fn Page.owner_at<K>(v: Page<K>, first: u32) -> u64 {
+    if first.to_u64() >= v.owner.len() || v.owner[first.to_u64()] == NONE { return 0 }
+    v.start_of(v.owner[first.to_u64()]).to_u64()
+}
+priv fn Page.start_of<K>(v: Page<K>, node: u32) -> u32 {
+    let id = node
+    while !v.is_component(id) { id = v.nodes[id.to_u64()].parent }
+    v.parts[v.nodes[id.to_u64()].piece.to_u64()].start
+}
+
+/// What runs reads one field.
+@inline
+pub fn Page.reads_own<K>(mut v: Page<K>, source: u32) { v.graph.read(source) }

@@ -1,0 +1,127 @@
+// Components with state of their own, in every kind of list and around every kind of change.
+struct Item { id: u32, name: str, n: i64, done: bool }
+struct Folder { id: u32, parent: u32 }
+enum Way { Plain, Filter, Sorted, Kept, Inside, Two }
+
+state {
+    way: Way = .Plain
+    items: Vec<Item> = []
+    next: u32 = 1
+    hide: bool = false
+    who: u32 = 1
+    log: str = ""
+    folders: Vec<Folder> = [Folder { id: 1, parent: 0 }, Folder { id: 2, parent: 1 }, Folder { id: 3, parent: 2 }, Folder { id: 4, parent: 1 }]
+}
+
+fn number(text: str) -> u32 { (std.num.parse_i64(text) ?? 0).to_u32() }
+fn sorted(state: State) -> Vec<Item> {
+    let rows = state.items.clone()
+    rows.sort_by { a, b => a.n.cmp(b.n).then(a.id.cmp(b.id)) }
+    rows
+}
+fn starts(state: State, item: Item) -> str { "${item.name}/${state.log}" }
+fn rename(mut state: State, id: u32, name: str) { for x in mut state.items { if x.id == id { x.name = name.clone() } } }
+fn grow(mut list: Vec<u32>) { list.push(list.len().to_u32()) }
+fn twice(mut n: i64) { n *= 2 }
+
+on add(text: str) { for _ in 0..number(text) {
+    state.items.push(Item { id: state.next, name: "i${state.next}", n: state.next.to_i64() * 7 % 10, done: state.next % 3 == 0 })
+    state.next += 1
+} }
+on first(text: str) { state.items.insert(0, Item { id: number(text), name: "f$text", n: 3, done: false }) catch { _ => {} } }
+on remove(text: str) { state.items.retain { x => x.id != number(text) } }
+on flip(text: str) { for x in mut state.items { if x.id == number(text) { x.done = !x.done } } }
+on bump(text: str) { for x in mut state.items { if x.id == number(text) { x.n += 3; x.name.push("+") } } }
+on fresh(text: str) { for i in 0..state.items.len() { if state.items[i].id == number(text) { state.items[i] = Item { id: number(text), name: "new", n: 0, done: false } } } }
+on turn() { state.items.reverse() }
+on trade() {
+    if state.items.len() > 1 {
+        let last = state.items.len() - 1
+        let a = state.items[0].clone()
+        state.items[0] = state.items[last].clone()
+        state.items[last] = a
+    }
+}
+on swap() { if state.items.len() > 2 { state.items.swap(0, 2) } }
+on hide() { state.hide = !state.hide }
+on empty() { state.items.clear() }
+on who(text: str) { state.who = number(text) }
+on way(text: str) { state.way = match text { "Plain" => .Plain, "Filter" => .Filter, "Sorted" => .Sorted, "Kept" => .Kept, "Inside" => .Inside, _ => .Two } }
+
+component App() {
+    own { open: bool = false, times: u32 = 0, unseen: u32 = 0 }
+    <main>
+        <button id="open" onclick={own.open = !own.open}>{if own.open { "close" } else { "open" }}</button>
+        <button id="unseen" onclick={own.unseen += 1}>nobody shows this</button>
+        <Counter label="a" />
+        <Counter label="b" />
+        <Who key={state.who} id={state.who} />
+        <Tree id={1} />
+        <p id="log">{state.log}</p>
+        <Lists />
+    </main>
+}
+
+component Lists() {
+    // Which items there are is shown by itself, and each row by itself.
+    own { mark: u32 = 0, list: Vec<u32> = [], word: str = "w", times: u32 = 0 }
+    <section>
+        <button id="mark" onclick={own.mark += 1}>mark</button>
+        <button id="grow" onclick={grow(mut own.list); if own.list.len() > 4 { own.list.clear(); return }; own.times += 1}>grow</button>
+        <input id="word" value={own.word} oninput={if event.value.len() < 6 { own.word = event.value }} />
+        <i id="times">{own.times}</i>
+        <div id="grown">{for n in own.list { <b key={n}>{n}{own.word}</b> }}</div>
+        <div id="marked">{for x in state.items { <u key={x.id}>{x.id}:{own.mark}</u> }}</div>
+        {match state.way {
+            .Plain => <ul>{for x in state.items { <Row key={x.id} item={x} /> }}</ul>
+            .Filter => <ul>{for x in state.items { if !state.hide || !x.done { <Row key={x.id} item={x} /> } }}</ul>
+            .Sorted => <ul>{for x in sorted(state) { <Row key={x.id} item={x} /> }}</ul>
+            .Kept => { let kept = state.items.filter { x => !x.done }
+                <ul>{for x in kept { <Row key={x.id} item={x} /> }}</ul> }
+            .Inside => <ul>{for x in state.items { <li key={x.id}><Other id={x.id} /><Row item={x} /></li> }}</ul>
+            .Two => <ul>{for x in state.items { if x.done { <Other key={x.id} id={x.id} /> } else { <Row key={x.id} item={x} /> } }}</ul>
+        }}
+    </section>
+}
+
+component Row(item: Item) {
+    own {
+        draft: str = item.name          // the item's name when the row came
+        n: i64 = 0
+        from: str = starts(state, item)
+    }
+    let long = own.draft.len() > 8
+    <li>
+        <button onclick={own.n += 1}>{own.n}</button>
+        <input value={own.draft} oninput={own.draft = event.value} />
+        <s onclick={rename(mut state, item.id, own.draft); own.draft = "saved"; twice(mut own.n)}>{item.name}{if long { "!" } else { "" }}</s>
+        <em>{own.from}</em>
+    </li>
+}
+
+component Other(id: u32) {
+    // As many fields as Row has, of other types: places are used again across components.
+    own { on: bool = false, tags: Vec<str> = ["t$id"], best: Option<u32> = .Some(id) }
+    <li>
+        <button onclick={own.on = !own.on; own.tags.push("x"); own.best = .None}>{if own.on { "on" } else { "off" }}</button>
+        <tt>{std.text.join(own.tags, ",")} {own.best ?? 0}</tt>
+    </li>
+}
+
+component Counter(label: str) {
+    own { n: i64 = 0 }
+    <button class="counter" onclick={own.n += 1; state.log = "$label${own.n}"}>{label} {own.n}</button>
+}
+
+component Who(id: u32) {
+    own { note: str = "note $id" }
+    <p id="who" onclick={own.note.push("!")}>{own.note}</p>
+}
+
+component Tree(id: u32) {
+    own { open: bool = id == 1 }
+    <div class="tree">
+        <a onclick={own.open = !own.open}>{id}{if own.open { "-" } else { "+" }}</a>
+        {if own.open { for f in state.folders { if f.parent == id { <Tree key={f.id} id={f.id} /> } } }}
+    </div>
+}

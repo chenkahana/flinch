@@ -26,7 +26,11 @@ pub const LOOPS: u64 = 3
 @derive(Copy)
 pub struct Shape { template: u32, slots: u32 }
 
-pub trait Component { fn shape(k: Self) -> Shape }
+pub trait Component {
+    fn shape(k: Self) -> Shape
+    /// Whether any component has state of its own. An app without it gets no code for it.
+    fn owns() -> bool
+}
 
 priv struct Node<K> {
     /// The component and its values. Empty for a block, and while the component runs.
@@ -47,7 +51,8 @@ priv struct Node<K> {
 priv struct Region { slot: u32, next: u32, nodes: Vec<u32>, piece: u32, rows: Vec<u32> }
 
 /// What a list or a row runs: a number for its code, 0 for a component. A row also has its turn,
-/// and which of the region's nodes are its own.
+/// and which of the region's nodes are its own. A component has the place of its own state in
+/// `start`, plus one, or 0 until its first run.
 @derive(Copy)
 priv struct Part { code: u32, turn: u32, area: u32, start: u32, len: u32 }
 priv const COMPONENT: Part = .{ code: 0, turn: NONE, area: NONE, start: 0, len: 0 }
@@ -93,6 +98,8 @@ pub struct Page<K> {
     priv parts: Vec<Part>
     priv owner: Vec<u32>
     priv shown: Vec<u64>
+    /// Slots to use again, by how many a node has. Every node has one at least, so the first list
+    /// holds something else: the places in `Owners` of components that left the page.
     priv free_slots: Vec<Vec<u32>>
     priv regions: Vec<Region>
     priv free_regions: Vec<u32>
@@ -277,13 +284,25 @@ priv fn Page.take_slots<K>(mut v: Page<K>, n: u32) -> u32 {
     first.to_u32()
 }
 
-priv fn Page.unmake<K: std.Storable>(mut v: Page<K>, id: u32, how: u32) {
+/// The state of its own that a component leaves behind.
+@inline
+priv fn Page.let_go<K: Component>(mut v: Page<K>, node: u64) {
+    if !Component.owns<K>() { return }
+    let place = v.parts[v.nodes[node].piece.to_u64()].start
+    if place > 0 { v.free_slots[0].push(place - 1) }
+}
+
+priv fn Page.unmake<K: Component + std.Storable>(mut v: Page<K>, id: u32, how: u32) {
     let n = id.to_u64()
     let first = v.nodes[n].first
     let slots = v.nodes[n].slots
     let area = v.nodes[n].regions
     v.op2(how, first, slots)
-    if v.is_component(id) { v.remove_piece(v.nodes[n].piece); v.components -= 1 }
+    if v.is_component(id) {
+        v.let_go(n)
+        v.remove_piece(v.nodes[n].piece)
+        v.components -= 1
+    }
     v.nodes[n].kind = .None
     v.nodes[n].piece = NONE
     for s in first..first + slots { v.owner[s.to_u64()] = NONE }
@@ -300,7 +319,7 @@ priv fn Page.unmake<K: std.Storable>(mut v: Page<K>, id: u32, how: u32) {
     }
 }
 
-priv fn Page.is_component<K>(v: Page<K>, id: u32) -> bool {
+fn Page.is_component<K>(v: Page<K>, id: u32) -> bool {
     let p = v.nodes[id.to_u64()].piece
     p != NONE && v.node_of[p.to_u64()] == id && v.parts[p.to_u64()].code == 0
 }
@@ -443,7 +462,7 @@ pub fn Page.leave<K>(mut v: Page<K>) {
 }
 
 /// Ends a region: takes off what's no longer there, and puts the rest in order.
-pub fn Page.end<K: std.Storable>(mut v: Page<K>) {
+pub fn Page.end<K: Component + std.Storable>(mut v: Page<K>) {
     let f = v.frames.pop() catch { _ => return }
     let r = f.area.to_u64()
     if !f.same() { v.settle(f, NONE, true) }
@@ -456,7 +475,7 @@ pub fn Page.end<K: std.Storable>(mut v: Page<K>) {
 }
 
 /// Ends a row that ran without its list. If it holds other nodes than before, they go in its place.
-priv fn Page.end_row<K: std.Storable>(mut v: Page<K>, piece: u32) {
+priv fn Page.end_row<K: Component + std.Storable>(mut v: Page<K>, piece: u32) {
     let f = v.frames.pop() catch { _ => return }
     if f.same() { return }
     let r = f.area.to_u64()
@@ -483,7 +502,7 @@ priv fn Frame.same(f: Frame) -> bool { !f.mapped && f.at == f.old.len() && f.now
 
 /// Takes off the nodes that are gone and puts the others in order, before the node `after`. `all`
 /// when the frame holds the whole region.
-priv fn Page.settle<K: std.Storable>(mut v: Page<K>, f: Frame, after: u32, all: bool) {
+priv fn Page.settle<K: Component + std.Storable>(mut v: Page<K>, f: Frame, after: u32, all: bool) {
     v.edits += 1
     let slot = v.nodes[f.node.to_u64()].first + v.regions[f.area.to_u64()].slot
     let kept: u64 = 0
@@ -557,7 +576,7 @@ priv fn Page.put<K>(mut v: Page<K>, slot: u64, s: str, mark: u64) {
 
 /// Runs everything in the queue once, outer pieces before the ones inside them. `draw` has the
 /// components' code, `part` the code of lists and rows.
-pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: Page<K>, state: S, draw: |S, K, mut Page<K>| -> (), part: |S, K, u32, u32, mut Page<K>| -> ()) {
+pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: Page<K>, mut state: S, draw: |mut S, K, mut Page<K>| -> (), part: |S, K, u32, u32, mut Page<K>| -> ()) {
     let d: u64 = 0
     while d < v.graph.queue.len() {
         let i: u64 = 0
@@ -575,7 +594,7 @@ pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: 
             begin_run(mut v.graph, piece)
             if kind is .Some(k) {
                 if p.code == 0 {
-                    draw(state, k, mut v)
+                    draw(mut state, k, mut v)
                     v.ran += 1
                 } else if p.turn == NONE {
                     v.fill(p.area)
