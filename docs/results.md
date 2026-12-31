@@ -15,7 +15,7 @@ The tables on this page are written by `npm run docs` from the raw files in `dem
 
 - **Plain JavaScript is faster.** Hand-written code without a framework opened the review in 89 ms in the lab, against 136 for Flinch and 182 for Solid ([the table demo](../demos/table/README.md#the-code-review-page-with-two-more-rivals)).
 - **It's a bigger download than small JavaScript frameworks:** 26 KB compressed in the table demo, against 6 KB for Solid.
-- **js-framework-benchmark hasn't run on it in a real browser.** It has only been timed [without one](../demos/table/README.md).
+- **js-framework-benchmark has only had a short run in a real browser**, three samples for most operations and without Solid. Svelte is ahead in download size, first paint and two operations, blood-web in three. [Method and raw data](../demos/table/public-benchmark/README.md).
 - **blood-web's `slots` posts a comment with less work**, and ties with Flinch on most other clicks.
 - **It takes more code than React here:** 206 lines for the page, against 107.
 - **With every row on the page, its median for selecting a line on the iPhone was the slowest of the five.** Compared line by line, there was [no steady winner](#on-an-iphone-race-4-every-row-in-a-fair-order) against `slots`.

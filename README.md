@@ -219,7 +219,7 @@ The "Files changed" view of [a React pull request](https://github.com/facebook/r
 
 ### JS Framework Benchmark
 
-Green cell backgrounds mark the lowest value in each row among Flinch, React Hooks and blood-web. Vanilla JS is a reference only.
+A green cell marks the lowest value in each row among the frameworks. Vanilla JS is a reference.
 
 <!-- table:public-benchmark -->
 <picture>
@@ -230,24 +230,24 @@ Green cell backgrounds mark the lowest value in each row among Flinch, React Hoo
 <details>
 <summary>Benchmark data (text table)</summary>
 
-| Operation (ms) | Flinch | React | blood-web | Vanilla JS |
-| --- | ---: | ---: | ---: | ---: |
-| Create 1,000 rows | 109.7 (best) | 118.8 | 141.8 | 102.4 |
-| Replace 1,000 rows | 136.2 (best) | 155.7 | 136.9 | 119.8 |
-| Partial update | 95.6 (best) | 149.5 | 96.5 | 78.6 |
-| Select row | 17.1 (best) | 31.4 | 26.9 | 19.7 |
-| Swap rows | 87.0 (best) | 802.9 | 99.5 | 79.7 |
-| Remove row | 110.5 | 92.1 | 82.4 (best) | 96.6 |
-| Create 10,000 rows | 1,356.1 (best) | 1,760.6 | 1,520.7 | 1,290.8 |
-| Append rows | 171.3 | 169.2 | 148.1 (best) | 140.2 |
-| Clear rows | 70.8 | 117.2 | 65.5 (best) | 51.5 |
+| Operation (ms) | Flinch | Svelte | Vue | React | blood-web | Vanilla JS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Create 1,000 rows | 109.7 (best) | 112.6 | 134.2 | 118.8 | 141.8 | 102.4 |
+| Replace 1,000 rows | 136.2 | 134.9 (best) | 147.7 | 155.7 | 136.9 | 119.8 |
+| Partial update | 95.6 | 91.2 (best) | 96.9 | 149.5 | 96.5 | 78.6 |
+| Select row | 17.1 (best) | 36.6 | 26.1 | 31.4 | 26.9 | 19.7 |
+| Swap rows | 87.0 (best) | 110.8 | 114.5 | 802.9 | 99.5 | 79.7 |
+| Remove row | 110.5 | 85.7 | 108.0 | 92.1 | 82.4 (best) | 96.6 |
+| Create 10,000 rows | 1,356.1 (best) | 1,426.5 | 1,457.4 | 1,760.6 | 1,520.7 | 1,290.8 |
+| Append rows | 171.3 | 230.0 | 151.0 | 169.2 | 148.1 (best) | 140.2 |
+| Clear rows | 70.8 | 83.4 | 81.9 | 117.2 | 65.5 (best) | 51.5 |
 
-| Summary | Flinch | React | blood-web | Vanilla JS |
-| --- | ---: | ---: | ---: | ---: |
-| Weighted CPU score | 1.174 (best) | 1.510 | 1.195 | 1.027 |
-| Uncompressed size, KiB | 78.4 (best) | 190.3 | 127.0 | 11.3 |
-| Brotli download, KiB | 27.8 (best) | 51.4 | 43.7 | 2.5 |
-| First paint, ms | 291.8 (best) | 675.2 | 580.5 | 149.7 |
+| Summary | Flinch | Svelte | Vue | React | blood-web | Vanilla JS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Weighted CPU score | 1.174 (best) | 1.258 | 1.268 | 1.510 | 1.195 | 1.027 |
+| Uncompressed size, KiB | 78.4 | 26.6 (best) | 64.3 | 190.3 | 127.0 | 11.3 |
+| Brotli download, KiB | 27.8 | 9.7 (best) | 23.3 | 51.4 | 43.7 | 2.5 |
+| First paint, ms | 291.8 | 156.7 (best) | 230.7 | 675.2 | 580.5 | 149.7 |
 
 </details>
 <!-- end -->
