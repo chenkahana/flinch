@@ -1,53 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 515" width="480" height="515" role="img" aria-label="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
-<rect x=".5" y=".5" width="479" height="514" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
-<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">The longer the page, the more</text>
-<text x="20" y="64.35" font-size="21" fill="#191919" font-weight="700" text-anchor="start">blood-web works</text>
-<text x="20" y="93.7" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Selecting one line, as rows are added to the page. In</text>
-<text x="20" y="113.95" font-size="15" fill="#666666" font-weight="400" text-anchor="start">milliseconds, in the lab. Lower is better.</text>
-<rect x="20" y="144.2" width="12" height="12" rx="3" fill="#f2a600"/>
-<text x="38" y="155.2" font-size="14" fill="#191919" font-weight="400" text-anchor="start">blood-web</text>
-<rect x="123.3" y="144.2" width="12" height="12" rx="3" fill="#257de0"/>
-<text x="141.3" y="155.2" font-size="14" fill="#191919" font-weight="400" text-anchor="start">GitHub's rewrite</text>
-<rect x="20" y="166.2" width="12" height="12" rx="3" fill="#6a4ce2"/>
-<text x="38" y="177.2" font-size="14" fill="#191919" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
-<rect x="254.20000000000002" y="166.2" width="12" height="12" rx="3" fill="#ec4647"/>
-<text x="272.2" y="177.2" font-size="14" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
-<line x1="38" x2="398" y1="412.2" y2="412.2" stroke="#c2c2c2"/>
-<text x="30" y="417.2" font-size="13" fill="#666666" font-weight="400" text-anchor="end">0</text>
-<line x1="38" x2="398" y1="342.2" y2="342.2" stroke="#e7e7e7"/>
-<text x="30" y="347.2" font-size="13" fill="#666666" font-weight="400" text-anchor="end">2</text>
-<line x1="38" x2="398" y1="272.2" y2="272.2" stroke="#e7e7e7"/>
-<text x="30" y="277.2" font-size="13" fill="#666666" font-weight="400" text-anchor="end">4</text>
-<line x1="38" x2="398" y1="202.2" y2="202.2" stroke="#e7e7e7"/>
-<text x="30" y="207.2" font-size="13" fill="#666666" font-weight="400" text-anchor="end">6</text>
-<text x="38" y="432.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">0</text>
-<text x="158" y="432.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">20,000</text>
-<text x="278" y="432.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">40,000</text>
-<text x="398" y="432.2" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">60,000 rows</text>
-<path d="M55.17 405.08L78.27 393.69L127.36 364.54L395.46 211.22" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="405.08" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
-<circle cx="78.27" cy="393.69" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
-<circle cx="127.36" cy="364.54" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
-<circle cx="395.46" cy="211.22" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
-<path d="M55.17 395.58L78.27 390.68L127.36 382.29L395.46 388.86" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="395.58" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="78.27" cy="390.68" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="127.36" cy="382.29" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="395.46" cy="388.86" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<path d="M55.17 411.23L78.27 411.07L127.36 411.13L395.46 411.22" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="411.23" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
-<circle cx="78.27" cy="411.07" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
-<circle cx="127.36" cy="411.13" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
-<circle cx="395.46" cy="411.22" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
-<path d="M55.17 410.99L78.27 411.57L127.36 410.81L395.46 411.43" fill="none" stroke="#ec4647" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="410.99" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
-<circle cx="78.27" cy="411.57" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
-<circle cx="127.36" cy="410.81" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
-<circle cx="395.46" cy="411.43" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
-<text x="405.46" y="216.22" font-size="14" fill="#191919" font-weight="700" text-anchor="start">5.7 ms</text>
-<text x="405.46" y="391.86" font-size="14" fill="#191919" font-weight="700" text-anchor="start">0.67 ms</text>
-<text x="405.46" y="417.2" font-size="14" fill="#191919" font-weight="700" text-anchor="start">0.02 ms</text>
-<text x="20" y="458.2" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Middle of 3 runs, and of 5 at 14,894 rows. Drawing is not</text>
-<text x="20" y="475.75" font-size="13" fill="#666666" font-weight="400" text-anchor="start">included. Flinch and blood-web updated by hand lie on top of</text>
-<text x="20" y="493.3" font-size="13" fill="#666666" font-weight="400" text-anchor="start">each other, near zero.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 636" width="480" height="636" role="img" aria-label="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. React, GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="635" rx="12" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">One change, as the page grows</text>
+<text x="20" y="65.35" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Selecting one line, as rows are added to the page. In</text>
+<text x="20" y="85.6" font-size="15" fill="#666666" font-weight="400" text-anchor="start">milliseconds, in Node. Lower is better.</text>
+<rect x="20" y="115.85" width="12" height="12" rx="3" fill="#f2a600"/>
+<text x="38" y="126.85" font-size="14" fill="#191919" font-weight="400" text-anchor="start">blood-web</text>
+<rect x="123.3" y="115.85" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="141.3" y="126.85" font-size="14" fill="#191919" font-weight="400" text-anchor="start">React, GitHub's rewrite</text>
+<rect x="20" y="137.85" width="12" height="12" rx="3" fill="#6a4ce2"/>
+<text x="38" y="148.85" font-size="14" fill="#191919" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
+<rect x="254.20000000000002" y="137.85" width="12" height="12" rx="3" fill="#ec4647"/>
+<text x="272.2" y="148.85" font-size="14" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>
+<line x1="38" x2="398" y1="532.85" y2="532.85" stroke="#c2c2c2"/>
+<text x="30" y="537.85" font-size="13" fill="#666666" font-weight="400" text-anchor="end">0</text>
+<line x1="38" x2="398" y1="413.18" y2="413.18" stroke="#e7e7e7"/>
+<text x="30" y="418.18" font-size="13" fill="#666666" font-weight="400" text-anchor="end">2</text>
+<line x1="38" x2="398" y1="293.52" y2="293.52" stroke="#e7e7e7"/>
+<text x="30" y="298.52" font-size="13" fill="#666666" font-weight="400" text-anchor="end">4</text>
+<line x1="38" x2="398" y1="173.85" y2="173.85" stroke="#e7e7e7"/>
+<text x="30" y="178.85" font-size="13" fill="#666666" font-weight="400" text-anchor="end">6</text>
+<text x="38" y="552.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">0</text>
+<text x="158" y="552.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">20,000</text>
+<text x="278" y="552.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">40,000</text>
+<text x="398" y="552.85" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">60,000 rows</text>
+<path d="M55.17 520.68L78.27 501.21L127.36 451.37L395.46 189.28" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="520.68" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
+<circle cx="78.27" cy="501.21" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
+<circle cx="127.36" cy="451.37" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
+<circle cx="395.46" cy="189.28" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
+<path d="M55.17 504.44L78.27 496.06L127.36 481.71L395.46 492.95" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="504.44" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="78.27" cy="496.06" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="127.36" cy="481.71" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="395.46" cy="492.95" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<path d="M55.17 531.19L78.27 530.91L127.36 531.02L395.46 531.17" fill="none" stroke="#6a4ce2" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="531.19" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<circle cx="78.27" cy="530.91" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<circle cx="127.36" cy="531.02" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<circle cx="395.46" cy="531.17" r="4.5" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<path d="M55.17 530.78L78.27 531.77L127.36 530.47L395.46 531.54" fill="none" stroke="#ec4647" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="530.78" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<circle cx="78.27" cy="531.77" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<circle cx="127.36" cy="530.47" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<circle cx="395.46" cy="531.54" r="4.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<text x="405.46" y="194.28" font-size="14" fill="#191919" font-weight="700" text-anchor="start">5.7 ms</text>
+<text x="405.46" y="495.95" font-size="14" fill="#191919" font-weight="700" text-anchor="start">0.67 ms</text>
+<text x="405.46" y="537.85" font-size="14" fill="#191919" font-weight="700" text-anchor="start">0.02 ms</text>
+<text x="20" y="578.85" font-size="13" fill="#666666" font-weight="400" text-anchor="start">Middle of 3 runs, and of 5 at 14,894 rows. Drawing is not</text>
+<text x="20" y="596.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start">included. Flinch and blood-web updated by hand lie on top of</text>
+<text x="20" y="613.95" font-size="13" fill="#666666" font-weight="400" text-anchor="start">each other, near zero.</text>
 </svg>

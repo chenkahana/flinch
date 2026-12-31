@@ -9,10 +9,10 @@
 <text x="20" y="36" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">Opening the whole review, in the lab</text>
 <text x="20" y="65.35" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">The first time, before the browser draws anything.</text>
 <text x="20" y="85.6" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">Shorter is better.</text>
-<text x="20" y="132.85" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">GitHub's old design</text>
+<text x="20" y="132.85" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">React, GitHub's old design</text>
 <path d="M20 139.85h330.97a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-330.97z" fill="#00a888"/>
 <text x="362.97" y="155.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">503 ms</text>
-<text x="20" y="182.85" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">GitHub's rewrite</text>
+<text x="20" y="182.85" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">React, GitHub's rewrite</text>
 <path d="M20 189.85h190.27a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-190.27z" fill="#338ced"/>
 <text x="222.27" y="205.85" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">292 ms</text>
 <text x="20" y="232.85" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">blood-web</text>

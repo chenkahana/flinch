@@ -7,7 +7,7 @@ The tables on this page are written by `npm run docs` from the raw files in `dem
 - **The cloud computer has no browser.** Its times are each version's own work on a stand-in page. Layout and drawing are left out, and in a browser they hide much of a lead.
 - **The phone is one iPhone**, in the browser view of the Claude app. Its clock counts whole milliseconds.
 - **Both GitHub versions are our rebuilds** from [GitHub's article](https://github.blog/engineering/architecture-optimization/the-uphill-climb-of-making-diff-lines-performant/), not GitHub's code. Our times can't be compared with GitHub's own, because the machine, the page and the clock differ.
-- **HEM and Vessel haven't been measured.** [Flinch in plain words](in-plain-words.md) says what they are, and tells the story of the races.
+- **Two other Blood projects haven't been measured:** [HEM](https://github.com/codeffe/hem), a small experiment that keeps its lists of readers in JavaScript, and [Vessel](https://github.com/handotdev/vessel), which uses Blood on the server and React for the pages.
 - **The numbers in [Next to other frameworks](compare.md) are the newest runs**: race 4 on the phone and round 3 in the lab. Round 2's are below too, and differ a little.
 - **Only medians count.** Averages and slowest times from a phone catch whatever else the phone was doing. The reason is [below](#a-few-slow-moments).
 
@@ -241,7 +241,7 @@ The same phone and the same quarter of the review as in round 2. In each cell, t
 <!-- chart:blood-web-open-phone -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-open-phone-dark.svg">
-  <img src="../charts/blood-web-open-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: GitHub's old design 356 ms, GitHub's rewrite 320 ms, blood-web 288 ms, blood-web, updated by hand 274 ms, Flinch 217 ms.">
+  <img src="../charts/blood-web-open-phone-light.svg" width="560" alt="Bar chart. Time until the review is on an iPhone's screen: React, GitHub's old design 356 ms, React, GitHub's rewrite 320 ms, blood-web 288 ms, blood-web, updated by hand 274 ms, Flinch 217 ms.">
 </picture>
 <!-- end -->
 
@@ -347,7 +347,7 @@ Selecting a line, in ms. The rows are a quarter and a half of the review's files
 <!-- chart:blood-web-growth -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../charts/blood-web-growth-dark.svg">
-  <img src="../charts/blood-web-growth-light.svg" width="560" alt="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022.">
+  <img src="../charts/blood-web-growth-light.svg" width="560" alt="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. React, GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022.">
 </picture>
 <!-- end -->
 

@@ -2,7 +2,7 @@
 // README's sentences against them.
 // node scripts/fill.mjs          write them
 // node scripts/fill.mjs --check  only check, and fail if anything differs
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { NAME, pictures } from '../charts/draw.mjs';
 import { prices, review2, review3, length } from './numbers.mjs';
 import { publicBenchmark, publicBenchmarkSvg, publicBenchmarkText } from './public-benchmark.mjs';
@@ -78,12 +78,16 @@ const tables = {
   'code-length': table(['', 'Lines'], [three[1], length.old], [three[2], length.rewrite], ['The same, only visible rows on the page: added lines', length.rewriteVisible], [`${NAME}, both modes and the data types, HTML not counted`, length.blood], [`${NAME}'s core, shared by every page`, length.core]),
 };
 
-const chart = (name, up) => `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${up}charts/${name}-dark.svg">\n  <img src="${up}charts/${name}-light.svg" width="560" alt="${pictures[name].replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">\n</picture>`;
-const docs = { 'README.md': '', 'docs/compare.md': '../', 'docs/in-plain-words.md': '../', 'docs/results.md': '../', 'docs/how-it-works.md': '../', 'docs/running.md': '../', 'demos/table/public-benchmark/README.md': '../../../' };
+const chart = (name, up, width = 560) => `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${up}charts/${name}-dark.svg">\n  <img src="${up}charts/${name}-light.svg" width="${width}" alt="${pictures[name].replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">\n</picture>`;
+const docs = { 'README.md': '', 'docs/compare.md': '../', 'docs/results.md': '../', 'docs/how-it-works.md': '../', 'docs/running.md': '../', 'demos/table/public-benchmark/README.md': '../../../' };
+const shown = new Set(['public-benchmark']);
 for (const [file, up] of Object.entries(docs)) {
   const was = readFileSync(new URL(file, root), 'utf8');
-  const now = was.replace(/<!-- (chart|table):([\w-]+) -->\n[\s\S]*?<!-- end -->/g, (_, kind, name) => {
-    const body = kind === 'chart' ? pictures[name] && chart(name, up) : tables[name];
+  const now = was.replace(/<!-- (chart|pair|table):([\w-]+(?: [\w-]+)?) -->\n[\s\S]*?<!-- end -->/g, (_, kind, name) => {
+    const names = kind === 'table' ? [] : name.split(' ');
+    for (const n of names) shown.add(n);
+    // A pair stands side by side on a wide screen and one above the other on a phone.
+    const body = kind === 'table' ? tables[name] : names.every((n) => pictures[n]) && names.map((n) => chart(n, up, kind === 'pair' ? 410 : 560)).join('\n');
     if (!body) { wrong.push(`${file}: no ${kind} called ${name}`); return _; }
     return `<!-- ${kind}:${name} -->\n${body}\n<!-- end -->`;
   });
@@ -91,42 +95,23 @@ for (const [file, up] of Object.entries(docs)) {
   for (const [, link] of now.matchAll(/(?:\]\(|srcset="|src=")([^)"#\s]+)/g)) if (!/^https?:/.test(link) && !existsSync(new URL(link, new URL(file, root)))) wrong.push(`${file}: broken link ${link}`);
 }
 
+// A picture that no page shows is a picture nobody sees.
+for (const file of readdirSync(new URL('charts/', root))) {
+  const name = file.match(/^(.*)-(?:light|dark)\.svg$/)?.[1];
+  if (name && !shown.has(name)) wrong.push(`charts/${file} isn't shown on any page`);
+}
+
 // Sentences that carry a number, with the number worked out again here.
-const p2 = P, F = review3.phone, old = F.reactOld, neu = F.reactNew, web = F.bloodWebView, hand = F.bloodWebSlots, us = F.blood;
-const gap = (a, b) => STEPS.map(([k]) => a.drawn[k] - b.drawn[k]), low = (xs) => Math.round(Math.min(...xs)), high = (xs) => Math.round(Math.max(...xs));
-const [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
+const [oldC, newC, , , usC] = R;
 const A = review3.phoneAll;
-const facts = { 'docs/compare.md': [
+const facts = { 'README.md': [
+  `with ${plain(A.rows)} rows`,
+], 'docs/compare.md': [
   `with ${plain(A.rows)} rows, selecting a line runs ${usC.pickRan} components`,
   `tuned by hand runs ${newC.pickRan}, and a straightforward one runs ${plain(oldC.pickRan)}`,
   `takes ${plain(usC.memory)} MB against ${plain(newC.memory)} for the tuned React version`,
 ], 'docs/results.md': [
   `${length.blood} lines for the page, against ${length.rewrite}`,
-], 'docs/in-plain-words.md': [
-  `still first, by less: ${plain(A.blood.drawn.first)} ms, against ${plain(A.reactNew.drawn.first)} for the rewrite and ${plain(A.reactOld.drawn.first)} for the old design`,
-  `Flinch opened first by a little: ${plain(A.blood.drawn.first)} ms, against ${plain(A.bloodWebSlots.drawn.first)} for the hand-written version and ${plain(A.bloodWebView.drawn.first)} for`,
-  `${us.drawn.first} ms, against ${neu.drawn.first} for GitHub's rewrite and ${old.drawn.first} for its old design`,
-  `the run before it, on the same phone, gave the same picture: ${p2[2].drawn.first} ms in ${NAME}, ${p2[1].drawn.first} in the rewrite and ${p2[0].drawn.first} in the old design`,
-  `${NAME} was ${low(gap(neu, us))} to ${high(gap(neu, us))} ms ahead of the rewrite in this run, and ${low(gap(p2[1], p2[2]))} to ${high(gap(p2[1], p2[2]))} in the one before`,
-  `${less(us.drawn.first, hand.drawn.first)}% sooner than the hand-written version and ${less(us.drawn.first, web.drawn.first)}% sooner than blood-web's usual way`,
-  `within ${high([...gap(web, us), ...gap(hand, us)].map(Math.abs))} ms of each other on every action`,
-  `**${less(us.drawn.first, neu.drawn.first)}% sooner** than the rewrite and **${less(us.drawn.first, old.drawn.first)}% sooner** than the old design`,
-  `Selecting a line took ${us.drawn.pick} ms in ${NAME} and ${neu.drawn.pick} in the rewrite`,
-  `about ${plain(Math.round(us.elements / 1000) * 1000)} elements`,
-  `${plain(oldC.pickRan)} pieces ran again in the old design, ${newC.pickRan} in the rewrite and ${usC.pickRan} in ${NAME}`,
-  `${plain(usC.memory)} MB, against ${plain(newC.memory)} and ${plain(oldC.memory)}`,
-  `${length.blood} lines, against ${length.rewrite} for the rewrite`,
-  `${sig(usC.pick)} ms in ${NAME}, ${sig(newC.pick)} in the rewrite and ${sig(oldC.pick)} in the old design`,
-  `about ${Math.round(prices.phone['react-memo'].one / prices.phone.blood.one)} times faster than everyday React`,
-  `${prices.phone['react-memo'].one.toFixed(1)} ms, is already instant`,
-  `${kb('signals')} to download, against ${kb('blood')} for ${NAME} and ${kb('react-store')} for React`,
-  `${plain(review2.rows)} rows`,
-  `the slowest of its 12 clicks took ${sig(oldC.pickSlow)} ms`,
-  `took blood-web ${sig(webC.pick)} ms and ${NAME} ${sig(usC.pick)}. Written by hand, blood-web took ${sig(handC.pick)}`,
-  `blood-web needed ${sig(review3.growth.at(-1)['blood-web-view'].pick)} ms`,
-  `${length.view} lines, or ${length.hand} by hand, against ${length.bloodAll} for ${NAME}`,
-  `our old version has about ${plain(Math.round(oldC.components / 1000) * 1000)} pieces`,
-  `the old design puts ${Math.round(100 * (old.elements / us.elements - 1))}% more elements on the page`,
 ] };
 for (const [file, list] of Object.entries(facts)) {
   const has = readFileSync(new URL(file, root), 'utf8').replace(/\s+/g, ' ');

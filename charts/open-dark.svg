@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 435" width="480" height="435" role="img" aria-label="Bar chart. Time until the page is on an iPhone's screen: React, GitHub's old design 1,144 ms, React, GitHub's rewrite 965 ms, blood-web 979 ms, blood-web, updated by hand 943 ms, Flinch 907 ms." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="434" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<line x1="20" x2="20" y1="99.6" y2="351.6" stroke="#474747"/>
+<line x1="93.2" x2="93.2" y1="99.6" y2="351.6" stroke="#303030"/>
+<line x1="166.4" x2="166.4" y1="99.6" y2="351.6" stroke="#303030"/>
+<line x1="239.6" x2="239.6" y1="99.6" y2="351.6" stroke="#303030"/>
+<line x1="312.8" x2="312.8" y1="99.6" y2="351.6" stroke="#303030"/>
+<text x="20" y="36" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">Opening the page</text>
+<text x="20" y="65.35" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">iPhone, until it is on the screen. Less is better.</text>
+<text x="20" y="112.6" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">React, GitHub's old design</text>
+<path d="M20 119.6h330.96a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-330.96z" fill="#00a888"/>
+<text x="362.96" y="135.6" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">1,144 ms</text>
+<text x="20" y="162.6" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">React, GitHub's rewrite</text>
+<path d="M20 169.6h278.55a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-278.55z" fill="#338ced"/>
+<text x="310.55" y="185.6" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">965 ms</text>
+<text x="20" y="212.6" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">blood-web</text>
+<path d="M20 219.6h282.65a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-282.65z" fill="#d28e05"/>
+<text x="314.65" y="235.6" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">979 ms</text>
+<text x="20" y="262.6" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
+<path d="M20 269.6h272.11a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-272.11z" fill="#9887ef"/>
+<text x="304.11" y="285.6" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">943 ms</text>
+<text x="20" y="312.6" font-size="15" fill="#efefef" font-weight="400" text-anchor="start">Flinch</text>
+<path d="M20 319.6h261.57a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-261.57z" fill="#eb6263"/>
+<text x="293.57" y="335.6" font-size="15" fill="#efefef" font-weight="700" text-anchor="start">907 ms</text>
+<text x="20" y="369.6" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">0</text>
+<text x="93.2" y="369.6" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">250</text>
+<text x="166.4" y="369.6" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">500</text>
+<text x="239.6" y="369.6" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">750</text>
+<text x="312.8" y="369.6" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">1,000 ms</text>
+<text x="20" y="395.6" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">Middle of 5 tries each, in random order. Both GitHub versions</text>
+<text x="20" y="413.15" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">are our rebuilds from its article.</text>
+</svg>
