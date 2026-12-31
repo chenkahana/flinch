@@ -119,7 +119,7 @@ sheet('blood-web-growth', {
   alt: `Line chart of the time to select one line on pages of ${review3.growth.map((g) => whole(g.rows)).join(', ')} rows, in milliseconds. ${LINES.map(([k, n]) => `${n}: ${review3.growth.map((g) => +g[k].pick.toPrecision(2)).join(', ')}`).join('. ')}.`,
 }, (s) => {
   const { c, out, text } = s;
-  const top = legend(s, s.y + 4, LINES.map(([, n, kind]) => [n, kind])) + 22, H = 300, x0 = PAD + 18, x1 = W - PAD - 62;
+  const top = legend(s, s.y + 4, LINES.map(([, n, kind]) => [n, kind])) + 22, H = 359, x0 = PAD + 18, x1 = W - PAD - 62;
   const X = (v) => x0 + (x1 - x0) * v / 60000, Y = (v) => top + H - H * v / 6;
   for (const t of [0, 2, 4, 6]) { out.push(`<line x1="${x0}" x2="${x1}" y1="${f(Y(t))}" y2="${f(Y(t))}" stroke="${t ? c.grid : c.axis}"/>`); text(x0 - 8, Y(t) + 5, t, { size: 13, fill: c.soft, anchor: 'end' }); }
   for (const t of [0, 20000, 40000, 60000]) text(X(t), top + H + 20, t === 60000 ? '60,000 rows' : whole(t), { size: 13, fill: c.soft, anchor: 'middle' });

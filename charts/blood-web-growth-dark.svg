@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 577" width="480" height="577" role="img" aria-label="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. React, GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
-<rect x=".5" y=".5" width="479" height="576" rx="12" fill="#191919" stroke="#3a3a3a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 636" width="480" height="636" role="img" aria-label="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. React, GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022." font-family="system-ui, -apple-system, 'Segoe UI', Inter, sans-serif">
+<rect x=".5" y=".5" width="479" height="635" rx="12" fill="#191919" stroke="#3a3a3a"/>
 <text x="20" y="36" font-size="21" fill="#efefef" font-weight="700" text-anchor="start">One change, as the page grows</text>
 <text x="20" y="65.35" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">Selecting one line, as rows are added to the page. In</text>
 <text x="20" y="85.6" font-size="15" fill="#9c9c9c" font-weight="400" text-anchor="start">milliseconds, in Node. Lower is better.</text>
@@ -11,42 +11,42 @@
 <text x="38" y="148.85" font-size="14" fill="#efefef" font-weight="400" text-anchor="start">blood-web, updated by hand</text>
 <rect x="254.20000000000002" y="137.85" width="12" height="12" rx="3" fill="#eb6263"/>
 <text x="272.2" y="148.85" font-size="14" fill="#efefef" font-weight="400" text-anchor="start">Flinch</text>
-<line x1="38" x2="398" y1="473.85" y2="473.85" stroke="#474747"/>
-<text x="30" y="478.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">0</text>
-<line x1="38" x2="398" y1="373.85" y2="373.85" stroke="#303030"/>
-<text x="30" y="378.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">2</text>
-<line x1="38" x2="398" y1="273.85" y2="273.85" stroke="#303030"/>
-<text x="30" y="278.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">4</text>
+<line x1="38" x2="398" y1="532.85" y2="532.85" stroke="#474747"/>
+<text x="30" y="537.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">0</text>
+<line x1="38" x2="398" y1="413.18" y2="413.18" stroke="#303030"/>
+<text x="30" y="418.18" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">2</text>
+<line x1="38" x2="398" y1="293.52" y2="293.52" stroke="#303030"/>
+<text x="30" y="298.52" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">4</text>
 <line x1="38" x2="398" y1="173.85" y2="173.85" stroke="#303030"/>
 <text x="30" y="178.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="end">6</text>
-<text x="38" y="493.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">0</text>
-<text x="158" y="493.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">20,000</text>
-<text x="278" y="493.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">40,000</text>
-<text x="398" y="493.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">60,000 rows</text>
-<path d="M55.17 463.68L78.27 447.41L127.36 405.76L395.46 186.74" fill="none" stroke="#d28e05" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="463.68" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
-<circle cx="78.27" cy="447.41" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
-<circle cx="127.36" cy="405.76" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
-<circle cx="395.46" cy="186.74" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
-<path d="M55.17 450.11L78.27 443.1L127.36 431.12L395.46 440.51" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="450.11" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
-<circle cx="78.27" cy="443.1" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
-<circle cx="127.36" cy="431.12" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
-<circle cx="395.46" cy="440.51" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
-<path d="M55.17 472.46L78.27 472.23L127.36 472.32L395.46 472.45" fill="none" stroke="#9887ef" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="472.46" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
-<circle cx="78.27" cy="472.23" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
-<circle cx="127.36" cy="472.32" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
-<circle cx="395.46" cy="472.45" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
-<path d="M55.17 472.12L78.27 472.95L127.36 471.86L395.46 472.76" fill="none" stroke="#eb6263" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="55.17" cy="472.12" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
-<circle cx="78.27" cy="472.95" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
-<circle cx="127.36" cy="471.86" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
-<circle cx="395.46" cy="472.76" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
-<text x="405.46" y="191.74" font-size="14" fill="#efefef" font-weight="700" text-anchor="start">5.7 ms</text>
-<text x="405.46" y="443.51" font-size="14" fill="#efefef" font-weight="700" text-anchor="start">0.67 ms</text>
-<text x="405.46" y="478.85" font-size="14" fill="#efefef" font-weight="700" text-anchor="start">0.02 ms</text>
-<text x="20" y="519.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">Middle of 3 runs, and of 5 at 14,894 rows. Drawing is not</text>
-<text x="20" y="537.4" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">included. Flinch and blood-web updated by hand lie on top of</text>
-<text x="20" y="554.95" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">each other, near zero.</text>
+<text x="38" y="552.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">0</text>
+<text x="158" y="552.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">20,000</text>
+<text x="278" y="552.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">40,000</text>
+<text x="398" y="552.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="middle">60,000 rows</text>
+<path d="M55.17 520.68L78.27 501.21L127.36 451.37L395.46 189.28" fill="none" stroke="#d28e05" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="520.68" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
+<circle cx="78.27" cy="501.21" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
+<circle cx="127.36" cy="451.37" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
+<circle cx="395.46" cy="189.28" r="4.5" fill="#d28e05" stroke="#191919" stroke-width="2"/>
+<path d="M55.17 504.44L78.27 496.06L127.36 481.71L395.46 492.95" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="504.44" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="78.27" cy="496.06" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="127.36" cy="481.71" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="395.46" cy="492.95" r="4.5" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<path d="M55.17 531.19L78.27 530.91L127.36 531.02L395.46 531.17" fill="none" stroke="#9887ef" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="531.19" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
+<circle cx="78.27" cy="530.91" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
+<circle cx="127.36" cy="531.02" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
+<circle cx="395.46" cy="531.17" r="4.5" fill="#9887ef" stroke="#191919" stroke-width="2"/>
+<path d="M55.17 530.78L78.27 531.77L127.36 530.47L395.46 531.54" fill="none" stroke="#eb6263" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="55.17" cy="530.78" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
+<circle cx="78.27" cy="531.77" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
+<circle cx="127.36" cy="530.47" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
+<circle cx="395.46" cy="531.54" r="4.5" fill="#eb6263" stroke="#191919" stroke-width="2"/>
+<text x="405.46" y="194.28" font-size="14" fill="#efefef" font-weight="700" text-anchor="start">5.7 ms</text>
+<text x="405.46" y="495.95" font-size="14" fill="#efefef" font-weight="700" text-anchor="start">0.67 ms</text>
+<text x="405.46" y="537.85" font-size="14" fill="#efefef" font-weight="700" text-anchor="start">0.02 ms</text>
+<text x="20" y="578.85" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">Middle of 3 runs, and of 5 at 14,894 rows. Drawing is not</text>
+<text x="20" y="596.4" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">included. Flinch and blood-web updated by hand lie on top of</text>
+<text x="20" y="613.95" font-size="13" fill="#9c9c9c" font-weight="400" text-anchor="start">each other, near zero.</text>
 </svg>
