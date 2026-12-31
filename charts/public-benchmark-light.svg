@@ -1,202 +1,159 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 570" width="800" height="570" role="img" aria-labelledby="title" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="15">
-<title id="title">JS Framework Benchmark, fastest frameworks shaded green</title>
-<rect x="0.5" y="0.5" width="799" height="360" rx="5" fill="#ffffff" stroke="#d0d7de"/>
-<rect x="1" y="1" width="168" height="35" fill="#f6f8fa"/>
-<text x="16" y="24" text-anchor="start" fill="#24292f" font-weight="600">Operation (ms)</text>
-<rect x="171" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="215" y="24" text-anchor="middle" fill="#24292f" font-weight="600">Flinch</text>
-<rect x="261" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="305" y="24" text-anchor="middle" fill="#24292f" font-weight="600">Solid</text>
-<rect x="351" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="395" y="24" text-anchor="middle" fill="#24292f" font-weight="600">Svelte</text>
-<rect x="441" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="485" y="24" text-anchor="middle" fill="#24292f" font-weight="600">Vue</text>
-<rect x="531" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="575" y="24" text-anchor="middle" fill="#24292f" font-weight="600">React</text>
-<rect x="621" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="665" y="24" text-anchor="middle" fill="#24292f" font-weight="600">blood-web</text>
-<rect x="711" y="1" width="88" height="35" fill="#f6f8fa"/>
-<text x="755" y="24" text-anchor="middle" fill="#57606a" font-weight="600">Vanilla JS</text>
-<rect x="1" y="37" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="60" fill="#24292f">Create 1,000 rows</text>
-<rect data-winner="true" x="170" y="37" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="60" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">47.7</text>
-<rect data-winner="true" x="260" y="37" width="90" height="36" fill="#d8f2df"/>
-<text x="338" y="60" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">47.8</text>
-<text x="428" y="60" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">49.3</text>
-<text x="518" y="60" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">53.8</text>
-<text x="608" y="60" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">55.7</text>
-<text x="698" y="60" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">53.2</text>
-<text x="788" y="60" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">44.9</text>
-<path d="M1 37H799" stroke="#d0d7de"/>
-<rect x="1" y="73" width="798" height="35" fill="#f6f8fa"/>
-<text x="16" y="96" fill="#24292f">Replace 1,000 rows</text>
-<rect data-winner="true" x="170" y="73" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="96" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">49.5</text>
-<text x="338" y="96" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">53.2</text>
-<text x="428" y="96" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">57.0</text>
-<text x="518" y="96" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">59.7</text>
-<text x="608" y="96" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">64.7</text>
-<text x="698" y="96" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">59.8</text>
-<text x="788" y="96" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">47.8</text>
-<path d="M1 73H799" stroke="#d0d7de"/>
-<rect x="1" y="109" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="132" fill="#24292f">Partial update</text>
-<rect data-winner="true" x="170" y="109" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="132" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">29.4</text>
-<rect data-winner="true" x="260" y="109" width="90" height="36" fill="#d8f2df"/>
-<text x="338" y="132" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">28.0</text>
-<rect data-winner="true" x="350" y="109" width="90" height="36" fill="#d8f2df"/>
-<text x="428" y="132" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">28.4</text>
-<text x="518" y="132" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">32.5</text>
-<text x="608" y="132" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">37.8</text>
-<text x="698" y="132" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">31.9</text>
-<text x="788" y="132" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">24.7</text>
-<path d="M1 109H799" stroke="#d0d7de"/>
-<rect x="1" y="145" width="798" height="35" fill="#f6f8fa"/>
-<text x="16" y="168" fill="#24292f">Select row</text>
-<rect data-winner="true" x="170" y="145" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="168" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">6.2</text>
-<text x="338" y="168" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">7.5</text>
-<text x="428" y="168" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">10.4</text>
-<text x="518" y="168" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">8.1</text>
-<text x="608" y="168" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">11.8</text>
-<text x="698" y="168" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">7.8</text>
-<text x="788" y="168" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">6.0</text>
-<path d="M1 145H799" stroke="#d0d7de"/>
-<rect x="1" y="181" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="204" fill="#24292f">Swap rows</text>
-<rect data-winner="true" x="170" y="181" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="204" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">32.2</text>
-<text x="338" y="204" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">34.7</text>
-<text x="428" y="204" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">37.2</text>
-<text x="518" y="204" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">37.2</text>
-<text x="608" y="204" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">223.3</text>
-<rect data-winner="true" x="620" y="181" width="90" height="36" fill="#d8f2df"/>
-<text x="698" y="204" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">33.7</text>
-<text x="788" y="204" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">31.2</text>
-<path d="M1 181H799" stroke="#d0d7de"/>
-<rect x="1" y="217" width="798" height="35" fill="#f6f8fa"/>
-<text x="16" y="240" fill="#24292f">Remove row</text>
-<rect data-winner="true" x="170" y="217" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="240" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">24.0</text>
-<rect data-winner="true" x="260" y="217" width="90" height="36" fill="#d8f2df"/>
-<text x="338" y="240" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">24.5</text>
-<rect data-winner="true" x="350" y="217" width="90" height="36" fill="#d8f2df"/>
-<text x="428" y="240" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">24.5</text>
-<text x="518" y="240" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">30.9</text>
-<text x="608" y="240" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">27.5</text>
-<rect data-winner="true" x="620" y="217" width="90" height="36" fill="#d8f2df"/>
-<text x="698" y="240" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">25.1</text>
-<text x="788" y="240" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">24.0</text>
-<path d="M1 217H799" stroke="#d0d7de"/>
-<rect x="1" y="253" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="276" fill="#24292f">Create 10,000 rows</text>
-<rect data-winner="true" x="170" y="253" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="276" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">535.3</text>
-<text x="338" y="276" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">549.2</text>
-<text x="428" y="276" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">560.7</text>
-<text x="518" y="276" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">600.3</text>
-<text x="608" y="276" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">698.2</text>
-<text x="698" y="276" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">583.0</text>
-<text x="788" y="276" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">499.4</text>
-<path d="M1 253H799" stroke="#d0d7de"/>
-<rect x="1" y="289" width="798" height="35" fill="#f6f8fa"/>
-<text x="16" y="312" fill="#24292f">Append rows</text>
-<rect data-winner="true" x="170" y="289" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="312" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">54.5</text>
-<text x="338" y="312" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">56.8</text>
-<text x="428" y="312" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">56.6</text>
-<text x="518" y="312" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">61.8</text>
-<text x="608" y="312" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">65.2</text>
-<text x="698" y="312" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">63.9</text>
-<text x="788" y="312" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">52.7</text>
-<path d="M1 289H799" stroke="#d0d7de"/>
-<rect x="1" y="325" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="348" fill="#24292f">Clear rows</text>
-<rect data-winner="true" x="170" y="325" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="348" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">19.1</text>
-<text x="338" y="348" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">21.8</text>
-<text x="428" y="348" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">22.5</text>
-<text x="518" y="348" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">28.5</text>
-<text x="608" y="348" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">36.5</text>
-<text x="698" y="348" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">25.1</text>
-<text x="788" y="348" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">17.8</text>
-<path d="M1 325H799" stroke="#d0d7de"/>
-<path d="M170 1V361" stroke="#d0d7de"/>
-<path d="M260 1V361" stroke="#d0d7de"/>
-<path d="M350 1V361" stroke="#d0d7de"/>
-<path d="M440 1V361" stroke="#d0d7de"/>
-<path d="M530 1V361" stroke="#d0d7de"/>
-<path d="M620 1V361" stroke="#d0d7de"/>
-<path d="M710 1V361" stroke="#d0d7de"/>
-<rect x="0.5" y="380.5" width="799" height="180" rx="5" fill="#ffffff" stroke="#d0d7de"/>
-<rect x="1" y="381" width="168" height="35" fill="#f6f8fa"/>
-<text x="16" y="404" text-anchor="start" fill="#24292f" font-weight="600">Summary</text>
-<rect x="171" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="215" y="404" text-anchor="middle" fill="#24292f" font-weight="600">Flinch</text>
-<rect x="261" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="305" y="404" text-anchor="middle" fill="#24292f" font-weight="600">Solid</text>
-<rect x="351" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="395" y="404" text-anchor="middle" fill="#24292f" font-weight="600">Svelte</text>
-<rect x="441" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="485" y="404" text-anchor="middle" fill="#24292f" font-weight="600">Vue</text>
-<rect x="531" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="575" y="404" text-anchor="middle" fill="#24292f" font-weight="600">React</text>
-<rect x="621" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="665" y="404" text-anchor="middle" fill="#24292f" font-weight="600">blood-web</text>
-<rect x="711" y="381" width="88" height="35" fill="#f6f8fa"/>
-<text x="755" y="404" text-anchor="middle" fill="#57606a" font-weight="600">Vanilla JS</text>
-<rect x="1" y="417" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="440" fill="#24292f">Weighted CPU score</text>
-<rect data-winner="true" x="170" y="417" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="440" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">1.062</text>
-<text x="338" y="440" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">1.105</text>
-<text x="428" y="440" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">1.150</text>
-<text x="518" y="440" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">1.272</text>
-<text x="608" y="440" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">1.477</text>
-<text x="698" y="440" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">1.212</text>
-<text x="788" y="440" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">1.000</text>
-<path d="M1 417H799" stroke="#d0d7de"/>
-<rect x="1" y="453" width="798" height="35" fill="#f6f8fa"/>
-<text x="16" y="476" fill="#24292f">Uncompressed, KiB</text>
-<text x="248" y="476" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">61.1</text>
-<rect data-winner="true" x="260" y="453" width="90" height="36" fill="#d8f2df"/>
-<text x="338" y="476" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">11.5</text>
-<text x="428" y="476" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">26.6</text>
-<text x="518" y="476" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">64.3</text>
-<text x="608" y="476" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">190.3</text>
-<text x="698" y="476" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">122.6</text>
-<text x="788" y="476" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">11.3</text>
-<path d="M1 453H799" stroke="#d0d7de"/>
-<rect x="1" y="489" width="798" height="35" fill="#ffffff"/>
-<text x="16" y="512" fill="#24292f">Compressed, KiB</text>
-<text x="248" y="512" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">22.4</text>
-<rect data-winner="true" x="260" y="489" width="90" height="36" fill="#d8f2df"/>
-<text x="338" y="512" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">4.5</text>
-<text x="428" y="512" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">9.7</text>
-<text x="518" y="512" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">23.3</text>
-<text x="608" y="512" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">51.4</text>
-<text x="698" y="512" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">42.8</text>
-<text x="788" y="512" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">2.5</text>
-<path d="M1 489H799" stroke="#d0d7de"/>
-<rect x="1" y="525" width="798" height="35" fill="#f6f8fa"/>
-<text x="16" y="548" fill="#24292f">First paint, ms</text>
-<rect data-winner="true" x="170" y="525" width="90" height="36" fill="#d8f2df"/>
-<text x="248" y="548" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">66.6</text>
-<rect data-winner="true" x="260" y="525" width="90" height="36" fill="#d8f2df"/>
-<text x="338" y="548" text-anchor="end" fill="#116329" font-variant-numeric="tabular-nums">70.8</text>
-<text x="428" y="548" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">84.2</text>
-<text x="518" y="548" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">145.1</text>
-<text x="608" y="548" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">316.3</text>
-<text x="698" y="548" text-anchor="end" fill="#24292f" font-variant-numeric="tabular-nums">235.3</text>
-<text x="788" y="548" text-anchor="end" fill="#57606a" font-variant-numeric="tabular-nums">70.8</text>
-<path d="M1 525H799" stroke="#d0d7de"/>
-<path d="M170 381V561" stroke="#d0d7de"/>
-<path d="M260 381V561" stroke="#d0d7de"/>
-<path d="M350 381V561" stroke="#d0d7de"/>
-<path d="M440 381V561" stroke="#d0d7de"/>
-<path d="M530 381V561" stroke="#d0d7de"/>
-<path d="M620 381V561" stroke="#d0d7de"/>
-<path d="M710 381V561" stroke="#d0d7de"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 578" width="860" height="578" role="img" aria-labelledby="title" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="15">
+<title id="title">js-framework-benchmark, with the winner and the loser of each row marked</title>
+<rect x="0.5" y="0.5" width="859" height="537" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M1 44V7a6 6 0 0 1 6-6H853a6 6 0 0 1 6 6V44Z" fill="#f6f8fa"/>
+<text x="243.42857142857144" y="28" text-anchor="middle" font-weight="800" fill="#1f2328">Flinch</text>
+<text x="338.2857142857143" y="28" text-anchor="middle" font-weight="600" fill="#1f2328">Solid</text>
+<text x="433.14285714285717" y="28" text-anchor="middle" font-weight="600" fill="#1f2328">Svelte</text>
+<text x="528" y="28" text-anchor="middle" font-weight="600" fill="#1f2328">Vue</text>
+<text x="622.8571428571429" y="28" text-anchor="middle" font-weight="600" fill="#1f2328">React</text>
+<text x="717.7142857142858" y="28" text-anchor="middle" font-weight="600" fill="#1f2328">blood-web</text>
+<text x="812.5714285714286" y="28" text-anchor="middle" font-weight="600" fill="#656d76">Vanilla JS</text>
+<path d="M1 44H859" stroke="#d0d7de"/>
+<text x="16" y="68" fill="#1f2328">Create 1,000 rows</text>
+<rect data-mark="winner" x="202" y="50" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="68" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">47.7</text>
+<text x="338.2857142857143" y="68" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 47.8</text>
+<text x="433.14285714285717" y="68" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">49.3</text>
+<text x="528" y="68" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">53.8</text>
+<rect data-mark="loser" x="581.4285714285714" y="50" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="68" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">55.7</text>
+<text x="717.7142857142858" y="68" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">53.2</text>
+<text x="812.5714285714286" y="68" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">44.9</text>
+<path d="M1 82H859" stroke="#d0d7de"/>
+<text x="16" y="106" fill="#1f2328">Replace 1,000 rows</text>
+<rect data-mark="winner" x="202" y="88" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="106" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">49.5</text>
+<text x="338.2857142857143" y="106" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">53.2</text>
+<text x="433.14285714285717" y="106" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">57.0</text>
+<text x="528" y="106" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">59.7</text>
+<rect data-mark="loser" x="581.4285714285714" y="88" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="106" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">64.7</text>
+<text x="717.7142857142858" y="106" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">59.8</text>
+<text x="812.5714285714286" y="106" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">47.8</text>
+<path d="M1 120H859" stroke="#d0d7de"/>
+<text x="16" y="144" fill="#1f2328">Update every 10th row</text>
+<text x="243.42857142857144" y="144" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 29.4</text>
+<rect data-mark="winner" x="296.8571428571429" y="126" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="338.2857142857143" y="144" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">28.0</text>
+<text x="433.14285714285717" y="144" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 28.4</text>
+<text x="528" y="144" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">32.5</text>
+<rect data-mark="loser" x="581.4285714285714" y="126" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="144" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">37.8</text>
+<text x="717.7142857142858" y="144" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">31.9</text>
+<text x="812.5714285714286" y="144" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">24.7</text>
+<path d="M1 158H859" stroke="#d0d7de"/>
+<text x="16" y="182" fill="#1f2328">Select a row</text>
+<rect data-mark="winner" x="202" y="164" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="182" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">6.2</text>
+<text x="338.2857142857143" y="182" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">7.5</text>
+<text x="433.14285714285717" y="182" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">10.4</text>
+<text x="528" y="182" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">8.1</text>
+<rect data-mark="loser" x="581.4285714285714" y="164" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="182" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">11.8</text>
+<text x="717.7142857142858" y="182" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">7.8</text>
+<text x="812.5714285714286" y="182" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">6.0</text>
+<path d="M1 196H859" stroke="#d0d7de"/>
+<text x="16" y="220" fill="#1f2328">Swap two rows</text>
+<rect data-mark="winner" x="202" y="202" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="220" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">32.2</text>
+<text x="338.2857142857143" y="220" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">34.7</text>
+<text x="433.14285714285717" y="220" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">37.2</text>
+<text x="528" y="220" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">37.2</text>
+<rect data-mark="loser" x="581.4285714285714" y="202" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="220" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">223.3</text>
+<text x="717.7142857142858" y="220" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 33.7</text>
+<text x="812.5714285714286" y="220" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">31.2</text>
+<path d="M1 234H859" stroke="#d0d7de"/>
+<text x="16" y="258" fill="#1f2328">Remove a row</text>
+<rect data-mark="winner" x="202" y="240" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="258" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">24.0</text>
+<text x="338.2857142857143" y="258" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 24.5</text>
+<text x="433.14285714285717" y="258" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 24.5</text>
+<rect data-mark="loser" x="486.57142857142856" y="240" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="528" y="258" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">30.9</text>
+<text x="622.8571428571429" y="258" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">27.5</text>
+<text x="717.7142857142858" y="258" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 25.1</text>
+<text x="812.5714285714286" y="258" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">24.0</text>
+<path d="M1 272H859" stroke="#d0d7de"/>
+<text x="16" y="296" fill="#1f2328">Create 10,000 rows</text>
+<rect data-mark="winner" x="202" y="278" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="296" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">535.3</text>
+<text x="338.2857142857143" y="296" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">549.2</text>
+<text x="433.14285714285717" y="296" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">560.7</text>
+<text x="528" y="296" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">600.3</text>
+<rect data-mark="loser" x="581.4285714285714" y="278" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="296" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">698.2</text>
+<text x="717.7142857142858" y="296" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">583.0</text>
+<text x="812.5714285714286" y="296" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">499.4</text>
+<path d="M1 310H859" stroke="#d0d7de"/>
+<text x="16" y="334" fill="#1f2328">Append 1,000 rows</text>
+<rect data-mark="winner" x="202" y="316" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="334" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">54.5</text>
+<text x="338.2857142857143" y="334" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">56.8</text>
+<text x="433.14285714285717" y="334" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">56.6</text>
+<text x="528" y="334" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">61.8</text>
+<rect data-mark="loser" x="581.4285714285714" y="316" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="334" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">65.2</text>
+<text x="717.7142857142858" y="334" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">63.9</text>
+<text x="812.5714285714286" y="334" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">52.7</text>
+<path d="M1 348H859" stroke="#d0d7de"/>
+<text x="16" y="372" fill="#1f2328">Clear all rows</text>
+<rect data-mark="winner" x="202" y="354" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="372" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">19.1</text>
+<text x="338.2857142857143" y="372" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">21.8</text>
+<text x="433.14285714285717" y="372" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">22.5</text>
+<text x="528" y="372" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">28.5</text>
+<rect data-mark="loser" x="581.4285714285714" y="354" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="372" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">36.5</text>
+<text x="717.7142857142858" y="372" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">25.1</text>
+<text x="812.5714285714286" y="372" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">17.8</text>
+<path d="M1 386H859" stroke="#d0d7de" stroke-width="2"/>
+<text x="16" y="410" fill="#1f2328">Overall score</text>
+<rect data-mark="winner" x="202" y="392" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="410" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">1.06</text>
+<text x="338.2857142857143" y="410" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">1.11</text>
+<text x="433.14285714285717" y="410" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">1.15</text>
+<text x="528" y="410" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">1.27</text>
+<rect data-mark="loser" x="581.4285714285714" y="392" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="410" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">1.48</text>
+<text x="717.7142857142858" y="410" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">1.21</text>
+<text x="812.5714285714286" y="410" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">1.00</text>
+<path d="M1 424H859" stroke="#d0d7de"/>
+<text x="16" y="448" fill="#1f2328">First paint</text>
+<rect data-mark="winner" x="202" y="430" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="243.42857142857144" y="448" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">66.6</text>
+<text x="338.2857142857143" y="448" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">≈ 70.8</text>
+<text x="433.14285714285717" y="448" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">84.2</text>
+<text x="528" y="448" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">145.1</text>
+<rect data-mark="loser" x="581.4285714285714" y="430" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="448" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">316.3</text>
+<text x="717.7142857142858" y="448" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">235.3</text>
+<text x="812.5714285714286" y="448" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">70.8</text>
+<path d="M1 462H859" stroke="#d0d7de"/>
+<text x="16" y="486" fill="#1f2328">Download, KB</text>
+<text x="243.42857142857144" y="486" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">22.4</text>
+<rect data-mark="winner" x="296.8571428571429" y="468" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="338.2857142857143" y="486" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">4.5</text>
+<text x="433.14285714285717" y="486" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">9.7</text>
+<text x="528" y="486" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">23.3</text>
+<rect data-mark="loser" x="581.4285714285714" y="468" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="486" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">51.4</text>
+<text x="717.7142857142858" y="486" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">42.8</text>
+<text x="812.5714285714286" y="486" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">2.5</text>
+<path d="M1 500H859" stroke="#d0d7de"/>
+<text x="16" y="524" fill="#1f2328">Uncompressed, KB</text>
+<text x="243.42857142857144" y="524" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">61.1</text>
+<rect data-mark="winner" x="296.8571428571429" y="506" width="82.85714285714286" height="26" rx="5" fill="#2da44e"/>
+<text x="338.2857142857143" y="524" text-anchor="middle" fill="#ffffff" font-weight="700" font-variant-numeric="tabular-nums">11.5</text>
+<text x="433.14285714285717" y="524" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">26.6</text>
+<text x="528" y="524" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">64.3</text>
+<rect data-mark="loser" x="581.4285714285714" y="506" width="82.85714285714286" height="26" rx="5" fill="#ffd8d3"/>
+<text x="622.8571428571429" y="524" text-anchor="middle" fill="#a40e26" font-variant-numeric="tabular-nums">190.3</text>
+<text x="717.7142857142858" y="524" text-anchor="middle" fill="#1f2328" font-variant-numeric="tabular-nums">122.6</text>
+<text x="812.5714285714286" y="524" text-anchor="middle" fill="#656d76" font-variant-numeric="tabular-nums">11.3</text>
+<rect x="16" y="552" width="22" height="16" rx="4" fill="#2da44e"/><text x="46" y="565" font-size="13" fill="#656d76">winner</text>
+<rect x="104" y="552" width="22" height="16" rx="4" fill="#ffd8d3"/><text x="134" y="565" font-size="13" fill="#656d76">loser</text>
+<text x="180" y="565" font-size="13" fill="#656d76">≈ too close to the winner to call</text>
+<text x="844" y="565" font-size="13" text-anchor="end" fill="#656d76">Times in milliseconds. Vanilla JS is for reference.</text>
 </svg>

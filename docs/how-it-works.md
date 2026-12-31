@@ -1,6 +1,6 @@
 # How it works
 
-For programmers. The [README](../README.md) compares it with React and blood-web, and [Flinch in plain words](in-plain-words.md) explains the idea without jargon.
+[Next to other frameworks](compare.md) sets it beside React, Solid and blood-web, and [Flinch in plain words](in-plain-words.md) explains the idea without jargon.
 
 A component is a plain function that reads the data it shows. The core records every read, so a change re-runs only the components that read it. There is no copy of the page to compare.
 
@@ -20,7 +20,7 @@ A component is a plain function that reads the data it shows. The core records e
 
 Lists of components are the one place that compares anything. When a list changes, the core matches old and new items by identity, so an open comment box keeps its element and what was typed in it.
 
-The core is four files in [`core/live`](../core/live):
+The core is six files in [`core/live`](../core/live):
 
 | File | What it does |
 |---|---|
@@ -28,6 +28,98 @@ The core is four files in [`core/live`](../core/live):
 | `values.blood` | `Value`, `Column` and `Span`, with private contents, so reading goes through the core |
 | `items.blood` | `Items`, a list that can grow, shrink and change order, with one item chosen |
 | `view.blood` | Runs components, compares lists, and collects the edits for the page |
+| `page.blood` | The same for what the compiler writes from a `.flinch` file |
+| `own.blood` | State that belongs to one component |
+
+## One update, step by step
+
+A list of prices, complete. This is the layer under a `.flinch` file: you can write it by hand, and the compiler writes calls like these for you.
+
+```rust
+pub enum Piece { List, Row(u32) }                    // the components of the page
+
+pub struct Shop { price: live.Column<i64> }          // state: a list that tracks each item
+
+pub fn draw(s: Shop, piece: Piece, mut v: live.View<Piece>) {
+    match piece {
+        .List => v.list(0, s.price.len(), { i => .Row(i.to_u32()) })
+        .Row(i) => v.text(0, "${s.price.at(i.to_u64(), mut v)}")
+    }
+}
+
+pub fn reprice(mut s: Shop, i: u64, price: i64, mut g: live.Graph) {
+    s.price.set(i, price, mut g)
+}
+```
+
+[`examples/prices`](../examples/prices/prices.blood) has the source, with [tests](../examples/prices/prices_tests.blood) that count which components run.
+
+### 1. Reading is subscribing
+
+`price.at(i, mut v)` returns the value and links it to the component that is running. This is the whole read path, with the type bounds left out:
+
+```rust
+pub fn Column.at(c: Column<T>, i: u64, mut v: View<K>) -> T {
+    let x = c.items[i]
+    v.graph.read(c.base + i.to_u32())    // link: item i -> the running component
+    x
+}
+```
+
+Every item of a `Column` is its own source. Row 4 subscribes to price 4, not to the list.
+
+### 2. A write follows the links
+
+```rust
+pub fn Column.set(mut c: Column<T>, i: u64, x: T, mut g: Graph) {
+    if c.items[i] == x { return }        // same value: nothing runs
+    c.items[i] = x
+    g.changed(c.base + i.to_u32())       // queue the readers of item i
+    ...
+}
+```
+
+`changed` walks one linked list: the readers of that item. The other 999 rows aren't visited, compared or skipped.
+
+### 3. Links are rebuilt on every run
+
+```rust
+.Row(i) => v.text(0, if s.sold.at(i, mut v) { "sold" } else { "${s.price.at(i, mut v)}" })
+```
+
+Once a row is sold, it stops reading its price, so price changes stop running it. There is no cleanup to write and no dependency array to get wrong. A run that makes the same reads in the same order reuses its links and allocates nothing for them.
+
+### 4. Parents run first, each component once
+
+Writes only queue. After the event, the queue runs by depth, parents before children:
+
+- Ten writes in one event still run a component once.
+- If a parent removes a child, the child's pending run is dropped. It never sees state that is gone.
+- Running a parent doesn't run its children. A child runs when something it read has changed, or when it's new.
+
+### 5. Slots instead of a virtual DOM
+
+Each component starts from an HTML template, cloned once. A run fills numbered slots. The core keeps a 64-bit fingerprint of what each slot shows and drops writes that change nothing. The rest crosses from WebAssembly to JavaScript in one batch per event:
+
+```text
+reprice(4, 1350)   ->   numbers: [ TEXT | slot 996, length 4 ]   text: "1350"
+```
+
+That's the entire update for one price: two numbers and four letters. A small loop in JavaScript applies it with `nodeValue`.
+
+Lists are the one place that compares, and only when the list itself changed. Items are matched by key, and the longest run already in order stays where it is. Swapping two rows of 1,000 moves two elements, and each keeps its focus and input.
+
+### 6. The compiler holds the rules
+
+Components receive state read-only. In React, a pure render is a rule you follow, with a linter and Strict Mode to help. Here, breaking it is a compile error:
+
+```text
+rejected cannot_mutate_immutable_borrow: this argument is a read borrow, so it cannot be passed `mut`
+  --> examples/prices/prices.blood:16:13
+16 |             s.price.set(i.to_u64(), 0, mut v.graph)
+```
+
+A component that reads the clock without declaring it is refused as well. [Two mistakes](#what-it-doesnt-refuse-yet) still get through.
 
 ## A component
 

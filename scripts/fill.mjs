@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { NAME, pictures } from '../charts/draw.mjs';
 import { prices, review2, review3, length } from './numbers.mjs';
-import { publicBenchmark, publicBenchmarkSvg } from './public-benchmark.mjs';
+import { publicBenchmark, publicBenchmarkSvg, publicBenchmarkText } from './public-benchmark.mjs';
 
 const root = new URL('../', import.meta.url), check = process.argv.includes('--check'), wrong = [];
 const table = (head, ...rows) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
@@ -42,6 +42,7 @@ for (const mode of ['light', 'dark']) {
 
 const tables = {
   'public-benchmark': publicBenchmark(),
+  'public-benchmark-text': publicBenchmarkText(),
   'prices-cloud': priceTable(prices.cloud, ['one', 'hundred', 'thousand', 'scroll', 'first', 'memory']),
   'prices-safari-engine': priceTable(prices.cloudSafariEngine, ['one', 'hundred', 'thousand', 'scroll', 'first']),
   'prices-all-rows': priceTable(prices.cloudAllRows, ['one', 'hundred', 'thousand', 'first', 'memory']),
@@ -59,7 +60,7 @@ const tables = {
     ['Page elements', ...P.map((x) => plain(x.elements))]),
   'race3-phone': fivePhone(review3.phone),
   'race4-phone': fivePhone(review3.phoneAll),
-  // The README's short version.
+  // The short version, for docs/compare.md.
   front: table(['', 'Open the page', 'Select a line, own work', 'Memory'],
     ...[['React, old design'], ['React, new design'], ['blood-web'], ['blood-web, `slots`'], [`**${NAME}**`]].map(([n], i) => [n, `${plain(review3.phoneAll[PHONES[i]].drawn.first)} ms`, `${sig(R[i].pick)} ms`, `${plain(R[i].memory)} MB`])),
 
@@ -78,7 +79,7 @@ const tables = {
 };
 
 const chart = (name, up) => `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${up}charts/${name}-dark.svg">\n  <img src="${up}charts/${name}-light.svg" width="560" alt="${pictures[name].replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">\n</picture>`;
-const docs = { 'README.md': '', 'docs/in-plain-words.md': '../', 'docs/results.md': '../', 'docs/how-it-works.md': '../', 'docs/running.md': '../' };
+const docs = { 'README.md': '', 'docs/compare.md': '../', 'docs/in-plain-words.md': '../', 'docs/results.md': '../', 'docs/how-it-works.md': '../', 'docs/running.md': '../', 'demos/table/public-benchmark/README.md': '../../../' };
 for (const [file, up] of Object.entries(docs)) {
   const was = readFileSync(new URL(file, root), 'utf8');
   const now = was.replace(/<!-- (chart|table):([\w-]+) -->\n[\s\S]*?<!-- end -->/g, (_, kind, name) => {
@@ -95,7 +96,7 @@ const p2 = P, F = review3.phone, old = F.reactOld, neu = F.reactNew, web = F.blo
 const gap = (a, b) => STEPS.map(([k]) => a.drawn[k] - b.drawn[k]), low = (xs) => Math.round(Math.min(...xs)), high = (xs) => Math.round(Math.max(...xs));
 const [oldC, newC, webC, handC, usC] = R, less = (a, b) => Math.round(100 * (1 - a / b));
 const A = review3.phoneAll;
-const facts = { 'README.md': [
+const facts = { 'docs/compare.md': [
   `with ${plain(A.rows)} rows, selecting a line runs ${usC.pickRan} components`,
   `tuned by hand runs ${newC.pickRan}, and a straightforward one runs ${plain(oldC.pickRan)}`,
   `takes ${plain(usC.memory)} MB against ${plain(newC.memory)} for the tuned React version`,
