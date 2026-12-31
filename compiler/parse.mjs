@@ -19,6 +19,7 @@ export function parseFile(file) {
       if (t.text === 'style' && next.text === '{') { const end = cssEnd(file, next.start); cut(t.start, { kind: 'style', start: t.start, end, css: file.text.slice(next.end, end - 1) }); at = end; continue; }
       if (t.text === 'component' && next.kind === 'name') { const p = parseComponent(file, t, next); cut(t.start, p); at = p.end; continue; }
       if (t.text === 'on' && next.kind === 'name') { const p = parseOn(file, t, next); cut(t.start, p); at = p.end; continue; }
+      if (t.text === 'own' && next.text === '{') throw new FlinchError(file, t.start, '`own { ... }` belongs to one component', 'move it to the first line inside that component, or write `state { ... }` for what every component shares');
       if (t.text === 'namespace') throw new FlinchError(file, t.start, 'a .flinch file has no `namespace` line', 'delete it');
       if (t.text === 'import' || t.text === 'use') throw new FlinchError(file, t.start, `there is no \`${t.text}\``, 'delete it: everything in src/*.flinch can use everything else by name');
     }
@@ -101,11 +102,20 @@ function parseComponent(file, t, name) {
   const open = skip(file, at);
   if (open.text === '(') { at = closing(file, open.start); params = parseFields(file, open.end, at - 1, false); }
   const body = expect(file, at, '{', `after \`component ${name.text}\``);
-  const p = new Markup(file), b = p.body(body.end);
+  // State that belongs to each copy of the component.
+  let own = null, from = body.end;
+  const word = skip(file, from), brace = word.text === 'own' ? skip(file, word.end) : null;
+  if (brace?.text === '{') {
+    from = closing(file, brace.start);
+    const fields = parseFields(file, brace.end, from - 1, true), taken = params.find((q) => q.name === 'own');
+    if (taken) throw new FlinchError(file, taken.at, `${name.text} has a value called own, and \`own { ... }\` too`, 'rename the value');
+    if (fields.length) own = { start: word.start, end: from, fields };
+  }
+  const p = new Markup(file), b = p.body(from);
   const nodes = flat(b.nodes);
   if (!nodes.length) throw new FlinchError(file, name.start, `${name.text} shows nothing`, `end it with an element, such as <div>...</div>`);
   if (nodes.length > 1 || nodes[0].kind !== 'element') throw new FlinchError(file, (nodes[1] ?? nodes[0]).start, `${name.text} must end with exactly one element`, `put everything it shows in one <div>...</div>`);
-  return { kind: 'component', start: t.start, end: b.end, name: name.text, at: name.start, params, lets: b.lets, root: nodes[0] };
+  return { kind: 'component', start: t.start, end: b.end, name: name.text, at: name.start, params, own, lets: b.lets, root: nodes[0] };
 }
 
 /** Where the statement at `at` ends. */
@@ -133,8 +143,14 @@ class Markup {
         nodes.push(n); at = n.end; continue;
       }
       if (t.text === 'return') { const n = skip(this.file, t.end); this.fail(t.start, 'there is no `return` before what a component shows', n.text === '(' ? 'delete `return (` and the `)` that closes it' : 'delete `return`'); }
+      if ((t.text === 'own' || t.text === 'state') && skip(this.file, t.end).text === '{') {
+        if (t.text === 'own') this.fail(t.start, '`own { ... }` comes first in a component, and only once', 'move it, or its fields, to the first line of the component');
+        this.fail(t.start, '`state { ... }` stands outside the components, and they all share it', 'for state that each copy of this component has for itself, write `own { ... }` on its first line, and `own.name` to use it');
+      }
       const end = this.statement(t.start);
       if (t.text === 'let') {
+        const w = words(this.file, t.start, end), hook = w.find((x, i) => (/^(useState|useReducer|useRef|useSignal|createSignal)$/.test(x.text) && w[i + 1]?.text === '(') || (x.text === '$' && w[i + 1]?.text === 'state'));
+        if (hook) this.fail(hook.start, `there is no ${hook.text === '$' ? '$state' : hook.text}`, 'write `own { open: bool = false }` on the component\'s first line, read it as `own.open`, and change it in an event: `onclick={own.open = true}`');
         if (nodes.length) this.fail(t.start, '`let` comes before what is shown', 'move it above the first element');
         lets.push({ start: t.start, end });
       } else nodes.push({ kind: 'text', start: t.start, end, at: t.start });

@@ -41,6 +41,14 @@ is('an item of a loop', says(0), 'row 1! 13 1');
 $$('main > div b')[0].click();
 is('an item of a sorted copy', says(3), 'b 1 0');
 is('one item runs its rows only', ran(() => $$('ol button')[0].click())[1], 2);
+{
+  const own = (i) => [line(i).querySelector('i').textContent, line(i).querySelector('i').getAttribute('class'), line(i).querySelector('.draft').value];
+  is('a first value from a function that reads the state', own(1), ['hi2', null, 'hi2']);
+  const d = line(1).querySelector('.draft'); d.value = 'new'; fire(d, 'input'); line(1).querySelector('.sure').click();
+  is("bind on a component's own fields", [own(1), own(0)], [['new', 'sure', 'new'], ['hi1', null, 'hi1']]);
+  line(1).querySelector('i').click();
+  is('its field in a function that changes the state', [says(1), own(1)], ['new 0 0', ['', 'sure', '']]);
+}
 line(2).querySelector('button').click();
 is('removing', $$('ul li').length, 3);
 app.close();

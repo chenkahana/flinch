@@ -36,6 +36,9 @@ test "a test starts from the first state" {
 }
 test "again" { assert left() == 3 }
 
+fn named(id: u32) -> str { "${state.word}$id" }
+fn rename(id: u32, name: str) { for r in mut state.rows { if r.id == id { r.name = name.clone() } } }
+
 component App() {
     let now = summary()
     <main class={if state.on { "on" }}>
@@ -60,6 +63,7 @@ fn sorted() -> Vec<Row> {
 }
 
 component Line(row: Row) {
+    own { draft: str = named(row.id), sure: bool = false }
     <li class={if row.done { "done" }}>
         <input type="checkbox" bind={row.done} />
         <b onclick={
@@ -67,5 +71,8 @@ component Line(row: Row) {
             if row.n > 2 { row.name = "${row.name}!"; row.tags.push("big") }
         }>{row.name} {row.n} {row.tags.len()}</b>
         <button onclick={state.rows.retain { r => r.id != row.id }}>x</button>
+        <i class={if own.sure { "sure" }} onclick={rename(row.id, own.draft); own.draft = ""}>{own.draft}</i>
+        <input class="draft" bind={own.draft} />
+        <input class="sure" type="checkbox" bind={own.sure} />
     </li>
 }
