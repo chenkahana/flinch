@@ -2,7 +2,7 @@
 // the rest of the compiler sees the file:
 //
 //   class={if on { "tab" }}           an `if` without `else` is "" when it doesn't hold
-//   <input bind={state.name} />       shows the field, and typing changes it
+//   <input bind={own.name} />         shows the field, and typing changes it
 //   onclick={row.done = !row.done}    changes the item in the state that `row` is a copy of
 //   fn add() { state.n += 1 }         a function that uses the state gets it by itself, and `add()` passes it
 //
@@ -160,7 +160,7 @@ function passState(files) {
   for (const file of files) for (const p of file.parts) {
     if (p.kind === 'blood') { findFunctions(file, p, fns); ranges.push([file, p.start, p.end]); }
     if (p.kind === 'on') ranges.push([file, p.body.start, p.body.end]);
-    if (p.kind === 'component') { for (const l of p.lets) ranges.push([file, l.start, l.end]); walk([p.root], [], () => {}, (c) => ranges.push([file, c.start, c.end])); }
+    if (p.kind === 'component') { for (const f of p.own?.fields ?? []) ranges.push([file, f.value.start, f.value.end]); for (const l of p.lets) ranges.push([file, l.start, l.end]); walk([p.root], [], () => {}, (c) => ranges.push([file, c.start, c.end])); }
   }
   const calls = (file, start, end) => { const w = words(file, start, end); return w.flatMap((t, i) => (t.kind === 'name' && fns.has(t.text) && w[i + 1]?.text === '(' && !['.', 'fn'].includes(w[i - 1]?.text) ? [{ fn: fns.get(t.text), open: w[i + 1], next: w[i + 2], values: count(file, w[i + 1]) }] : [])); };
   const given = (c) => c.values >= c.fn.values + (c.fn.has ? 0 : 1);
