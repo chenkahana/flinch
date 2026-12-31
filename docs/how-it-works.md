@@ -86,7 +86,7 @@ blood-web's `View` runs the page's function twice for each event: once to find t
 - **New neighbours go in together, from the first to the last.**
 - **A list that is alone in its element is emptied in one step.** One that has neighbours, such as a heading in the same element, goes row by row.
 - **An empty class isn't written.** `class={if picked { "danger" } else { "" }}` costs nothing on the 999 rows that aren't picked.
-- **The first page is HTML.** The build runs the app once and puts what it shows into `index.html`, where `<!--flinch-->` stands. The browser paints it while the app is still loading, and the app then takes over. Clicks count from that moment. Leave the mark out if the first page depends on who is looking.
+- **The first page is HTML.** The build runs the app once and puts what it shows into `index.html`, where `<!--flinch-->` stands. The browser paints it while the app is still loading, and the app then takes over. Clicks count from that moment. The WebAssembly loads after the styles, because the page needs the styles to paint and doesn't need the app. Leave the mark out if the first page depends on who is looking.
 
 [`compiler/test/page.mjs`](../compiler/test/page.mjs) checks each of these.
 
