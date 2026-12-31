@@ -1,12 +1,13 @@
-// Data and weights from the pinned official js-framework-benchmark run.
+// Data and weights from the public js-framework-benchmark, as `demos/table/public-benchmark/run.mjs` runs it.
 import { readFileSync } from 'node:fs';
 export const entries = [
-  ['flinch-v0.0.0-keyed', 'Flinch'],
-  ['svelte-v5.42.1-keyed', 'Svelte'],
-  ['vue-v3.5.39-keyed', 'Vue'],
-  ['react-hooks-v19.2.0-keyed', 'React'],
-  ['blood-web-v7455e0e-keyed', 'blood-web'],
-  ['vanillajs-keyed', 'Vanilla JS'],
+  ['flinch', 'Flinch'],
+  ['solid', 'Solid'],
+  ['svelte', 'Svelte'],
+  ['vue', 'Vue'],
+  ['react-hooks', 'React'],
+  ['blood-web', 'blood-web'],
+  ['vanillajs', 'Vanilla JS'],
 ];
 const rows = [
   ['01_run1k', 'Create 1,000 rows'],
@@ -25,36 +26,45 @@ const weights = [
   .4225836631419211,
 ];
 const sizes = [
-  ['41_size-uncompressed', 'Uncompressed size, KiB'],
-  ['42_size-compressed', 'Brotli download, KiB'],
+  ['41_size-uncompressed', 'Uncompressed, KiB'],
+  ['42_size-compressed', 'Compressed, KiB'],
   ['43_first-paint', 'First paint, ms'],
 ];
-const raw = JSON.parse(readFileSync(new URL('../demos/table/results/js-framework-benchmark-2026-12-30.json', import.meta.url), 'utf8'));
-const value = (framework, benchmark) => {
-  const found = raw.results.filter(r => r.framework === framework && r.benchmark === benchmark);
-  if (found.length !== 1 || !found[0].keyed) throw new Error(`Missing, duplicate or non-keyed result: ${framework} ${benchmark}`);
-  const series = found[0].values[benchmark.startsWith('4') ? 'DEFAULT' : 'total'];
-  const n = benchmark.startsWith('4') ? 1 : benchmark.startsWith('04') ? 13 : 3;
-  if (series.values.length !== n || series.values.some(x => !Number.isFinite(x) || x <= 0)) throw new Error(`Invalid samples: ${framework} ${benchmark}`);
-  const sorted = [...series.values].sort((a, b) => a-b);
-  return sorted[(n-1)/2];
+const { machines, rounds } = JSON.parse(readFileSync(new URL('../demos/table/results/js-framework-benchmark-2026-12-31.json', import.meta.url), 'utf8'));
+const median = (l) => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mean = (l) => l.reduce((a, x) => a + x, 0) / l.length;
+const samples = (machine, framework, benchmark) => {
+  const found = machine.results[benchmark]?.[framework], l = found?.total ?? found;
+  if (!l || l.length % rounds || l.some((x) => !Number.isFinite(x) || x <= 0)) throw new Error(`Missing or invalid samples: ${framework} ${benchmark}`);
+  return l;
+};
+// Each machine's median, then their geometric mean, so that no machine counts more because it's slower.
+const value = (framework, benchmark) => Math.exp(mean(machines.map((m) => Math.log(median(samples(m, framework, benchmark))))));
+// Two frameworks tie when their difference is within two standard errors. It's taken within each round of
+// each machine, where they ran next to each other.
+const tied = (a, b, benchmark) => {
+  const d = machines.flatMap((m) => Array.from({ length: rounds }, (_, r) => {
+    const [x, y] = [a, b].map((f) => { const l = samples(m, f, benchmark), n = l.length / rounds; return median(l.slice(r * n, r * n + n)); });
+    return Math.log(x / y);
+  })), m = mean(d);
+  return Math.abs(m) <= 2 * Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / (d.length - 1));
 };
 const cells = (id) => entries.map(([key]) => value(key, id));
 const best = rows.map(([id]) => Math.min(...cells(id)));
 const sum = weights.reduce((a,b) => a+b);
 const scores = entries.map(([key]) => Math.exp(rows.reduce((s,[id],i) => s + weights[i]*Math.log(value(key,id)/best[i]),0)/sum));
-function compare(vals, digits) {
-  const winner = Math.min(...vals.slice(0, -1)); // the last one is plain JavaScript, for reference
+function compare(vals, digits, benchmark) {
+  const own = vals.slice(0, -1), winner = Math.min(...own), first = own.indexOf(winner); // the last one is plain JavaScript, for reference
   return vals.map((value, i) => ({
     number: value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
-    best: i < vals.length - 1 && value === winner,
+    best: i === first, tied: i < own.length && i !== first && !!benchmark && tied(entries[i][0], entries[first][0], benchmark),
   }));
 }
 const sections = () => [
-  ['Operation (ms)', rows.map(([id, label]) => [label, compare(cells(id), 1)])],
+  ['Operation (ms)', rows.map(([id, label]) => [label, compare(cells(id), 1, id)])],
   ['Summary', [
     ['Weighted CPU score', compare(scores, 3)],
-    ...sizes.map(([id, label]) => [label, compare(cells(id), 1)]),
+    ...sizes.map(([id, label]) => [label, compare(cells(id), 1, id === '43_first-paint' && id)]),
   ]],
 ];
 
@@ -62,12 +72,12 @@ export function publicBenchmark() {
   const section = (heading, lines) => [
     [heading, ...entries.map(([, name]) => name)],
     ['---', ...entries.map(() => '---:')],
-    ...lines.map(([label, values]) => [label, ...values.map(v => v.number + (v.best ? ' (best)' : ''))]),
+    ...lines.map(([label, values]) => [label, ...values.map(v => v.number + (v.best ? ' (best)' : v.tied ? ' (tied)' : ''))]),
   ].map(line => `| ${line.join(' | ')} |`).join('\n');
   return [
     '<picture>',
     '  <source media="(prefers-color-scheme: dark)" srcset="charts/public-benchmark-dark.svg">',
-    '  <img src="charts/public-benchmark-light.svg" width="800" alt="JS Framework Benchmark. Green cells mark the fastest framework in each row; Vanilla JS is a reference. Accessible text table follows.">',
+    '  <img src="charts/public-benchmark-light.svg" width="800" alt="JS Framework Benchmark. Green cells mark the fastest framework in each row, and those that tie with it. Vanilla JS is a reference. Accessible text table follows.">',
     '</picture>',
     '',
     '<details>',
@@ -85,10 +95,10 @@ const themes = {
 };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export function publicBenchmarkSvg(mode) {
-  const c = themes[mode], W = 800, widths = [218, ...entries.map(() => 97)], H = 570, rowH = 36;
+  const c = themes[mode], W = 800, widths = [170, ...entries.map(() => 90)], H = 570, rowH = 36;
   if (!c) throw new Error('Unknown benchmark theme');
   const X = widths.map((_, i) => widths.slice(0, i).reduce((a,b) => a+b, 0));
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="title" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16">\n<title id="title">JS Framework Benchmark, fastest framework cells shaded green</title>`];
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="title" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="15">\n<title id="title">JS Framework Benchmark, fastest frameworks shaded green</title>`];
   let y = 1;
   for (const [heading, lines] of sections()) {
     const tableH = (lines.length + 1) * rowH;
@@ -105,8 +115,8 @@ export function publicBenchmarkSvg(mode) {
       out.push(`<text x="16" y="${y+23}" fill="${c.text}">${esc(label)}</text>`);
       vals.forEach((v, j) => {
         const i = j+1;
-        if (v.best) out.push(`<rect data-winner="true" x="${X[i]}" y="${y}" width="${widths[i]}" height="${rowH}" fill="${c.win}"/>`);
-        out.push(`<text x="${X[i]+widths[i]-14}" y="${y+23}" text-anchor="end" fill="${v.best ? c.winText : j === entries.length - 1 ? c.muted : c.text}" font-variant-numeric="tabular-nums">${esc(v.number)}</text>`);
+        if (v.best || v.tied) out.push(`<rect data-winner="true" x="${X[i]}" y="${y}" width="${widths[i]}" height="${rowH}" fill="${c.win}"/>`);
+        out.push(`<text x="${X[i]+widths[i]-12}" y="${y+23}" text-anchor="end" fill="${v.best || v.tied ? c.winText : j === entries.length - 1 ? c.muted : c.text}" font-variant-numeric="tabular-nums">${esc(v.number)}</text>`);
       });
       out.push(`<path d="M1 ${y}H${W-1}" stroke="${c.edge}"/>`);
       y += rowH;

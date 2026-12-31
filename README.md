@@ -219,40 +219,40 @@ The "Files changed" view of [a React pull request](https://github.com/facebook/r
 
 ### JS Framework Benchmark
 
-A green cell marks the lowest value in each row among the frameworks. Vanilla JS is a reference.
+The public benchmark that most frameworks report, in Chrome on six machines. Green marks the fastest framework in each row, and those that tie with it.
 
 <!-- table:public-benchmark -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/public-benchmark-dark.svg">
-  <img src="charts/public-benchmark-light.svg" width="800" alt="JS Framework Benchmark. Green cells mark the fastest framework in each row; Vanilla JS is a reference. Accessible text table follows.">
+  <img src="charts/public-benchmark-light.svg" width="800" alt="JS Framework Benchmark. Green cells mark the fastest framework in each row, and those that tie with it. Vanilla JS is a reference. Accessible text table follows.">
 </picture>
 
 <details>
 <summary>Benchmark data (text table)</summary>
 
-| Operation (ms) | Flinch | Svelte | Vue | React | blood-web | Vanilla JS |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Create 1,000 rows | 109.7 (best) | 112.6 | 134.2 | 118.8 | 141.8 | 102.4 |
-| Replace 1,000 rows | 136.2 | 134.9 (best) | 147.7 | 155.7 | 136.9 | 119.8 |
-| Partial update | 95.6 | 91.2 (best) | 96.9 | 149.5 | 96.5 | 78.6 |
-| Select row | 17.1 (best) | 36.6 | 26.1 | 31.4 | 26.9 | 19.7 |
-| Swap rows | 87.0 (best) | 110.8 | 114.5 | 802.9 | 99.5 | 79.7 |
-| Remove row | 110.5 | 85.7 | 108.0 | 92.1 | 82.4 (best) | 96.6 |
-| Create 10,000 rows | 1,356.1 (best) | 1,426.5 | 1,457.4 | 1,760.6 | 1,520.7 | 1,290.8 |
-| Append rows | 171.3 | 230.0 | 151.0 | 169.2 | 148.1 (best) | 140.2 |
-| Clear rows | 70.8 | 83.4 | 81.9 | 117.2 | 65.5 (best) | 51.5 |
+| Operation (ms) | Flinch | Solid | Svelte | Vue | React | blood-web | Vanilla JS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Create 1,000 rows | 47.7 (best) | 47.8 (tied) | 49.3 | 53.8 | 55.7 | 53.2 | 44.9 |
+| Replace 1,000 rows | 49.5 (best) | 53.2 | 57.0 | 59.7 | 64.7 | 59.8 | 47.8 |
+| Partial update | 29.4 (tied) | 28.0 (best) | 28.4 (tied) | 32.5 | 37.8 | 31.9 | 24.7 |
+| Select row | 6.2 (best) | 7.5 | 10.4 | 8.1 | 11.8 | 7.8 | 6.0 |
+| Swap rows | 32.2 (best) | 34.7 | 37.2 | 37.2 | 223.3 | 33.7 (tied) | 31.2 |
+| Remove row | 24.0 (best) | 24.5 (tied) | 24.5 (tied) | 30.9 | 27.5 | 25.1 (tied) | 24.0 |
+| Create 10,000 rows | 535.3 (best) | 549.2 | 560.7 | 600.3 | 698.2 | 583.0 | 499.4 |
+| Append rows | 54.5 (best) | 56.8 | 56.6 | 61.8 | 65.2 | 63.9 | 52.7 |
+| Clear rows | 19.1 (best) | 21.8 | 22.5 | 28.5 | 36.5 | 25.1 | 17.8 |
 
-| Summary | Flinch | Svelte | Vue | React | blood-web | Vanilla JS |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Weighted CPU score | 1.174 (best) | 1.258 | 1.268 | 1.510 | 1.195 | 1.027 |
-| Uncompressed size, KiB | 78.4 | 26.6 (best) | 64.3 | 190.3 | 127.0 | 11.3 |
-| Brotli download, KiB | 27.8 | 9.7 (best) | 23.3 | 51.4 | 43.7 | 2.5 |
-| First paint, ms | 291.8 | 156.7 (best) | 230.7 | 675.2 | 580.5 | 149.7 |
+| Summary | Flinch | Solid | Svelte | Vue | React | blood-web | Vanilla JS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Weighted CPU score | 1.062 (best) | 1.105 | 1.150 | 1.272 | 1.477 | 1.212 | 1.000 |
+| Uncompressed, KiB | 61.1 | 11.5 (best) | 26.6 | 64.3 | 190.3 | 122.6 | 11.3 |
+| Compressed, KiB | 22.4 | 4.5 (best) | 9.7 | 23.3 | 51.4 | 42.8 | 2.5 |
+| First paint, ms | 66.6 (best) | 70.8 (tied) | 84.2 | 145.1 | 316.3 | 235.3 | 70.8 |
 
 </details>
 <!-- end -->
 
-Preliminary [JS Framework Benchmark](https://github.com/krausest/js-framework-benchmark) results from headless Chromium 158. Each operation shows the median of three runs (13 for selection). Size and first paint were measured once. [Method and raw data](demos/table/public-benchmark/README.md)
+Flinch isn't slower than any of the frameworks in any of the nine operations. Plain JavaScript is 6% faster by the benchmark's own score. The app is a bigger download than Solid's or Svelte's, because it brings Blood's runtime as WebAssembly. [How it's measured, and the raw data](demos/table/public-benchmark/README.md)
 
 ## Write an app
 
