@@ -73,6 +73,27 @@ Tick one todo out of 1,000 and two components run: that `Item` and `Left`. Flinc
 
 [How it's measured, the raw data, and the command to run it yourself](demos/table/public-benchmark/README.md)
 
+### On a heavy page
+
+GitHub's "Files changed" view of [a React pull request](https://github.com/facebook/react/pull/38368) with 14,894 rows, built five ways:
+
+<div align="center">
+
+<!-- pair:open memory -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/open-dark.svg">
+  <img src="charts/open-light.svg" width="410" alt="Bar chart. Time until the page is on an iPhone's screen: React, GitHub's old design 1,144 ms, React, GitHub's rewrite 965 ms, blood-web 979 ms, blood-web, updated by hand 943 ms, Flinch 907 ms.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/memory-dark.svg">
+  <img src="charts/memory-light.svg" width="410" alt="Bar chart of memory: React, GitHub's old design 236 MB, React, GitHub's rewrite 131 MB, blood-web 174 MB, blood-web, updated by hand 82 MB, Flinch 76 MB.">
+</picture>
+<!-- end -->
+
+</div>
+
+Clicks on the phone take about the same time in all five, because the browser's redraw takes most of it. [All the results](docs/results.md)
+
 ## Getting started
 
 You need Node 22 and [Blood](https://github.com/anomalyco/blood) 0.0.26, with `clang` and `wasm-ld`. Flinch isn't on npm yet, so it runs from a clone:
@@ -103,6 +124,23 @@ cd my-app && node ../compiler/cli.mjs dev   # http://localhost:5173
 2. **A write follows the links.** It queues the components that read the value. Nothing walks the tree to find them.
 3. **Only what differs reaches the page.** A component fills the slots of a cloned template, and all the edits of an event cross from WebAssembly to JavaScript in one batch.
 4. **The compiler holds the rules.** Changing state while drawing isn't a lint warning. It doesn't compile.
+
+By default, React and blood-web go through the list to find the change. Flinch already has the link, so a longer page doesn't make a change slower:
+
+<div align="center">
+
+<!-- pair:three-ways blood-web-growth -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/three-ways-dark.svg">
+  <img src="charts/three-ways-light.svg" width="410" alt="Five strips of squares, one for each way. React: every row runs again. React with memo: every row is compared, one runs. blood-web with View.memo: every row's revision is checked, one is described again. blood-web with slots: your code updates one row, and no other row is looked at. Flinch: one row runs, found through the list of who read the price, and no other row is looked at.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/blood-web-growth-dark.svg">
+  <img src="charts/blood-web-growth-light.svg" width="410" alt="Line chart of the time to select one line on pages of 2,862, 6,711, 14,894, 59,576 rows, in milliseconds. blood-web: 0.2, 0.53, 1.4, 5.7. React, GitHub's rewrite: 0.47, 0.61, 0.85, 0.67. blood-web, updated by hand: 0.028, 0.032, 0.031, 0.028. Flinch: 0.035, 0.018, 0.04, 0.022.">
+</picture>
+<!-- end -->
+
+</div>
 
 [Read on](docs/how-it-works.md), or see it [next to React, Solid and blood-web](docs/compare.md).
 

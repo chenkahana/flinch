@@ -7,10 +7,10 @@
 <line x1="386" x2="386" y1="99.6" y2="251.6" stroke="#e7e7e7"/>
 <text x="20" y="36" font-size="21" fill="#191919" font-weight="700" text-anchor="start">Opening a big code review on an iPhone</text>
 <text x="20" y="65.35" font-size="15" fill="#666666" font-weight="400" text-anchor="start">Time until it is on the screen. Shorter is better.</text>
-<text x="20" y="112.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's old design</text>
+<text x="20" y="112.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">React, GitHub's old design</text>
 <path d="M20 119.6h321.74a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-321.74z" fill="#00b894"/>
 <text x="353.74" y="135.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">356 ms</text>
-<text x="20" y="162.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">GitHub's rewrite</text>
+<text x="20" y="162.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">React, GitHub's rewrite</text>
 <path d="M20 169.6h288.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-288.8z" fill="#257de0"/>
 <text x="320.8" y="185.6" font-size="15" fill="#191919" font-weight="700" text-anchor="start">320 ms</text>
 <text x="20" y="212.6" font-size="15" fill="#191919" font-weight="400" text-anchor="start">Flinch</text>

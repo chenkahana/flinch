@@ -1,6 +1,6 @@
 # How it works
 
-[Next to other frameworks](compare.md) sets it beside React, Solid and blood-web, and [Flinch in plain words](in-plain-words.md) explains the idea without jargon.
+[Next to other frameworks](compare.md) sets it beside React, Solid and blood-web.
 
 A component is a plain function that reads the data it shows. The core records every read, so a change re-runs only the components that read it. There is no copy of the page to compare.
 

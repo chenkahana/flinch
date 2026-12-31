@@ -1,7 +1,7 @@
 // Draws every chart from the raw results, once for light pages and once for dark ones.
 // node charts/draw.mjs
 import { writeFileSync } from 'node:fs';
-import { prices, review2, review3, length } from '../scripts/numbers.mjs';
+import { prices, review3 } from '../scripts/numbers.mjs';
 
 export const NAME = 'Flinch';
 const W = 480, PAD = 20, FONT = `system-ui, -apple-system, 'Segoe UI', Inter, sans-serif`;
@@ -77,7 +77,7 @@ function legend({ c, out, text }, y, items) {
   return y + 14;
 }
 
-const OLD = `GitHub's old design`, NEW = `GitHub's rewrite`;
+const OLD = `React, GitHub's old design`, NEW = `React, GitHub's rewrite`;
 const REBUILT = 'Both GitHub versions are our rebuilds from its article.';
 const three = (get) => [[OLD, get('old'), 'old'], [NEW, get('rewrite'), 'rewrite'], [NAME, get('flinch'), 'flinch']];
 const phone = { old: review3.phone.reactOld, rewrite: review3.phone.reactNew, web: review3.phone.bloodWebView, hand: review3.phone.bloodWebSlots, flinch: review3.phone.blood };
@@ -91,54 +91,6 @@ sheet('open-review-phone', {
   note: `Middle of 3 tries each, ${review3.phone.rows.toLocaleString('en')} rows. ${REBUILT}`,
   alt: `Bar chart. Time until the review is on an iPhone's screen: GitHub's old design ${phone.old.drawn.first} ms, GitHub's rewrite ${phone.rewrite.drawn.first} ms, ${NAME} ${phone.flinch.drawn.first} ms.`,
 }, (s) => bars(s, [{ rows: three((k) => phone[k].drawn.first) }], { max: 400, ticks: [0, 100, 200, 300, 400], unit: 'ms', show: half }));
-
-const CLICKS = [['pick', 'Select a line'], ['drag', 'Drag the selection one row'], ['open', 'Open a comment box'], ['comment', 'Post a comment'], ['fold', 'Fold a file'], ['unfold', 'Unfold it']];
-sheet('clicks-phone', {
-  title: `Clicks are a tie with GitHub's rewrite`, sub: 'Time from a tap to the next drawn picture, on an iPhone. Shorter is better.',
-  note: `Middle of 18 tries each, 54 for dragging. With nothing to do, the next picture takes ${phone.flinch.drawn.nothing} ms. ${REBUILT}`,
-  alt: `Bar chart of six actions on an iPhone, until the next picture is drawn, in milliseconds, for GitHub's old design, GitHub's rewrite and ${NAME}. ${CLICKS.map(([k, n]) => `${n}: ${phone.old.drawn[k]}, ${phone.rewrite.drawn[k]}, ${phone.flinch.drawn[k]}`).join('. ')}.`,
-}, (s) => {
-  const y = legend(s, s.y + 4, [[OLD, 'old'], [NEW, 'rewrite'], [NAME, 'flinch']]);
-  return bars({ ...s, y }, CLICKS.map(([k, title]) => ({ title, rows: three((v) => phone[v].drawn[k]).map(([, v, kind]) => ['', v, kind]) })), { max: 125, ticks: [0, 50, 100], unit: 'ms', show: half, thick: 17 });
-});
-
-sheet('one-click-phone', {
-  title: 'Most of a click comes after the framework is done', sub: 'Selecting one line on an iPhone, from the tap to the next drawn picture.',
-  note: `Middle of 18 tries. The phone's clock counts whole milliseconds. That the rest is mostly Safari redrawing is our reading, not a direct measurement.`,
-  alt: `Stacked bar chart of selecting one line on an iPhone. The page is changed after ${phone.old.shown.pick} ms in GitHub's old design, ${phone.rewrite.shown.pick} ms in the rewrite and ${phone.flinch.shown.pick} ms in ${NAME}. The next picture is drawn after ${phone.old.drawn.pick}, ${phone.rewrite.drawn.pick} and ${phone.flinch.drawn.pick} ms.`,
-}, (s) => {
-  const { c, out, text } = s, x0 = PAD, x1 = W - PAD - 74, at = (v) => x0 + (x1 - x0) * v / 125;
-  let y = legend(s, s.y + 4, [['Change the page and lay it out', 'flinch'], ['Until it is drawn', 'rest']]);
-  const top = y;
-  for (const [name, k] of [[OLD, 'old'], [NEW, 'rewrite'], [NAME, 'flinch']]) {
-    const a = phone[k].shown.pick, b = phone[k].drawn.pick;
-    y += 24; text(x0, y, `${name}: page changed after ${a} ms`); y += 7;
-    out.push(`<rect x="${x0}" y="${y}" width="${f(at(a) - x0)}" height="22" fill="${c.flinch}"/>`, bar(at(a) + 2, y, at(b) - at(a) - 2, 22, c.rest));
-    text(at(b) + 8, y + 16, half(b), { weight: 700 });
-    y += 22;
-  }
-  y += 10;
-  for (const t of [0, 25, 50, 75, 100, 125]) { out.unshift(`<line x1="${f(at(t))}" x2="${f(at(t))}" y1="${f(top + 8)}" y2="${f(y)}" stroke="${t ? c.grid : c.axis}"/>`); text(at(t), y + 18, `${t}${t === 125 ? ' ms' : ''}`, { size: 13, fill: c.soft, anchor: t ? 'middle' : 'start' }); }
-  return y + 20;
-});
-
-sheet('pieces-rerun', {
-  title: 'Select one line: how many pieces of the page run again?', sub: `The page is built from pieces: ${whole(cloud.old.components)} in the old design, ${whole(cloud.rewrite.components)} in the rewrite, ${whole(cloud.flinch.components)} in ${NAME}.`,
-  note: `Typical value from 5 runs, on the whole review. ${REBUILT}`,
-  alt: `Bar chart. Pieces that run again when one line is selected: GitHub's old design ${whole(cloud.old.pickRan)}, GitHub's rewrite ${cloud.rewrite.pickRan}, ${NAME} ${cloud.flinch.pickRan}.`,
-}, (s) => bars(s, [{ rows: three((k) => cloud[k].pickRan) }], { max: 14000, ticks: [0, 5000, 10000], show: whole }));
-
-sheet('own-work-lab', {
-  title: `The framework's own work for one click, in the lab`, sub: 'Selecting a line, without the browser drawing anything. The dashed line is how long a 60-per-second screen shows one picture, 16.7 ms.',
-  note: `Whole review, middle of 5 runs, on a cloud computer. In a typical run, the slowest of the old design's 12 clicks took ${Math.round(cloud.old.pickSlow)} ms. ${REBUILT}`,
-  alt: `Bar chart of the framework's own work to select a line, without a browser: GitHub's old design ${ms(cloud.old.pick)}, GitHub's rewrite ${ms(cloud.rewrite.pick)}, ${NAME} ${ms(cloud.flinch.pick)}. One picture on a 60-per-second screen lasts 16.7 ms.`,
-}, (s) => bars(s, [{ rows: three((k) => cloud[k].pick) }], { max: 20, ticks: [0, 5, 10, 15, 20], unit: 'ms', show: ms, mark: { value: 1000 / 60 } }));
-
-sheet('memory-lab', {
-  title: 'Memory for keeping the review open', sub: 'In megabytes, in the lab. Less is better.',
-  note: `Middle of 5 runs. The browser's own memory is not counted. ${REBUILT}`,
-  alt: `Bar chart of memory: GitHub's old design ${whole(cloud.old.memory)} MB, GitHub's rewrite ${whole(cloud.rewrite.memory)} MB, ${NAME} ${whole(cloud.flinch.memory)} MB.`,
-}, (s) => bars(s, [{ rows: three((k) => cloud[k].memory) }], { max: 250, ticks: [0, 50, 100, 150, 200, 250], unit: 'MB', show: (v) => `${whole(v)} MB` }));
 
 const FIVE = [['blood', NAME, 'flinch'], ['signals', 'Plain JavaScript, same idea', 'other'], ['react-store', 'React, tuned by hand', 'other'], ['react-compiler', 'React with its compiler', 'other'], ['react-memo', 'React, the usual way', 'other']];
 sheet('one-price-phone', {
@@ -157,29 +109,17 @@ sheet('same-idea-lab', {
   return bars({ ...s, y: y + 10 }, [{ title: '1,000 prices change', rows: FAST.map(([k, n, kind]) => [n, prices.cloud[k].thousand * 1000, kind]) }], { max: 250, ticks: [0, 100, 200], unit: 'µs', show: micro });
 });
 
-sheet('code-length', {
-  title: `${NAME} needs more code today`, sub: 'Lines of code for the same code review page. Fewer is better.',
-  note: `Blank lines and comments are left out. ${NAME}'s ${length.blood} lines also cover the version that keeps only visible rows on the page. In React that version is another ${length.rewriteVisible} lines. HTML is not counted for ${NAME}.`,
-  alt: `Bar chart of lines of code: GitHub's old design ${length.old}, GitHub's rewrite ${length.rewrite}, ${NAME} ${length.blood}.`,
-}, (s) => bars(s, [{ rows: three((k) => ({ old: length.old, rewrite: length.rewrite, flinch: length.blood })[k]) }], { max: 250, ticks: [0, 50, 100, 150, 200, 250], show: whole }));
-
 // ---- Round 3: against Anomaly's blood-web ----
 
 const WEB = 'blood-web', HAND = 'blood-web, updated by hand', us = (v) => `${Math.round(v * 1000)} µs`;
-sheet('blood-web-click', {
-  title: 'Selecting a line, against blood-web', sub: `The framework's own work, in the lab. Shorter is better. All of these are too short to feel.`,
-  note: `Whole review, 14,894 rows. Middle of 5 runs, without the browser's drawing. The old GitHub design took ${ms(cloud.old.pick)}, too long to fit here.`,
-  alt: `Bar chart of the framework's own work to select a line: GitHub's rewrite ${ms(cloud.rewrite.pick)}, blood-web ${ms(cloud.web.pick)}, blood-web updated by hand ${ms(cloud.hand.pick)}, ${NAME} ${ms(cloud.flinch.pick)}.`,
-}, (s) => bars(s, [{ rows: [[NEW, cloud.rewrite.pick, 'rewrite'], [WEB, cloud.web.pick, 'web'], [HAND, cloud.hand.pick, 'hand'], [NAME, cloud.flinch.pick, 'flinch']] }], { max: 1.5, ticks: [0, 0.5, 1, 1.5], unit: 'ms', show: (v) => `${+v.toPrecision(2)} ms`, right: 84 }));
-
 const LINES = [['blood-web-view', WEB, 'web'], ['react-new', NEW, 'rewrite'], ['blood-web-slots', HAND, 'hand'], ['blood', NAME, 'flinch']];
 sheet('blood-web-growth', {
-  title: 'The longer the page, the more blood-web works', sub: 'Selecting one line, as rows are added to the page. In milliseconds, in the lab. Lower is better.',
+  title: 'One change, as the page grows', sub: 'Selecting one line, as rows are added to the page. In milliseconds, in Node. Lower is better.',
   note: `Middle of 3 runs, and of 5 at 14,894 rows. Drawing is not included. ${NAME} and blood-web updated by hand lie on top of each other, near zero.`,
   alt: `Line chart of the time to select one line on pages of ${review3.growth.map((g) => whole(g.rows)).join(', ')} rows, in milliseconds. ${LINES.map(([k, n]) => `${n}: ${review3.growth.map((g) => +g[k].pick.toPrecision(2)).join(', ')}`).join('. ')}.`,
 }, (s) => {
   const { c, out, text } = s;
-  const top = legend(s, s.y + 4, LINES.map(([, n, kind]) => [n, kind])) + 22, H = 210, x0 = PAD + 18, x1 = W - PAD - 62;
+  const top = legend(s, s.y + 4, LINES.map(([, n, kind]) => [n, kind])) + 22, H = 300, x0 = PAD + 18, x1 = W - PAD - 62;
   const X = (v) => x0 + (x1 - x0) * v / 60000, Y = (v) => top + H - H * v / 6;
   for (const t of [0, 2, 4, 6]) { out.push(`<line x1="${x0}" x2="${x1}" y1="${f(Y(t))}" y2="${f(Y(t))}" stroke="${t ? c.grid : c.axis}"/>`); text(x0 - 8, Y(t) + 5, t, { size: 13, fill: c.soft, anchor: 'end' }); }
   for (const t of [0, 20000, 40000, 60000]) text(X(t), top + H + 20, t === 60000 ? '60,000 rows' : whole(t), { size: 13, fill: c.soft, anchor: 'middle' });
@@ -219,6 +159,20 @@ sheet('blood-web-open-phone', {
   alt: `Bar chart. Time until the review is on an iPhone's screen: ${ALL.map(([n, k]) => `${n} ${phone[k].drawn.first} ms`).join(', ')}.`,
 }, (s) => bars(s, [{ rows: ALL.map(([n, k]) => [n, phone[k].drawn.first, k]) }], { max: 400, ticks: [0, 100, 200, 300, 400], unit: 'ms', show: half }));
 
+// The two for the README: every row on the page, in the run with the fair order.
+const whole5 = { old: review3.phoneAll.reactOld, rewrite: review3.phoneAll.reactNew, web: review3.phoneAll.bloodWebView, hand: review3.phoneAll.bloodWebSlots, flinch: review3.phoneAll.blood };
+sheet('open', {
+  title: 'Opening the page', sub: 'iPhone, until it is on the screen. Less is better.',
+  note: `Middle of 5 tries each, in random order. ${REBUILT}`,
+  alt: `Bar chart. Time until the page is on an iPhone's screen: ${ALL.map(([n, k]) => `${n} ${whole(whole5[k].drawn.first)} ms`).join(', ')}.`,
+}, (s) => bars(s, [{ rows: ALL.map(([n, k]) => [n, whole5[k].drawn.first, k]) }], { max: 1250, ticks: [0, 250, 500, 750, 1000], unit: 'ms', show: (v) => `${whole(v)} ms` }));
+
+sheet('memory', {
+  title: 'Memory while it is open', sub: 'In Node. Less is better.',
+  note: `Middle of 5 runs. The browser's own memory is not counted. ${REBUILT}`,
+  alt: `Bar chart of memory: ${ALL.map(([n, k]) => `${n} ${whole(cloud[k].memory)} MB`).join(', ')}.`,
+}, (s) => bars(s, [{ rows: ALL.map(([n, k]) => [n, cloud[k].memory, k]) }], { max: 250, ticks: [0, 50, 100, 150, 200], unit: 'MB', show: (v) => `${whole(v)} MB` }));
+
 const SIX = [['pick', 'Select a line'], ['open', 'Open a comment box'], ['comment', 'Post a comment'], ['unfold', 'Unfold a file']];
 sheet('blood-web-clicks-phone', {
   title: `On the phone, ${NAME} and blood-web tie on clicks`, sub: 'Time from a tap to the next drawn picture, on an iPhone. Shorter is better.',
@@ -229,21 +183,7 @@ sheet('blood-web-clicks-phone', {
   return bars({ ...s, y }, SIX.map(([k, title]) => ({ title, rows: ['web', 'hand', 'flinch'].map((v) => ['', phone[v].drawn[k], v]) })), { max: 125, ticks: [0, 50, 100], unit: 'ms', show: half, thick: 17 });
 });
 
-// ---- Two pictures that explain the idea. They show no measurements. ----
-
-sheet('idea', {
-  title: 'You click one line. What moves?', sub: 'Each square is one piece of the page. Coloured squares run again.',
-  note: 'A drawing of the idea, not a measurement.',
-  alt: `Two grids of squares. On the left, the usual way, a whole section of 48 squares is coloured. On the right, ${NAME}, two squares are coloured.`,
-}, ({ c, out, text, y }) => {
-  const size = 21, gap = 4, step = size + gap, right = W - PAD - 8 * step + gap;
-  y += 20;
-  for (const [x, a, b, hit] of [[PAD, 'The usual way:', 'a whole section', (k) => k >= 16 && k < 64], [right, `${NAME}:`, 'only what it touches', (k) => k === 35 || k === 43]]) {
-    text(x, y, a, { weight: 700 }); text(x, y + 20, b, { weight: 700 });
-    for (let k = 0; k < 80; k++) out.push(`<rect x="${x + (k % 8) * step}" y="${y + 36 + Math.floor(k / 8) * step}" width="${size}" height="${size}" rx="4" fill="${hit(k) ? (x === PAD ? c.other : c.flinch) : c.grid}"/>`);
-  }
-  return y + 36 + 10 * step;
-});
+// ---- Three pictures that explain the idea. They show no measurements. ----
 
 sheet('how-it-works', {
   title: 'How a change finds its way', sub: 'The list of readers is written down by itself, while the page is being drawn.',
