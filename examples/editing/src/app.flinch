@@ -6,7 +6,7 @@ state {
     tasks: Vec<Task> = [Task { id: 1, name: "Buy milk" }, Task { id: 2, name: "Call Dana" }, Task { id: 3, name: "Book a table" }]
 }
 
-fn rename(mut state: State, id: u32, name: str) {
+fn rename(id: u32, name: str) {
     for t in mut state.tasks { if t.id == id { t.name = name.trim() } }
 }
 
@@ -23,10 +23,10 @@ component Row(task: Task) {
         {if own.editing {
             <form onsubmit={
                 if own.draft.trim().is_empty() { return }
-                rename(mut state, task.id, own.draft)
+                rename(task.id, own.draft)
                 own.editing = false
             }>
-                <input autofocus value={own.draft} oninput={own.draft = event.value} onkeydown={if event.key == "Escape" { own.editing = false }} />
+                <input autofocus bind={own.draft} onkeydown={if event.key == "Escape" { own.editing = false }} />
                 <button>Save</button>
             </form>
         } else {

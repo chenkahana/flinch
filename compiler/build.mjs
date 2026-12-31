@@ -5,8 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { transformSync } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { FlinchError } from './lex.mjs';
-import { parseFile } from './parse.mjs';
+import { readShort } from './short.mjs';
 import { compile } from './emit.mjs';
 import { explain } from './explain.mjs';
 
@@ -24,10 +23,7 @@ export function build(dir, { release = false, test = false, checkOnly = false } 
   const files = readdirSync(src).filter((f) => f.endsWith('.flinch')).sort((a, b) => (b === 'app.flinch') - (a === 'app.flinch') || a.localeCompare(b)).map((name) => ({ name, path: `src/${name}`, text: readFileSync(path.join(src, name), 'utf8') }));
   if (!files.length) return { ok: false, errors: ['There is no .flinch file in src. Start with src/app.flinch.'] };
   let out;
-  const wrong = [];
-  for (const f of files) try { f.parts = parseFile(f); } catch (e) { if (!(e instanceof FlinchError)) throw e; wrong.push(e); f.parts = []; }
-  if (wrong.length) return { ok: false, errors: wrong.map(say) };
-  try { out = compile(files); } catch (e) { if (!e.errors) throw e; return { ok: false, errors: e.errors.map(say) }; }
+  try { out = compile(readShort(files)); } catch (e) { if (!e.errors) throw e; return { ok: false, errors: e.errors.map(say) }; }
 
   const app = path.join(work, 'app');
   mkdirSync(app, { recursive: true });
@@ -81,6 +77,7 @@ export const mount = async (element) => start(await (module ??= load()), page, e
 
 /** One mistake: where it is, the line, and what to write instead. */
 export function say({ file, at, message, fix }) {
+  at = file.back(at); file = file.first;
   const before = file.text.slice(0, at), line = before.split('\n').length, col = at - before.lastIndexOf('\n'), text = file.text.split('\n')[line - 1] ?? '';
   return `${file.path}:${line}:${col}: ${message}\n    ${text.replace(/\t/g, ' ')}\n    ${' '.repeat(Math.max(0, col - 1))}^${fix ? `\n  fix: ${fix}` : ''}`;
 }

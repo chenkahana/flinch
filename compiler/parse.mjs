@@ -118,6 +118,9 @@ function parseComponent(file, t, name) {
   return { kind: 'component', start: t.start, end: b.end, name: name.text, at: name.start, params, own, lets: b.lets, root: nodes[0] };
 }
 
+/** Where the statement at `at` ends. */
+export const statementEnd = (file, at) => new Markup(file).statement(at);
+
 export const flat = (nodes) => nodes.flatMap((n) => (n.kind === 'group' ? flat(n.nodes) : [n]));
 
 class Markup {
@@ -234,7 +237,8 @@ class Markup {
     if (first.text === '}') { const only = /^\{\s*(\/\*|\/\/|\})/.test(this.s.slice(at)); if (only) return { kind: 'group', nodes: [], start: at, end: first.end }; }
     const b = this.body(at + 1);
     // A lone `if` or `match` without elements is a plain value.
-    if (b.nodes.length === 1 && !b.lets.length && ['if', 'match'].includes(b.nodes[0].kind) && !hasMarkup(b.nodes[0])) return { kind: 'text', start: b.nodes[0].start, end: b.nodes[0].end, at, braces: b.end };
+    const whole = (n) => n.kind === 'match' || n.other || n.branches.every((x) => x.body.nodes[0]?.kind === 'text' && this.s[x.body.nodes[0].start] === '"');
+    if (b.nodes.length === 1 && !b.lets.length && ['if', 'match'].includes(b.nodes[0].kind) && !hasMarkup(b.nodes[0]) && whole(b.nodes[0])) return { kind: 'text', start: b.nodes[0].start, end: b.nodes[0].end, at, braces: b.end };
     if (b.lets.length) this.fail(b.lets[0].start, '`let` can\'t stand in { } between elements', 'move it above the element, or into the if, for or match');
     return { kind: 'group', nodes: b.nodes, start: at, end: b.end };
   }
@@ -287,7 +291,7 @@ class Markup {
       if (arrow === 0 || (w[0].text === '(' && arrow > 0) || (arrow === 1 && w[0].kind === 'name') || w[0].text === '|' || w[0].text === '||') this.fail(a.start, 'the code of an event is written directly, not as a function', `write ${a.name}={${arrow >= 0 && !this.s.slice(w[arrow].end, a.end).includes('\n') ? this.s.slice(w[arrow].end, a.end).trim() : '...'}}; what happened is in \`event\``);
       if (w[0].text === '{' && closing(this.file, w[0].start) >= w[w.length - 1].end) this.fail(a.start, 'one pair of { } is enough', `write ${a.name}={state.count += 1}`);
     }
-    if (a.name.includes(':') && !/^(xlink|xml|aria|data)/.test(a.name)) this.fail(a.at, `there is no ${a.name}`, a.name.startsWith('bind:') ? ((v) => `write ${a.name.slice(5)}={${v}} ${a.name === 'bind:checked' ? `onchange={${v} = event.checked}` : `oninput={${v} = event.value}`}`)(a.kind === 'code' ? this.s.slice(a.start, a.end).trim() : 'state.x') : 'write a plain attribute, such as class={if on { "row on" } else { "row" }}');
+    if (a.name.includes(':') && !/^(xlink|xml|aria|data)/.test(a.name)) this.fail(a.at, `there is no ${a.name}`, a.name.startsWith('bind:') ? `write bind={${a.kind === 'code' ? this.s.slice(a.start, a.end).trim() : 'state.x'}}` : 'write a plain attribute, such as class={if on { "row on" } else { "row" }}');
     if (a.name === 'style' && a.kind === 'code' && this.s[a.start] === '{') this.fail(a.start, 'style takes text', 'write style={"width: ${n}px"}');
   }
 
@@ -300,7 +304,7 @@ class Markup {
       const c = el.attrs.find((a) => a.name === 'onchange');
       if (c) this.fail(c.at, 'onchange on a text input runs only when it loses focus', 'write oninput= to run on every change');
       const v = el.attrs.find((a) => a.name === 'value' && a.kind === 'code');
-      if (v && !has('oninput') && !has('readonly') && !has('disabled')) this.fail(v.at, 'nobody could type in this: the page always shows the state', `add oninput={${this.s.slice(v.start, v.end).trim()} = event.value}`);
+      if (v && !has('oninput') && !has('readonly') && !has('disabled')) this.fail(v.at, 'nobody could type in this: the page always shows the state', `write bind={${this.s.slice(v.start, v.end).trim()}} in place of value=`);
     }
     if (el.tag === 'textarea' || el.tag === 'title') for (const c of flat(el.children)) if (c.kind !== 'words') this.fail(c.start, `a <${el.tag}> shows its text through value`, `write <${el.tag} value={...} />`);
     return el;
