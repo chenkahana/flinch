@@ -739,7 +739,7 @@ pub fn flinch_free(app: u64) { std.hot.box_drop<FlinchApp>(app) }
 /// An event at the node whose first slot is \`first\`. \`touched\` is the slot that the browser itself
 /// changed, plus one. \`flags\`: checked 1, shift 2, ctrl 4, alt 8, meta 16.
 @export("flinch_event")
-pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], key: [u8], flags: u32) needs { live.Host } {
+pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], key: [u8], flags: u32, x: f64, y: f64) needs { live.Host } {
     let a = std.hot.box_take<FlinchApp>(app)
     a.page.next()
     if touched > 0 { a.page.touched(touched - 1) }
@@ -747,7 +747,7 @@ pub fn flinch_event(app: u64, first: u32, site: u32, touched: u32, value: [u8], 
         if a.page.spot(first) is .Some(spot) {
             let event = live.Event {
                 value: ${this.asked.has('value') ? 'live.text_of(value)' : '""'}, key: ${this.asked.has('key') ? 'live.text_of(key)' : '""'},
-                checked: flags & 1 != 0, shift: flags & 2 != 0, ctrl: flags & 4 != 0, alt: flags & 8 != 0, meta: flags & 16 != 0,
+                checked: flags & 1 != 0, shift: flags & 2 != 0, ctrl: flags & 4 != 0, alt: flags & 8 != 0, meta: flags & 16 != 0, x, y,
             }
 ${any ? '            let own = a.page.owner_at(first)\n' : ''}            flinch_on(site, mut a.state, ${any ? 'own, ' : ''}spot.kind, spot.turns, move event)
 ${any ? `            if own > 0 { a.state.${OWNS}.follow(own - 1, mut a.state.${OWNS}_changed, mut a.page) }\n` : ''}        }
