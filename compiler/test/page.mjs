@@ -22,7 +22,7 @@ component App() {
         <ul>{for r in state.rows { <Line key={r.id} row={r} /> }}</ul>
         <ol><li>first</li>{for r in state.rows { <li key={r.id}>{r.name}</li> }}<li>last</li></ol>
         {if state.open { <input id="word" onblur={state.left += 1} /> }}
-        <p>{state.left}</p>
+        <p>{state.left}</p><output>{state.left}</output>
         <Handle />
         <button id="add" onclick={add(mut state, 3)}>add</button>
         <button id="clear" onclick={state.rows.clear()}>clear</button>
@@ -68,6 +68,7 @@ const app = await (await import(dir + '/dist/app.js')).mount(root);
 is('the elements of the first page stay, with the cursor and what other scripts did', [$('main') === was.main, $$('ul li')[1] === was.line, $('#word') === was.field, document.activeElement === was.field, $('main').style.color], [true, true, true, true, 'red']);
 is('the app shows the same page', shape($('main')), before);
 is('once', [$$('main').length, $$('style').length, document.head.querySelectorAll('style').length], [1, 0, 1]);
+is('an output keeps its text', $('output').textContent, '0');
 is('a select shows its value although its options are components', $('select').value, 'l');
 
 // A new row has its texts before it's on the page.
