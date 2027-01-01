@@ -35,21 +35,39 @@ function readTemplate(document, json) {
 }
 const walk = (n, path) => { for (const i of path) { n = n.firstChild; for (let k = i; k; k--) n = n.nextSibling; } return n; };
 
+const alike = (a, b) => a.localName === b.localName && a.children.length === b.children.length && [...a.children].every((c, i) => alike(c, b.children[i]));
+/**
+ * Puts what the app made into the HTML that is there. Elements stay, and the texts between them are the
+ * app's. The same build wrote both, so an attribute that differs was changed by another script, and stays.
+ */
+function takeOver(old, made, now) {
+  now.set(made, old);
+  if (made.flinch) old.flinch = made.flinch;
+  for (const { name, value } of [...made.attributes]) if (!old.hasAttribute(name)) old.setAttribute(name, value);
+  const pairs = [...old.children];
+  old.replaceChildren(...[...made.childNodes].map((c) => { if (c.nodeType !== 1) return c; const o = pairs.shift(); takeOver(o, c, now); return o; }));
+  // After its options, or a select can't show its value.
+  for (const name of LIVE) if (name in made && old[name] !== made[name]) old[name] = made[name];
+}
+
 /**
  * Starts an app in an element. `module` is the compiled WebAssembly, `page` what the compiler wrote beside it.
- * Returns `send(name, text)`, which runs `on name(text: str) { ... }`, and `close()`.
+ * Returns `send(name, text)`, which runs `on name(text: str) { ... }`, `watch(f)`, which calls `f` after
+ * each change with the elements of the components that ran, and `close()`.
  */
 export async function start(module, page, container) {
   const document = container.ownerDocument;
   // Where the app's instructions are: their place and how many, then the same for their texts.
-  let ready = null;
-  const e = (await WebAssembly.instantiate(module, { env: { flinch_follow(ops, n, text, bytes, ran, rows, edits, components) { ready = [ops, n, text, bytes]; count.ran += ran; count.rows += rows; count.edits += edits; count.components = components; } } })).exports;
+  let ready = null, watcher = null;
+  const e = (await WebAssembly.instantiate(module, { env: { flinch_follow(ops, n, text, bytes, ran, runs, rows, edits, components) { ready = [ops, n, text, bytes, ran, runs]; count.ran += runs; count.rows += rows; count.edits += edits; count.components = components; } } })).exports;
   e.__wasm_call_ctors?.();
   const templates = page.templates.map((t) => readTemplate(document, t));
   // `nodes` has the node of each slot, and `kinds` the template of each copy, at its first slot.
   const nodes = [], kinds = [], names = page.names, decoder = new TextDecoder(), encoder = new TextEncoder();
+  let home = container, focus = null;
   const paint = (ops, text) => {
-    let at = 0, focus = null, last = [];
+    let at = 0, last = [];
+    focus = null;
     for (let i = 0; i < ops.length;) {
       const op = ops[i], a = ops[i + 1];
       if (op === WRITE) { nodes[a].nodeValue = text.slice(at, (at += ops[i + 2])); i += 3; }
@@ -65,7 +83,7 @@ export async function start(module, page, container) {
         if (t.focus) focus = walk(root, t.focus);
         i += 3;
       } else if (op === PUT) {
-        const next = ops[i + 3], end = i + 4 + a, before = ops[i + 2] === NONE ? null : nodes[next === NONE ? ops[i + 2] : next], parent = before ? before.parentNode : container;
+        const next = ops[i + 3], end = i + 4 + a, before = ops[i + 2] === NONE ? null : nodes[next === NONE ? ops[i + 2] : next], parent = before ? before.parentNode : home;
         for (i += 4; i < end; i++) parent.insertBefore(nodes[ops[i]], before);
       } else if (op === DROP || op === CLOSE) {
         if (op === DROP) nodes[a].remove();
@@ -89,8 +107,9 @@ export async function start(module, page, container) {
   let painting = false;
   const waiting = [];
   const settle = () => {
-    const [ops, n, text, bytes] = ready.map((x) => x >>> 0);
+    const [ops, n, text, bytes, ran, runs] = ready.map((x) => x >>> 0);
     if (n) { painting = true; try { paint(new Uint32Array(e.memory.buffer, ops, n), bytes ? decoder.decode(new Uint8Array(e.memory.buffer, text, bytes)) : ''); } finally { painting = false; } }
+    if (watcher && runs) watcher([...new Uint32Array(e.memory.buffer, ran, runs)].map((a) => nodes[a]).filter(Boolean));
     while (waiting.length) waiting.shift()();
   };
   const run = (call) => { if (painting) waiting.push(() => run(call)); else { call(); settle(); } };
@@ -100,12 +119,25 @@ export async function start(module, page, container) {
     try { call(...lent.flat()); } finally { for (const [at, n] of lent) if (n) e.blood_free(at, n); }
   };
 
-  // The first page may stand here already, as plain HTML from the build.
-  container.textContent = '';
+  const there = container.firstElementChild;
   let style = null;
   if (page.css) { style = document.createElement('style'); style.textContent = page.css; (document.head ?? container).appendChild(style); }
+  // The first page may stand here already, as HTML from the build. Then its elements stay, with the
+  // cursor and whatever else the browser and other scripts keep with them.
+  if (there) home = container.cloneNode(false);
   const app = e.flinch_new();
   settle();
+  if (home !== container) {
+    if (page.css && there.localName === 'style') there.remove();
+    if (alike(container, home)) {
+      const now = new Map(), cursor = document.activeElement;
+      takeOver(container, home, now);
+      nodes.forEach((n, i) => { if (now.has(n)) nodes[i] = now.get(n); });
+      focus = now.get(focus) ?? (container.contains(cursor) ? cursor : null);
+    } else container.replaceChildren(...home.childNodes);
+    home = container;
+    focus?.focus({ preventScroll: true });
+  }
 
   // An event runs the code of the closest element that has some for it, and no other.
   const heard = (event) => {
@@ -126,12 +158,14 @@ export async function start(module, page, container) {
       if (r) kinds[r.flinch - 1].slots.forEach(({ name }, s) => { if (name === (ticks ? 'checked' : 'value') && nodes[r.flinch - 1 + s] === target) touched = r.flinch + s; });
     }
     if (type === 'submit') event.preventDefault();
+    // What is dragged hears the pointer until it's let go, wherever that is.
+    if (site && type === 'pointerdown' && types.has('pointermove')) on.setPointerCapture?.(event.pointerId);
     if (!site && !touched) return;
     if (site && (type === 'drop' || type === 'dragover' || type === 'contextmenu')) event.preventDefault();
     const from = 'value' in on && on.tagName !== 'BUTTON' && on.tagName !== 'LI' ? on : target;
     const flags = (from.checked ? 1 : 0) | (event.shiftKey ? 2 : 0) | (event.ctrlKey ? 4 : 0) | (event.altKey ? 8 : 0) | (event.metaKey ? 16 : 0);
     const value = String(from.value ?? ''), key = event.key ?? '';
-    run(() => lend([value, key], (v, nv, k, nk) => e.flinch_event(app, first, site, touched, v, nv, k, nk, flags)));
+    run(() => lend([value, key], (v, nv, k, nk) => e.flinch_event(app, first, site, touched, v, nv, k, nk, flags, event.clientX ?? 0, event.clientY ?? 0)));
   };
   const types = new Set([...page.events, 'input', 'change', 'submit']);
   for (const t of types) container.addEventListener(t, heard, STILL.has(t));
@@ -139,6 +173,7 @@ export async function start(module, page, container) {
   return {
     count,
     memory: () => e.memory.buffer.byteLength,
+    watch(f) { watcher = f; },
     send(name, words = '') {
       const which = page.messages.indexOf(name);
       if (which < 0) throw new Error(`Flinch: this app has no \`on ${name}\`. It has: ${page.messages.join(', ') || 'none'}.`);

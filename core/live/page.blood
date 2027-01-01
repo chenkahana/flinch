@@ -121,7 +121,8 @@ pub struct Page<K> {
     priv text: std.bytes.Bytes
     /// The end of `moves` if a CLOSE stands there.
     priv last_close: u64
-    priv ran: u64
+    /// The first slot of each component that ran.
+    priv ran: Vec<u32>
     priv rows: u64
     priv edits: u64
     priv components: u64
@@ -135,7 +136,7 @@ pub fn Page.new<K>(fields: u64) -> Page<K> {
     Page<K> {
         graph: move graph, nodes: [], free_nodes: [], node_of: [], parts: [], owner: [], shown: [], free_slots: [], closed: [],
         regions: [], free_regions: [], frames: [], watched: move watched, here: NONE, first: 0,
-        ops: [], moves: [], levels: [], text: std.bytes.Bytes.new(), last_close: 0, ran: 0, rows: 0, edits: 0, components: 0,
+        ops: [], moves: [], levels: [], text: std.bytes.Bytes.new(), last_close: 0, ran: [], rows: 0, edits: 0, components: 0,
     }
 }
 
@@ -654,7 +655,7 @@ pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: 
             if kind is .Some(k) {
                 if p.code == 0 {
                     draw(mut state, k, mut v)
-                    v.ran += 1
+                    add(mut v.ran, v.nodes[id.to_u64()].first)
                 } else if p.turn == NONE {
                     v.fill(p.area)
                     part(state, k, p.code, NONE, mut v)
@@ -690,7 +691,8 @@ pub fn Page.flush<S: std.Storable, K: Component + std.Eq + std.Storable>(mut v: 
 }
 
 /// What an event tells its code.
-pub struct Event { value: str, key: str, checked: bool, shift: bool, ctrl: bool, alt: bool, meta: bool }
+/// `x` and `y` are where the pointer is, from the top left of the window.
+pub struct Event { value: str, key: str, checked: bool, shift: bool, ctrl: bool, alt: bool, meta: bool, x: f64, y: f64 }
 
 /// A text from the host. It's always well-formed there, so this only puts the characters together.
 pub fn text_of(bytes: [u8]) -> str {
@@ -755,21 +757,21 @@ priv fn add(mut list: Vec<u32>, x: u32) { list.push(x) }
 /// What the app needs from the host.
 pub extern service Host {
     /// Says where the instructions and their texts are. The host reads them there once the app has
-    /// returned, and they stay until the page follows again. The numbers are for tests: components
-    /// run, rows run, changes to the page, and components on it.
-    fn follow(ops: [u32], text: [u8], ran: u32, rows: u32, edits: u32, components: u32) = "flinch_follow"
+    /// returned, and they stay until the page follows again. `ran` has the first slot of each component
+    /// that ran. The numbers are for tests: rows run, changes to the page, and components on it.
+    fn follow(ops: [u32], text: [u8], ran: [u32], rows: u32, edits: u32, components: u32) = "flinch_follow"
 }
 
 /// Starts an empty batch. The host is done with the last one.
 pub fn Page.next<K>(mut v: Page<K>) {
     v.ops.clear()
     v.text.clear()
-    v.ran = 0
+    v.ran.clear()
     v.rows = 0
     v.edits = 0
 }
 
 /// Hands the batch over to the host.
 pub fn Page.hand_over<K>(v: Page<K>) needs { Host } {
-    Host.follow(v.ops.view_of(), v.text.view_of(), v.ran.to_u32(), v.rows.to_u32(), v.edits.to_u32(), v.components.to_u32())
+    Host.follow(v.ops.view_of(), v.text.view_of(), v.ran.view_of(), v.rows.to_u32(), v.edits.to_u32(), v.components.to_u32())
 }

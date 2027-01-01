@@ -149,8 +149,8 @@ By default, React and blood-web go through the list to find the change. Flinch a
 | Works today | Not built yet |
 |---|---|
 | Components, shared state, and state of a component's own | Server rendering |
-| Keyed lists, events, and `bind` for inputs | Routing |
-| The first page as HTML, written by the build | Data loading |
+| Keyed lists, events, dragging, and `bind` for inputs | Routing |
+| The first page as HTML, written by the build and taken over by the app | Data loading |
 | `flinch new`, `dev`, `check`, `test` and `build` | Animation |
 
 ## Docs

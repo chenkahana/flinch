@@ -2,7 +2,7 @@
 import { FlinchError, tokenAt, closing, words, opensFunction, addParens } from './lex.mjs';
 
 export const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-export const EVENTS = ['onclick', 'ondblclick', 'oninput', 'onchange', 'onsubmit', 'onkeydown', 'onkeyup', 'onfocus', 'onblur', 'onmousedown', 'onmouseup', 'onmousemove', 'onmouseover', 'onmouseout', 'onpointerdown', 'onpointerup', 'onpointermove', 'onpointerover', 'onpointerout', 'oncontextmenu', 'onscroll', 'onwheel', 'onpaste', 'ondragstart', 'ondragover', 'ondragend', 'ondrop', 'ontouchstart', 'ontouchmove', 'ontouchend', 'onload', 'onerror'];
+export const EVENTS = ['onclick', 'ondblclick', 'oninput', 'onchange', 'onsubmit', 'onkeydown', 'onkeyup', 'onfocus', 'onblur', 'onmousedown', 'onmouseup', 'onmousemove', 'onmouseover', 'onmouseout', 'onpointerdown', 'onpointerup', 'onpointermove', 'onpointerover', 'onpointerout', 'onpointercancel', 'oncontextmenu', 'onscroll', 'onwheel', 'onpaste', 'ondragstart', 'ondragover', 'ondragend', 'ondrop', 'ontouchstart', 'ontouchmove', 'ontouchend', 'onload', 'onerror'];
 const RENAMED = { className: 'class', htmlFor: 'for', tabIndex: 'tabindex', readOnly: 'readonly', autoFocus: 'autofocus', maxLength: 'maxlength', defaultValue: 'value', defaultChecked: 'checked', onDoubleClick: 'ondblclick' };
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', copy: '©', times: '×', rarr: '→', larr: '←', uarr: '↑', darr: '↓', hellip: '…', mdash: '—', ndash: '–', middot: '·', bull: '•', laquo: '«', raquo: '»', check: '✓' };
 
