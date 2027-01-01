@@ -63,9 +63,9 @@ is('its styles too', $('style').textContent.trim(), 'ul > li { color: red }');
 is('an attribute with quotes', $('main').title, '"quoted"');
 
 const was = { main: $('main'), line: $$('ul li')[1], field: $('#word') };
-was.field.focus();
+was.field.focus(); was.main.style.color = 'red';
 const app = await (await import(dir + '/dist/app.js')).mount(root);
-is('the elements of the first page stay, with the cursor', [$('main') === was.main, $$('ul li')[1] === was.line, $('#word') === was.field, document.activeElement === was.field], [true, true, true, true]);
+is('the elements of the first page stay, with the cursor and what other scripts did', [$('main') === was.main, $$('ul li')[1] === was.line, $('#word') === was.field, document.activeElement === was.field, $('main').style.color], [true, true, true, true, 'red']);
 is('the app shows the same page', shape($('main')), before);
 is('once', [$$('main').length, $$('style').length, document.head.querySelectorAll('style').length], [1, 0, 1]);
 is('a select shows its value although its options are components', $('select').value, 'l');

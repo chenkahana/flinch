@@ -36,11 +36,14 @@ function readTemplate(document, json) {
 const walk = (n, path) => { for (const i of path) { n = n.firstChild; for (let k = i; k; k--) n = n.nextSibling; } return n; };
 
 const alike = (a, b) => a.localName === b.localName && a.children.length === b.children.length && [...a.children].every((c, i) => alike(c, b.children[i]));
-/** Puts what the app made into the HTML that is there. Elements stay, and the texts between them are the app's. */
+/**
+ * Puts what the app made into the HTML that is there. Elements stay, and the texts between them are the
+ * app's. The same build wrote both, so an attribute that differs was changed by another script, and stays.
+ */
 function takeOver(old, made, now) {
   now.set(made, old);
   if (made.flinch) old.flinch = made.flinch;
-  for (const { name, value } of [...made.attributes]) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  for (const { name, value } of [...made.attributes]) if (!old.hasAttribute(name)) old.setAttribute(name, value);
   const pairs = [...old.children];
   old.replaceChildren(...[...made.childNodes].map((c) => { if (c.nodeType !== 1) return c; const o = pairs.shift(); takeOver(o, c, now); return o; }));
   // After its options, or a select can't show its value.
