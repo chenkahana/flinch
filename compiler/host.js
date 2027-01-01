@@ -44,10 +44,10 @@ function takeOver(old, made, now) {
   now.set(made, old);
   if (made.flinch) old.flinch = made.flinch;
   for (const { name, value } of [...made.attributes]) if (!old.hasAttribute(name)) old.setAttribute(name, value);
-  const pairs = [...old.children];
+  const pairs = [...old.children], live = [...LIVE].filter((name) => name in made).map((name) => [name, made[name]]);
   old.replaceChildren(...[...made.childNodes].map((c) => { if (c.nodeType !== 1) return c; const o = pairs.shift(); takeOver(o, c, now); return o; }));
-  // After its options, or a select can't show its value.
-  for (const name of LIVE) if (name in made && old[name] !== made[name]) old[name] = made[name];
+  // After its options, or a select can't show its value. Read before them, because an output's value is its text.
+  for (const [name, value] of live) if (old[name] !== value) old[name] = value;
 }
 
 /**
